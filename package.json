@@ -1,14 +1,14 @@
 {
   "name": "w-statistic",
-  "version": "1.0.88",
+  "version": "1.0.89",
   "main": "dist/w-statistic.umd.js",
   "dependencies": {
     "jstat": "^1.9.6",
     "ml-regression-multivariate-linear": "^2.0.4",
     "ml-regression-polynomial": "^4.0.0",
     "simple-statistics": "^8.0.0",
-    "w-optimization": "^1.0.85",
-    "wsemi": "^1.9.86"
+    "w-optimization": "^1.0.86",
+    "wsemi": "^1.9.87"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.32"
