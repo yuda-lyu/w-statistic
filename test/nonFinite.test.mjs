@@ -433,7 +433,10 @@ describe(`nonFinite 原始碼掃描`, function() {
     }
 
     let dirSrc = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src')
-    let files = fs.readdirSync(dirSrc).filter((f) => f.endsWith('.mjs')).sort()
+    //掃描 src 第 1 層之 .mjs 與內部共用之 src/core/*.mjs(以 'core/<檔>' 表示; 規則帳本 R6 之內部共用不匯出, 但同受本守門)
+    let files = fs.readdirSync(dirSrc).filter((f) => f.endsWith('.mjs'))
+        .concat(fs.readdirSync(path.join(dirSrc, 'core')).filter((f) => f.endsWith('.mjs')).map((f) => `core/${f}`))
+        .sort()
 
     it(`掃描器自測: 抓得到雙引號、多空白、整包匯入、動態匯入、註解內之禁用識別字`, function() {
         let r = scanText(`import   cdbl   from  "wsemi/src/cdbl.mjs"\n//arrFilterByNum\nlet a = await import('x')\nimport { isnum } from 'wsemi'`)
@@ -496,10 +499,15 @@ describe(`nonFinite 原始碼掃描`, function() {
             'arrMovingAverage.mjs',
             'arrQuantile7.mjs',
             'bin.mjs',
+            'core/check.mjs',
+            'evalGradeProbs.mjs',
+            'familyMaxZ.mjs',
+            'gradeCount.mjs',
             'histGen.mjs',
             'regLine.mjs',
             'regPoly.mjs',
             'regPower.mjs',
+            'segmentKnots.mjs',
         ])
         let gotA = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('arrFilterByENum'))
         assert.deepStrictEqual(gotA, [

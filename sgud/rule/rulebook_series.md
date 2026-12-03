@@ -1,0 +1,136 @@
+# 規則帳本:位置對齊之序列函數(R6～R12)
+
+本檔為 `sgud/rule/rulebook.md` 之分冊(索引見該檔開頭).2026-12-03 收入交易趨勢評估方法庫之原型(Gitea #274)中之一般統計函數 19 個(跨套件規格〈函數歸屬與數值計算來源〉一:同類函數歸同一自有套件;二:成熟外部套件所提供之函數優先).
+
+## R6 位置對齊之序列函數之類別例外(跨套件規格〈函數歸屬與數值計算來源〉一.5)
+
+**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`.內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`seg.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
+
+**為何不適用 R4〈統計類例外〉之「略過」**:這些函數之輸入為逐根對應之序列(分數與目標、值與旗標、各條件之位階、相位),輸出亦逐根對應或以位置計算(位移、視窗、轉折點之索引);略過一個元素即錯位,結果全錯.故以「缺值佔位、保留位置」代替「略過」.
+
+**契約**(輸入參數之檢測機制 K4、K7、K9、V19、V20;實作於 `src/core/check.mjs`):
+
+| 參數種類 | 有效數字(wsemi `isenum`;數字字串轉數值) | 非有效數字(`null`、`undefined`、標記字串、`NaN`、`±Infinity`、布林、物件、陣列、包裝物件、稀疏陣列之空位) |
+|---|---|---|
+| 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
+| 目標(`label`) | 須為 0 或 1,其餘拋錯 `invalid <名>[i]: must be 0, 1 or a missing value` | 缺值 `NaN` |
+| 位階(`rank`、`ranks[j]`) | 須在 [0, 1],其餘拋錯 | 缺值 `NaN` |
+| 級(`grade`、`grades[j]`) | 須為 [0, 級數) 之整數,其餘拋錯 | 缺值 `NaN` |
+| 層(`strata`) | 須為非負整數,其餘拋錯 | 缺值 `NaN`(該根不用) |
+| 事件旗標與遮罩(`select`、`base`、`opt.mask`) | 須為 0 或 1 | **拋錯**(決定口徑,主控 2026-12-03 定) |
+| 位移、相位、轉折點(`shifts`、`phase`、`opt.phase`、`knots`) | 須為非負整數(wsemi `iseint`) | **拋錯** |
+
+- 容器:陣列或型別陣列(不含 `DataView`;物件之清單如 `series`、`cells` 須為陣列);非陣列拋 `invalid <名>: must be an array`;判型或讀長度拋錯(已撤銷之 Proxy)、或長度非非負安全整數(Proxy 可回傳任意之 length;外審第 3 輪:物件之清單之 length 為會拋錯之物件時外洩其訊息、為 NaN 時跳過非空之檢查)拋 `invalid <名>: must be a readable array`;讀第 i 個元素拋錯(拋錯之存取器)拋 `invalid <名>[i]: must be a readable value`(數值陣列與物件之清單皆然;外審第 2 輪:修前物件之清單只報整個欄位).位移重複、相位跳號、轉折點不遞增或越界、`familyMaxZ` 之格之位移與第 0 格不同(等長時報第一個不同之 `cells[j].shifts[k]`)之訊息亦帶索引(外審:修前只報整個欄位).物件元素(`series[j]`、`cells[j]`、`data[j]`、`conds[j]`、`model`、`res`)非一般物件拋 `must be an object`,讀欄位拋錯拋 `must be a readable object`.
+- 失敗通道:同步數值計算 throw Error(§5.1),訊息 V19、元素帶索引、不含傳入之值.
+- 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
+- 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs` 可算之根為 0 拋錯).
+
+**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列 19 個函數之檔與 `src/core/` 內之檔;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
+
+**測試**:`test/unit-seriesInput.test.mjs`(19 個函數之共通契約:嚴格鍵、調校值、不可讀之陣列、K9、回傳一般陣列、匯出);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案.
+
+## R7 循環位移檢驗(`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`)
+
+**定義**:
+- 位移之格:段長 `span` 須為 `step` 之倍數;m = span ÷ step;可用之位移 = {k × step : 1 <= k <= m − 1, min(k, m − k) > margin},個數 width = max(0, m − 1 − 2·margin)(兩側對稱,審計 F12).
+- `makeShifts`:count >= width 時窮舉(由小至大);否則以 simple-statistics `sample`(Fisher–Yates,亂數源為 wsemi `pseudoRandom(seed)` 或 `opt.rng`)**不重複**抽 count 個,排序後回傳(審計 F1).`margin` 預設 0(審計 F2;主控定保留選項).
+- 對照:位移 sh 時,第 i 根之目標(或被選之值)取 `lo + ((i − lo) + (sh mod span)) mod span`(先取模再相加,審計 F20).
+- 位移之檢查:非空、非負整數、對每段長取模後非 0 且彼此相異,否則拋錯(重複之位移即 F1 之寬鬆來源;含實際對齊之 0 使 p 之 +1 重複計入).給 `opt.step` 時段長與位移須為其倍數.序列給 `phase` 時須給 `opt.step`,且 `phase[i] = (phase[lo] + i − lo) mod step`(審計 F16;`trimRange` 對齊後之段亦同檢).
+- **不可算之對照**(位移後之統計量為 NaN,如分數含缺值使位移後段內無成立之根):不自 S 剔除,`pHigh`、`pLow` 兩尾皆算為不利於實際值(等同 NaN 視為最不利之值;保守而有效),`nShift` 為位移之個數(全部)、`nMissing` 為不可算之個數;`familyMaxZ` 中參與之格於某位移之標準化對照值不可算者,該位移之最大 |z| 為 Infinity.外審第 2 輪之反例:修前剔除 NaN 使 S = 19、p 下限 1/20 = 0.05,完整群之真零假設下 5% 檢驗拒絕 2/21.
+- 摘要(單格之描述):對照之有限值之平均與母體標準差(simple-statistics `mean`、`sum`;先減去對照之平均(中心;只在每個值之相減皆精確時,同 `shiftMeanDiff`,外審第 3 輪:對照 [1e308, −1e308, 3] 無條件減中心時平均得 1.67,精確 1)再以離差之 2 之冪縮放,平方離差之和以 Kahan–Babuska 補償加總(外審第 3 輪:`standardDeviation` 之逐項累加與次序有關,50 萬項之例相對誤差 7e-12);絕對誤差約為 ε × 本組之最大絕對值,極端量級混合而相消者相對於真值可大、次正規數之量級可錯排(已知限制);摘要之減中心不另設「不放大」條件(與 `shiftMeanDiff` 不同):離差之和以補償加總而精確,z 之分子 v − 平均 亦不必於大量級捨入——外審第 4 輪後實測一大值與數個小整數之 5000 組,z 之差異 150 組中減者較近精確值 110 組、加「不放大」條件者 37 組;外審之對拍 1658 組:平均較不減者差 0 組、sd 差 21 組(<= 1 ulp)、z 差 17 組(約 1.4 ulp 以內);z 之真值接近 `Number.MAX_VALUE` 者可因末位之誤差而為 ±Infinity:±1e300 量級不溢位、1e-300 不下溢,近常數之對照不失離差;外審第 2 輪:修前與實際值一起縮放,實際值 1e300、對照值 1e-300 時對照之標準差下溢為 0;修前未減中心,v = 1、對照 [1, 1 + ε] 之 z 得 0(精確 −1),[1, 1, 1 + ε] 之 sd 多約 22.5%;減中心溢位(值橫跨 ±1e308)時不減);z 於對照之有限值全同時為 NaN(判零只認全同),真值可表示者不因中間溢位而為 ±Infinity(外審第 2 輪:修前 v·sc 先溢位,v = 1e308、對照 [−0.75, 0.75] 之 z 得 Infinity,精確 1.33e308);`pHigh`/`pLow` = (對照 >=/<= 實際之個數 + 不可算之對照之個數 nMissing + 1) ÷ (S + 1),比較含同值容差(相對於本組數值之最大絕對值 1e-13;數學上相等而因加總次序差數個 ULP 者算同值,保守);回傳 `nShift`(S)、`pMin`(1 ÷ (S + 1))、`shifts`.平均(含 `shiftMeanDiff` 之被選與基準之平均)亦先縮放,接近 1.7e308 之值不溢位.`shiftMeanDiff` 各序列之值先減去其基準之平均(統計量不變),**只在實際用到之值(基準之根,及被選之根於位移 0 與各位移下所取之根)之相減皆精確(TwoSum 之誤差項為 0)、且每個值之絕對值皆不變大(|u − ref| <= |u|)時才減**,否則照原值(外審第 4 輪:①原以整段 [lo, hi) 為檢查範圍,step 6 而只用相位 0 時,未用到之相位 1 之 1e308 使減中心失效,共同偏移例之兩尾由 (8/9, 3/9) 劣化為 (4/9, 8/9);②基準 2^52 而被選為小整數時減後放大而多捨入,兩序列之 ±2^52 相消之例 pLow 5/11,精確 3/11;改後外審之隨機對拍 7 類(含近常數、極端量級、次正規數、近 MAX、基準子集)兩尾較不減者變差 0 案;平均之絕對誤差減與不減皆約為 ε × 用到之值之最大絕對值,多序列之大值相消時次序可錯排,屬已知限制)(外審第 3 輪:無條件減中心時 [1e308, −1e308, 3] 減 1 後兩極值不變而平均錯,上尾 p 由精確 1 變 1/21;段外之 −MAX 曾使段內不減,故只檢段內);外審第 2 輪:值 = 1 + c·ε 之共同偏移下,修前各位移之統計量之次序被平均之捨入錯置,上尾 p 得 4/9,精確 8/9;改以段內第一個有效值為中心之中間版會吞掉遠小於該值之對照,外審之溢位例之對照得 [0, 0],故取基準之平均;相減溢位時不減).
+- `familyMaxZ`:各格須帶相同之 `shifts`(值與次序;審計 F18);**各格以「實際值與有限之對照值」一起求平均與母體標準差(對稱標準化;同摘要先減中心再縮放,外審第 2 輪:v = 1、對照 [1, 1 + ε] 修前 z 得 0,精確 −1/√2)**,實際值與對照值同等排名,完整循環群下可互換(外審第 1 輪之反例:修前以對照值單獨標準化,n = 21 之真零假設下單格族 5% 檢驗拒絕 2/21 = 9.52%);實際值不可算或全同之格不參與且 p 為 NaN;族內 p = (最大 |z| + 1e-9 >= 該格之 |z| 之位移數 + 1) ÷ (S + 1);回傳各格之 `z`(對稱標準化);`thr` 與 p 一致:K* = floor((1 − level)(S + 1)(1 + 1e-9)) − 1,K* < 0 時 Infinity、K* >= S 時 -Infinity,否則為第 K* + 1 大之(最大 |z| + 1e-9),`|z| > thr` 恰等價於 `p <= 1 − level`(審計 F19;外審指出 level 1e-12、S = 2 時修前為 undefined).cells 之 `v` 收數字字串與缺值(K7).
+- 零假設與前提(寫於 JSDoc 與 README;審計 F22、F23):目標相對於分數於段內循環位移時聯合分佈不變(循環可互換);實務上至少一側之持續長度遠短於段長;分層時位移跨層,檢的是整段之無關而非層內增量;`base` 只用於扣除項(寫於 `shiftMeanDiff` 之 JSDoc).
+- 精確性:單段(或各段等長)、margin 為 0 且以全部可用位移時為精確之置換 p(外審第 2 輪:margin > 0 而窮舉候選者,5% 檢驗實際拒絕 2/23);抽樣之位移時為對抽樣之平均(位移須與資料無關地均勻抽出),固定種子之同一組位移用於特定資料時條件錯誤率可偏離名目(外審構造之例:1% 檢驗得 1.223%);多段不等長時以最短段長產生之位移對其他段非完整循環群,p 為近似.`makeShifts` 之位置數 m 上限 1e7(候選位移於記憶體中建立).
+
+**自寫之理由**(〈函數歸屬與數值計算來源〉二.3):已依賴之外部套件無循環位移之對照、無 max-T 族內校正(simple-statistics `permutationTest` 為打散合併樣本之兩組平均差、不保留自相關,定義不同;其第 5 參數 `randomSource` 可給種子).統計量(AUC、平均)與抽樣用外部函數;標準差以外部之補償加總(simple-statistics `sum`)組母體公式(`standardDeviation` 之逐項累加與次序有關,外審第 3 輪).
+
+**第一型錯誤之校準**(判準事先寫定:二項 95% 下界 <= α 為通過;前提案為下界 > α;固定種子):
+
+| 案 | 設定 | 判準 | 新碼 | 原型(修前) |
+|---|---|---|---|---|
+| C1(F1) | iid、段長 40、margin 10、R = 2000 | α = 0.05、0.01 下界 <= α | 4.65%、0.00% | 6.50%(下界 5.42%)、4.40%(下界 3.50%):紅 |
+| C2(F2) | AR(0.99) 分數 × 4 格共用 AR(0.9) 門檻化目標、段長 240、預設位移、R = 200 | 族內錯誤率下界 <= 0.05 | 5.50% | 22.0%(下界 16.3%):紅 |
+| C2' 前提 | 同 C2 但 margin 10 | 下界 > 0.05 | 23.0%(下界 17.2%;對稱標準化前 23.5%) | 22.0% |
+| 精確反例(外審) | n = 21、分數 [1, −1, 0 × 19]、唯一正例逐一置於 21 個位置、單格族 | 5% 拒絕數 <= floor(0.05 × 21) = 1 | 0 | 2(修前之 null-only 標準化) |
+
+**已知限制**:兩側皆持續(如趨勢狀態配位階化之分數)而生成機制非循環平穩時,完整循環群亦可偏寬鬆(循環可互換——共同旋轉後聯合分佈不變——成立時完整循環群仍精確,兩側皆持續亦然;所引之數字來自非循環平穩之生成機制;審計 §2.2b:段長 240 時 AR(0.99) 對 AR(0.99) 族內 10.0%、隨機漫步對隨機漫步 21.5%),須以同結構之無訊號資料模擬校準,本套件不代為校準.
+
+**測試**:`test/unit-shiftTest.test.mjs`(格、抽樣、與顯式位移之定義式對拍、F12、F16、F18、F19、F20、位移之檢查、`trimRange`、對稱標準化之精確反例〔n = 21 全部 21 個位置窮舉〕、全同之格、近同值之 |z|、同值容差、極端量級)、`test/unit-shiftCalib.test.mjs`(C1、C2、C2').指令:`npx mocha --no-parallel test/unit-shiftTest.test.mjs test/unit-shiftCalib.test.mjs --timeout 180000`.
+
+## R8 分級與分級之機率函數(`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`)
+
+- `gradeQuantile`:級 = min(k − 1, floor(r·k + 1e-9)),`opt.reverse` 反轉;**亦為分層函數**(原型之 `strataOf` 與之同式,合一,審計 F13).容差 1e-9:位階為 c ÷ W 之有理數,相鄰可能值至少差 1 ÷ W;`rollingRank`(half)之位階為兩比例之平均,於等分界上有 2121 組(W <= 200、k <= 12)浮點低於界,容差使其歸上一級(測試之前提斷言).
+- `gradeCount`:位階 >= thr − 1e-9(high)或 <= thr + 1e-9(low)之個數;互補量 1 − c/W 有 120 組不加容差即判錯(前提斷言).稀疏陣列之空位為缺值(審計 F17③).
+- `gradeCell`:混合進位;各級數之乘積須為安全整數(逐步相乘、各步 `Number.isSafeInteger`,精確:真值 <= 2^53 − 1 時浮點乘積即真值,真值 >= 2^53 時浮點乘積 >= 2^53;審計 F21①之 `[4, 2^52]` 與外審之 `[3, 3002399751580331]`〔真值 2^53 + 1,修前浮點乘積捨入為 2^53 而放行〕皆拒收);`sizes` 收型別陣列.
+- 級與層之整數判定用 wsemi `iseint`(數字字串轉換後有精度遺失者如 `'1.00000000000000001'` 不算整數);`gradeQuantile` 之 k 上限 1e6(r × k 之捨入誤差 <= 1.1e-10,遠小於容差 1e-9;外審指出 k 近 2^53 時錯一級).
+- `fitGradeProbs`:各級之實際比例,根數 < `minCount` 退回基本比例;整數計數.
+- `evalGradeProbs`:涵蓋率、實際比例、級序、校準(Σ n_k|p_k − ō_k| ÷ N)、Brier、`skill`(參考 = `model.base`,事前可得;兩平方和各以其最大差縮放後求比,機率 1e-300 量級時不因各自下溢而失效)、另回傳 `climate`(評估段之 ō)、`uncertainty` = ō(1 − ō)、`skillClim` = 1 − brier ÷ uncertainty、`reliability`、`resolution`(Murphy:brier = reliability − resolution + uncertainty;審計 F9).
+- `oneTailP`:`res.pHigh`/`pLow` 須有此欄;值收數字字串,缺值(含 JSON 往返後之 null)回 NaN,有效數字不在 (0, 1] 者拋錯(外審:修前回傳 −3).
+- 自寫之理由:外部套件無分級、無 Brier 與 Murphy 分解;皆為整數計數與平方和,無接近奇異之運算.
+- 測試:`test/unit-grade.test.mjs`(與整數之精確判定逐格比對約 200 萬格、逐根定義式、Murphy 恆等式、樣本內、基本比例漂移、退化).
+
+## R9 滾動位階與相關(`rollingRank`、`rollingCorr`、`rollingCorrMean`)
+
+- `rollingRank`:前 W 個同相位有效值(不含當根);**以 jStat `percentileOfScore` 包裝**:strict = 視窗中 < 當根之比例,half = (< 之比例 + <= 之比例) ÷ 2;`ties` 預設 `'half'`(審計 F8:離散量之 strict 兩端不對稱);只用當根及以前之資料.
+- `rollingCorr`:近 W 根(含當根);**以 simple-statistics `sampleCorrelation` 包裝**;視窗不足 W 根、視窗內任一方有缺值、或任一方於視窗內全同者 NaN(判零只認全同,審計 F11);減首值之代價:與首值差距懸殊之微小差異可被減法吞掉(外審第 2、3 輪之構造例:精確相關約 1.39e-17 得 0;絕對誤差為機器精度量級,已知限制);每個視窗之 x、y 各先減去視窗之首值(大偏移而小變異時平均之捨入使離差失真:外審之例 x = [1, 1, 1 + ε]、y = [1, 1, 1 + 2ε] 修前得 0.577;相減溢位時不平移),再以 2 之冪縮放(精確、不改變相關係數;指數限 ±1020),使 1e±300 量級不溢位或下溢(審計 F11:原型 ×1e100 得 0、×1e-13 得 NaN);結果夾於 [−1, 1](捨入可得 1.0000000000000002).減去首值後全同之視窗即全為 0,外部函數亦得 NaN,故「全同」判斷與之等價(2 萬組對拍 0 差異,變異 M23 列為等價),保留以免多算.
+- `rollingCorrMean`:各 `rollingCorr` 之平均,任一不可算者 NaN.
+- 測試:`test/unit-rolling.test.mjs`(往回走訪之參考解、兩段式參考解、F8、F11、夾值、因果).
+
+## R10 分段線性回歸(`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`)
+
+- `segmentKnots(y, minLen, opt)`:最小化 Σ 各段 SSE + lambda × 段數之動態規劃(全域最佳),每段之成本以前綴和 O(1);lambda 之單位為 y 之平方(y 乘 c 時須乘 c² 才得同一切法;`segmentKnotsAvg` 回傳之 lambda 亦為原單位);缺值之點不計入(整點不計、位置保留);回傳 `{ knots, sse, segs }`,`segs[s] = { a, b, n, slope, ya, yb, sse, sst }`(供下游之真值趨勢使用,不另匯出前綴和與區間擬合).
+- **尺度**:y 先以 2 之冪縮放(精確)使最大絕對值落在 [1, 2)(縮放之指數限 ±1020,極值時落在此範圍外),動態規劃與 `segmentKnotsAvg` 之 lambda 二分皆於縮放後之單位進行(二分之上界取全段總平方和、停止條件為相對寬度),切法與 y 之尺度無關;輸出(斜率、兩端之值、sse、sst、lambda)換回原單位,真值逾 `Number.MAX_VALUE` 者為 Infinity、極小者依就近捨入為 0 或次正規數(外審第 2 輪:×1e-300、×1e300 之 `segmentKnotsAvg` 回傳之 lambda 為 0 或 Infinity,切法仍正確而 lambda 無法用於重現).外審之例:折線 ×1e-150、×1e-300 修前得一段,×1e300 修前 SSE 為 NaN;`[h, 2h, 3h]`(h = 2^996)修前 SSE 為 NaN.
+- **殘差之雜訊**:各段之 sse <= 1e-14 × 該段之 sst 者視為 0(完全共線之資料於原尺度之殘差約 8.9e-16、於 1e300 量級換回原單位時溢位為 Infinity);動態規劃之段成本同樣截零(外審第 2 輪:修前只截回報之 sse,切法與回報不一致).
+- lambda = 0 時取 SSE 最小之切法,段數不一定最多(轉折點為相鄰兩段共有;外審之例 `[0, 3, 1, 4, 2, 5]`、minLen 2 一段之 SSE 8.57 小於兩段之 9.17).
+- **精度**(審計 F10):前綴和以置中之座標(x' = i − (n − 1) ÷ 2、y' = y − 有效值之平均)與 Neumaier 補償累加,區間和 = (h[b] − h[a]) + (l[b] − l[a]).實測(n = 100000、對數價步長 0.01,段取於末端與中點):段長 >= 14 之 SSE 相對誤差 <= 3e-9(原型 2.4e-4)、段長 3～7 <= 1.3e-5(原型達 1 以上);n = 12609 時各 <= 2e-10、<= 7e-8.剩餘誤差為段內之相消(cyy − slope·cxy),SSE 極小之短段之相對誤差較大,近同值之切法仍可能互換.
+- `segmentKnotsAvg(y, avgLen, minLen)`:對 lambda 二分,段數最接近 round((n − 1) ÷ avgLen).
+- `regLinearSpline(y, knots)`(原型 `polyFit` 改名,審計 F13):連續折線(一次樣條)之最小平方;設計矩陣每列只有相鄰兩行非 0,以 Givens 旋轉之帶狀 QR 逐列加入(R 為上雙對角,每列至多兩次旋轉,O(n);不形成正規方程式,條件數不平方);y 以 2 之冪縮放使最大絕對值約為 2^511(指數範圍之中央;縮放之指數至多 1023),上下各留約 2^512 倍之餘裕——旋轉之右端(至多 √n × 最大值)與回代之外插不溢位、遠小於最大值之值不下溢(外審之例:常數 1.7e308 修前右端加總溢位而回 NaN;外審第 4 輪:前一版「只在需要時縮放」只防旋轉、未留回代之餘裕,16 點而外插 100 倍、精確解 ±1.5e308 之例回全 NaN,且 2^-900 附近不放大使並存之次正規數於旋轉中失準 30%～41%;改中央縮放後兩者皆精確,外審之隨機對拍 1000 組無新增之 NaN;外審第 3 輪:一律縮至 [1, 2) 時,單位設計 `[1e308, 1e-100]` 之 1e-100 下溢為 0,中央縮放下精確.與 1e308 並存之次正規數仍下溢(相差逾 2^1585 倍)、全為 MAX 之常數之解還原時可因末位之誤差溢位為 Infinity,已知限制);秩不足(某轉折點之相鄰兩段皆無有效點、只有兩個轉折點而有效點只有 1 個、有效點少於轉折點)時回全 NaN(單點之段若可由相鄰之段傳遞則仍滿秩,見下).**秩以有效點之位置結構精確判定**(轉折點上之有效點「釘住」該點;第 s 段之內部有效點數 c[s] >= 2 則兩端可解;c[s] = 1 則一端可解即另一端可解;向右、向左各傳一次,全部可解即滿秩),不依浮點之主元大小.沿革:①第 1 版以「主元 > 0」判奇異,3 萬組含缺值之隨機輸入中有 22 組因捨入得極小正主元而回傳任意之有限值;②改相對門檻(1e-10、後 1e-13)後,外審第 1 輪指出合法之病態例(兩有效點相鄰而轉折點相距 1e6,主元比約 4e-12)被誤判,第 2 輪再指出秩不足之例(有效點 24、49,轉折點 [0, 25, 50])因前一主元僅為主對角之 1.7e-3、連續消去使末主元之誤差放大而越過門檻——固定門檻兩頭不可靠;③結構判秩與 BigInt 有理數消去之秩於 8001 組隨機輸入逐一相同(秩不足 5340、滿秩 2661,0 不符),滿秩者之解皆為有限;④外審第 2 輪指出 Thomas 消去(正規方程式)於結構滿秩之例(轉折點 [0, 89, 178, 267, 356, 445]、各段只有靠右端之 1 個有效點而末點釘住,唯一解全 1)主元連續縮小而回全 NaN,改 Givens 帶狀 QR 後得全 1.病態時之相對精度約為「設計矩陣之條件數 × 機器精度」(上例兩有效點相鄰而轉折點相距 1e6:Thomas 相對誤差約 2.4e-5,QR 約 2.7e-11,外部 QR 約 2.5e-10);資料恰在折線上時結果亦可帶約 1e-16 之相對捨入(JSDoc 範例因而以 toFixed 顯示);條件數極大者(外審第 3 輪:轉折點間距 89、各段只在右轉折點前一根有效、末段兩點,由末段向左逐段傳遞,每段放大約 88 倍)8 個轉折點時首值誤差 0.6%、12 個時極大、170 個時溢位回全 NaN——此為問題本身之病態(回代無漏項),已知限制.外審第 3 輪以有理數精確解對拍:隨機 2000 組(滿秩 1177 組誤差 <= 2.1e-15、秩不足 823 組全 NaN)、窮舉 456 種(滿秩 236 組 <= 7.9e-16).
+- **自寫之理由**(〈函數歸屬與數值計算來源〉二.3):simple-statistics `linearRegression`、ml-regression-multivariate-linear、ml-regression-polynomial 皆為單次回歸(每段 O(段長)),動態規劃須評估 O(n²) 段,總 O(n³);ml-regression-multivariate-linear 可解連續折線(帽形基底之設計矩陣),但以稠密 SVD 求解,轉折點 m 個時 O(n·m²) 時間、O(n·m) 記憶體,m 達數千時不可行.外部套件於測試中作參考解.
+- 測試:`test/unit-segment.test.mjs`(窮舉切法、逐點之兩段式回歸、F10 精度、退化、`regLinearSpline` 對 ml-regression-multivariate-linear).
+
+## R11 opt 之逐鍵分類(K3、§11;審計 F3、F6、F17 之教訓)
+
+| 鍵 | 函數 | 分類 | 理由 |
+|---|---|---|---|
+| `lo`、`hi`、`mask` | `rocAuc` | 嚴格 | 決定樣本集合 |
+| `step` | `shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`trimRange` | 嚴格 | 決定對齊(相位) |
+| `margin`、`count`、`minDistinct` | `shiftCapacity`、`makeShifts` | 嚴格 | 檢驗設計 |
+| `seed`、`rng` | `makeShifts` | 嚴格 | 決定可重現性(§11) |
+| `level` | `familyMaxZ` | 嚴格 | 檢驗設計(門檻) |
+| `phase` | `trimRange`、`rollingRank` | 嚴格 | 決定對齊 |
+| `reverse` | `gradeQuantile` | 嚴格 | 決定級之方向(口徑) |
+| `ties` | `rollingRank` | 嚴格 | 決定位階之定義(口徑) |
+| `window` | `rollingRank`、`rollingCorr`、`rollingCorrMean` | 調校值(K3) | 同 w-data-trade `volLen` 之先例 |
+| `minCount` | `fitGradeProbs` | 調校值(K3) | 同上 |
+| `lambda` | `segmentKnots` | 調校值(K3) | 同上 |
+
+- 嚴格鍵以 wsemi `getOptReader` 之 `rd.strict`／`rd.strictInt` 讀(給了而無效拋 `invalid opt.<鍵>: must be …`;有嚴格鍵之函數拒非一般物件之 opt:`invalid opt: must be a readable object`,V4);調校值以 `rd`／`rd.int` 讀(無效改用預設,`opt.debug` 為 true 時經 `funLog`／`console.warn` 警告,不含值);只有調校值之函數(`rollingCorr`、`rollingCorrMean`、`fitGradeProbs`、`segmentKnots`)之 opt 非一般物件時視為未給.數值鍵收數字字串(K7).
+- 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 19 個、調校值 5 個).
+
+## R12 新增或搬入計算函數須先查已依賴之外部套件(〈函數歸屬與數值計算來源〉二)
+
+**規則**:新增或搬入數值、統計計算之函數前,以本機 `node_modules` 之原始碼查 `package.json` 之 `dependencies` 中之外部套件(現為 `jstat`、`simple-statistics`、`ml-regression-multivariate-linear`、`ml-regression-polynomial`)是否提供同一定義之函數;有則包裝,自寫者須於帳本寫明理由(外部無此函數/定義或契約不同/外部有無法以包裝避開之缺陷)並以外部套件或獨立定義式為參考解.查核表逐函數 × 逐套件記錄.
+
+**查核表**(2026-12-03;版本 jstat 1.9.6、simple-statistics 8.0.0、ml-regression-multivariate-linear 2.0.4、ml-regression-polynomial 4.0.0):
+
+| 函數 | simple-statistics | jstat | ml-regression-multivariate-linear | ml-regression-polynomial | 採用 |
+|---|---|---|---|---|---|
+| `rocAuc` | `wilcoxonRankSum`:秩和(同值中位秩),AUC = (R − P(P+1)/2)/(P·N) 為恆等式 | 無(只有 `rank`) | 無 | 無 | **外部**:`wilcoxonRankSum`;包裝段、遮罩、缺值 |
+| `shiftCapacity` | 無 | 無 | 無 | 無 | 自寫(整數算式) |
+| `makeShifts` | `sample`(不重複,Fisher–Yates,可給亂數源) | 無不重複抽樣 | 無 | 無 | **外部**:`sample`;種子用 wsemi `pseudoRandom` |
+| `shiftAuc` | `permutationTest`:打散合併樣本之兩組平均差、不保留自相關(定義不同;可給 `randomSource`);`wilcoxonRankSum`、`mean`、`standardDeviation` | 無 | 無 | 無 | 統計量**外部**;循環位移與 p 之計數自寫;摘要之標準差以 `sum`(Kahan–Babuska)組平方離差(`standardDeviation` 之逐項累加與次序有關,外審第 3 輪) |
+| `shiftMeanDiff` | 同上;`mean`(補償求和) | `mean`(無補償) | 無 | 無 | 平均**外部**(`mean`);位移自寫 |
+| `familyMaxZ` | 無 max-T | 無 | 無 | 無 | 自寫(計數、排序) |
+| `oneTailP` | 無 | 無 | 無 | 無 | 自寫(取欄) |
+| `trimRange` | 無 | 無 | 無 | 無 | 自寫(整數) |
+| `gradeQuantile` | `quantileRank` 為值→位階,非位階→級 | 無 | 無 | 無 | 自寫 |
+| `gradeCount` | 無 | 無 | 無 | 無 | 自寫 |
+| `gradeCell` | 無 | 無 | 無 | 無 | 自寫 |
+| `fitGradeProbs` | 無 | 無 | 無 | 無 | 自寫(整數計數) |
+| `evalGradeProbs` | 無 Brier、Murphy | 無 | 無 | 無 | 自寫(平方和) |
+| `rollingRank` | `quantileRank`/`quantileRankSorted`:值在陣列中時 (c + e/2 + 1/2)/n、不在時 c/n,前後不一致(定義不同);無滾動、無相位 | `percentileOfScore(arr, s, 'strict')` = c/n、預設 = (c+e)/n:strict 取前者、half 取兩者平均 | 無 | 無 | **外部**:jStat `percentileOfScore` |
+| `rollingCorr`、`rollingCorrMean` | `sampleCorrelation`(兩段式、補償平均) | `corrcoeff`(無補償) | 無 | 無 | **外部**:`sampleCorrelation`;包裝全同判 NaN、2 之冪縮放、夾值 |
+| `segmentKnots`、`segmentKnotsAvg` | `linearRegression`(單段 O(L)) | `models.ols`(單段 O(L));無分段 | 單段可解 | `PolynomialRegression` degree 1 單段 | 自寫(前綴和 DP;理由見 R10);外部作參考解 |
+| `regLinearSpline` | 無 | `cubic_spline` 為三次內插、`QR`/`cholesky` 為一般矩陣原語,皆非帽形一次樣條之最小平方 | 可解(稠密 SVD,O(n·m²)) | 無 | 自寫(Givens 帶狀 QR;理由見 R10);外部作參考解 |
+
+**盤點指令**:新增 `src/` 之計算函數時,於報告附本表之新列;Grep `from 'simple-statistics'|from 'jstat'|ml-regression` 於 `src/` 得現行採用外部之站點.

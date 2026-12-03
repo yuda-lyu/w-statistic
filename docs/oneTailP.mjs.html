@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>oneTailP.mjs - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="w-statistic.html">w-statistic</a><ul class='methods'><li data-type='method'><a href="w-statistic.html#.arrAverage">arrAverage</a></li><li data-type='method'><a href="w-statistic.html#.arrAverageWithLogNormCI">arrAverageWithLogNormCI</a></li><li data-type='method'><a href="w-statistic.html#.arrAverageWithNormCI">arrAverageWithNormCI</a></li><li data-type='method'><a href="w-statistic.html#.arrCount">arrCount</a></li><li data-type='method'><a href="w-statistic.html#.arrGammaFit">arrGammaFit</a></li><li data-type='method'><a href="w-statistic.html#.arrGammaHist">arrGammaHist</a></li><li data-type='method'><a href="w-statistic.html#.arrGammaInv">arrGammaInv</a></li><li data-type='method'><a href="w-statistic.html#.arrGeometricAverage">arrGeometricAverage</a></li><li data-type='method'><a href="w-statistic.html#.arrGeometricStd">arrGeometricStd</a></li><li data-type='method'><a href="w-statistic.html#.arrLogNormHist">arrLogNormHist</a></li><li data-type='method'><a href="w-statistic.html#.arrLogNormInv">arrLogNormInv</a></li><li data-type='method'><a href="w-statistic.html#.arrMovingAverage">arrMovingAverage</a></li><li data-type='method'><a href="w-statistic.html#.arrNormHist">arrNormHist</a></li><li data-type='method'><a href="w-statistic.html#.arrNormInv">arrNormInv</a></li><li data-type='method'><a href="w-statistic.html#.arrQuantile7">arrQuantile7</a></li><li data-type='method'><a href="w-statistic.html#.arrQuartile">arrQuartile</a></li><li data-type='method'><a href="w-statistic.html#.arrStd">arrStd</a></li><li data-type='method'><a href="w-statistic.html#.bin">bin</a></li><li data-type='method'><a href="w-statistic.html#.evalGradeProbs">evalGradeProbs</a></li><li data-type='method'><a href="w-statistic.html#.familyMaxZ">familyMaxZ</a></li><li data-type='method'><a href="w-statistic.html#.fitGradeProbs">fitGradeProbs</a></li><li data-type='method'><a href="w-statistic.html#.gradeCell">gradeCell</a></li><li data-type='method'><a href="w-statistic.html#.gradeCount">gradeCount</a></li><li data-type='method'><a href="w-statistic.html#.gradeQuantile">gradeQuantile</a></li><li data-type='method'><a href="w-statistic.html#.histGen">histGen</a></li><li data-type='method'><a href="w-statistic.html#.makeShifts">makeShifts</a></li><li data-type='method'><a href="w-statistic.html#.oneTailP">oneTailP</a></li><li data-type='method'><a href="w-statistic.html#.regLine">regLine</a></li><li data-type='method'><a href="w-statistic.html#.regLinearSpline">regLinearSpline</a></li><li data-type='method'><a href="w-statistic.html#.regMpLine">regMpLine</a></li><li data-type='method'><a href="w-statistic.html#.regPoly">regPoly</a></li><li data-type='method'><a href="w-statistic.html#.regPower">regPower</a></li><li data-type='method'><a href="w-statistic.html#.rocAuc">rocAuc</a></li><li data-type='method'><a href="w-statistic.html#.rollingCorr">rollingCorr</a></li><li data-type='method'><a href="w-statistic.html#.rollingCorrMean">rollingCorrMean</a></li><li data-type='method'><a href="w-statistic.html#.rollingRank">rollingRank</a></li><li data-type='method'><a href="w-statistic.html#.sampleRandom">sampleRandom</a></li><li data-type='method'><a href="w-statistic.html#.segmentKnots">segmentKnots</a></li><li data-type='method'><a href="w-statistic.html#.segmentKnotsAvg">segmentKnotsAvg</a></li><li data-type='method'><a href="w-statistic.html#.shiftAuc">shiftAuc</a></li><li data-type='method'><a href="w-statistic.html#.shiftCapacity">shiftCapacity</a></li><li data-type='method'><a href="w-statistic.html#.shiftMeanDiff">shiftMeanDiff</a></li><li data-type='method'><a href="w-statistic.html#.studentTInv">studentTInv</a></li><li data-type='method'><a href="w-statistic.html#.trimRange">trimRange</a></li></ul></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">oneTailP.mjs</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { fail, readObj, readInt, toNum } from './core/check.mjs'
+
+
+/**
+ * 依方向取循環位移檢驗之單尾p
+ *
+ * sign = 1取pHigh(= (對照 >= 實際之個數 + 不可算之對照之個數 + 1) ÷ (S + 1))，sign = −1取pLow(&lt;=)。方向須事先指定(通常為發現段之統計量之正負號)，不得看過結果再選較小之一側。
+ *
+ * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs Github}
+ * @memberOf w-statistic
+ * @param {Object} res 輸入shiftAuc或shiftMeanDiff之結果(讀pHigh、pLow；須有此二自有欄(沒有者拋錯)，值為(0, 1]之有效數字(可為數字字串)或缺值，缺值(含undefined、JSON往返後之null)回NaN，其餘拋錯)
+ * @param {Integer} sign 輸入方向，1或-1(可為數字字串)，無效時拋錯
+ * @returns {Number} 回傳p
+ * @example
+ *
+ * console.log(oneTailP({ pHigh: 0.02, pLow: 0.99 }, 1))
+ * // => 0.02
+ *
+ * console.log(oneTailP({ pHigh: 0.02, pLow: 0.99 }, -1))
+ * // => 0.99
+ *
+ */
+function oneTailP(res, sign) {
+    let get = readObj(res, 'res')
+    //readP, p 之欄: 須有此自有欄(沒有即非 shiftAuc 等之結果); 有效數字須在 (0, 1](數字字串亦可), 缺值(undefined、null、NaN 等; JSON 往返後 NaN 變 null)回 NaN
+    let readP = (key) => {
+        if (!get.has(key)) {
+            throw fail('res', 'a result of shiftAuc or shiftMeanDiff')
+        }
+        let u = toNum(get(key))
+        if (Number.isNaN(u) || (u > 0 &amp;&amp; u &lt;= 1)) {
+            return u
+        }
+        throw fail(`res.${key}`, 'a p value within (0, 1] or a missing value')
+    }
+    let pHigh = readP('pHigh')
+    let pLow = readP('pLow')
+    let sg = readInt(sign, 'sign', { min: -1, max: 1 }, '1 or -1')
+    if (sg === 0) {
+        throw fail('sign', '1 or -1')
+    }
+    return sg === 1 ? pHigh : pLow
+}
+
+
+export default oneTailP
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 12:54:34 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>
