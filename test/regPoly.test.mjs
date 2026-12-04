@@ -310,7 +310,7 @@ describe(`regPoly`, function() {
                 .catch((err) => {
                     r = err
                 })
-            let rr = `degree[${degree}] is not an integer`
+            let rr = 'invalid degree: must be a positive integer'
             assertApprox(r, rr)
         })
     }

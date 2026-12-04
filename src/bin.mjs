@@ -4,7 +4,8 @@ import min from 'lodash-es/min.js'
 import max from 'lodash-es/max.js'
 import size from 'lodash-es/size.js'
 import cint from 'wsemi/src/cint.mjs'
-import ispint from 'wsemi/src/ispint.mjs'
+import iseint from 'wsemi/src/iseint.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
 import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import arrGroupByMaxmin from 'wsemi/src/arrGroupByMaxmin.mjs'
@@ -17,8 +18,8 @@ import rang from 'wsemi/src/rang.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Integer} [n=30] 輸入分組數量整數，預設30
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Integer} [n=30] 輸入分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時拋錯invalid n: must be a positive integer，預設30
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；只讀自有屬性；不可讀(如已撤銷之Proxy)或非一般物件之opt、讀取拋錯之鍵視為未給
  * @param {Number} [opt.min=null] 輸入分組最小值數字，非有限值(含±Infinity)視為未給，預設null
  * @param {Number} [opt.max=null] 輸入分組最大值數字，非有限值(含±Infinity)視為未給，預設null
  * @returns {Object} 回傳數據分組資訊物件，無有效數字時回傳空陣列[]
@@ -96,12 +97,25 @@ import rang from 'wsemi/src/rang.mjs'
  */
 function bin(arr, n = 30, opt = {}) {
 
-    //check n
-    if (!ispint(n)) {
+    //check n, 決定分組數(帶預設之位置參數): 未給(含null)用預設30, 給了而無效即拋錯
+    if (n === null) {
         n = 30
+    }
+    if (!iseint(n, { min: 1 })) {
+        throw new Error('invalid n: must be a positive integer')
     }
     n = cint(n)
     // console.log('n', n)
+
+    //opt之min、max(皆寬鬆鍵; V4: 只讀自有屬性, 不可讀或非一般物件之opt、讀取拋錯者視為未給)
+    let rd = getOptReader('w-statistic bin', opt)
+
+    return binBy(arr, n, { min: rd.read('min'), max: rd.read('max') })
+}
+
+
+//binBy, 組數 n 已定之分組(bin 檢查 n 後呼叫; histGen 給 dx 時由 dx 推得之組數亦直接用之, 不經 bin 之使用端輸入檢查; 不隨套件匯出)
+function binBy(arr, n, opt = {}) {
 
     //arrFilterByENum, 只取有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByENum(arr)
@@ -165,4 +179,5 @@ function bin(arr, n = 30, opt = {}) {
 }
 
 
+export { binBy }
 export default bin

@@ -1,13 +1,11 @@
 import assert from 'assert'
-import getOptReader from 'wsemi/src/getOptReader.mjs'
 import * as ws from '../src/WStatistic.mjs'
 
 
-//規則帳本 R6(位置對齊之序列函數之類別例外)與 R11(opt 之逐鍵分類): 19 個函數之共通契約
-//  ①opt 之嚴格鍵給了而無效即拋 'invalid opt.<鍵>: …'; opt 非一般物件時, 有嚴格鍵之函數拋 'invalid opt: must be a readable object', 只有調校值者視為未給
-//  ②調校值(K3)給了而無效改用預設, opt.debug 為 true 時經 funLog 警告且不含傳入之值
-//  ③不可讀之輸入以固定訊息拋錯(不外洩原生錯誤)、訊息不含傳入之值(K9)
-//  ④回傳一般陣列(非型別陣列); 不改動輸入
+//規則帳本 R6(位置對齊之序列函數之類別例外)與 R11(opt 之逐鍵分類): 2026-12-03 收入之 19 個函數之共通契約
+//  ①opt 之鍵皆決定口徑(嚴格鍵): 給了而無效即拋 'invalid opt.<鍵>: …'; opt 非一般物件拋 'invalid opt: must be a readable object'; null 為未給
+//  ②不可讀之輸入以固定訊息拋錯(不外洩原生錯誤)、訊息不含傳入之值(K9)
+//  ③回傳一般陣列(非型別陣列); 不改動輸入
 describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
 
     let n = 30
@@ -18,7 +16,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
     let shifts = [1, 2, 3, 4, 5]
     let cellOf = () => ws.shiftAuc([{ score: s, label: y, lo: 0, hi: n }], shifts)
 
-    //cases: 函數 → (opt) => 呼叫; strict: 嚴格鍵 → 無效值; k3: 調校值 → [無效值, 預設之描述]
+    //cases: 函數 → (opt) => 呼叫; strict: 嚴格鍵 → 無效值
     let cases = {
         rocAuc: { call: (o) => ws.rocAuc(s, y, o), strict: { lo: -1, hi: 'x', mask: [1, 2] } },
         shiftCapacity: { call: (o) => ws.shiftCapacity(n, o), strict: { step: 0, margin: -1 } },
@@ -28,11 +26,11 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         familyMaxZ: { call: (o) => ws.familyMaxZ([cellOf()], o), strict: { level: 1.5 } },
         trimRange: { call: (o) => ws.trimRange(0, n, o), strict: { step: 0, phase: [0, 'x'] } },
         gradeQuantile: { call: (o) => ws.gradeQuantile(rk, 3, o), strict: { reverse: 1 } },
-        rollingRank: { call: (o) => ws.rollingRank(s, o), strict: { ties: 'x', phase: [0] }, k3: { window: [0, '180'] } },
-        rollingCorr: { call: (o) => ws.rollingCorr(s, rk, o), k3: { window: [1, '42'] } },
-        rollingCorrMean: { call: (o) => ws.rollingCorrMean([s], rk, o), k3: { window: ['x', '42'] } },
-        fitGradeProbs: { call: (o) => ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3, o), k3: { minCount: -1, } },
-        segmentKnots: { call: (o) => ws.segmentKnots(s, 3, o), k3: { lambda: [-1, '0'] } },
+        rollingRank: { call: (o) => ws.rollingRank(s, o), strict: { ties: 'x', phase: [0], window: 0 } },
+        rollingCorr: { call: (o) => ws.rollingCorr(s, rk, o), strict: { window: 1 } },
+        rollingCorrMean: { call: (o) => ws.rollingCorrMean([s], rk, o), strict: { window: 'x' } },
+        fitGradeProbs: { call: (o) => ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3, o), strict: { minCount: -1 } },
+        segmentKnots: { call: (o) => ws.segmentKnots(s, 3, o), strict: { lambda: -1 } },
     }
 
     it(`嚴格鍵給了而無效即拋 'invalid opt.<鍵>: …'(K3 例外, §11); opt 非一般物件時有嚴格鍵者拋錯`, function() {
@@ -55,28 +53,13 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
                 }
             }
         }
-        assert.strictEqual(nKey, 19)
-    })
-
-    it(`調校值(K3)給了而無效改用預設、不拋錯; opt.debug 時經 funLog 警告一次, 不含傳入之值; 只有調校值之函數之 opt 非物件時視為未給`, function() {
-        let nKey = 0
+        assert.strictEqual(nKey, 24)
+        //null 為未給
         for (let [fn, c] of Object.entries(cases)) {
-            for (let [k, v] of Object.entries(c.k3 || {})) {
-                let bad = Array.isArray(v) ? v[0] : v
-                let logs = []
-                getOptReader.resetWarned() //同一行程內同鍵只警告一次(mocha --parallel 之 worker 跨檔重用)
-                let a = c.call({ [k]: bad, debug: true, funLog: (m) => logs.push(m) })
-                let b = c.call({})
-                assert.deepStrictEqual(a, b, `${fn} opt.${k}`)
-                assert.ok(logs.length === 1 && logs[0].includes(`invalid opt.${k}: must be `) && logs[0].includes('using default'), `${fn}: ${JSON.stringify(logs)}`)
-                nKey++
-            }
-            if (!c.strict && c.k3) {
-                assert.deepStrictEqual(c.call('x'), c.call({}), fn)
-                assert.deepStrictEqual(c.call([1]), c.call({}), fn)
+            for (let k of Object.keys(c.strict || {})) {
+                assert.deepStrictEqual(c.call({ [k]: null }), c.call({}), `${fn} opt.${k}: null`)
             }
         }
-        assert.strictEqual(nKey, 5)
     })
 
     it(`不可讀之陣列(已撤銷之 Proxy)於每個陣列參數皆以固定訊息拋錯`, function() {

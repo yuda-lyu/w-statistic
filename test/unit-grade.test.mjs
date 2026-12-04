@@ -1,5 +1,4 @@
 import assert from 'assert'
-import getOptReader from 'wsemi/src/getOptReader.mjs'
 import gradeQuantile from '../src/gradeQuantile.mjs'
 import gradeCount from '../src/gradeCount.mjs'
 import gradeCell from '../src/gradeCell.mjs'
@@ -337,16 +336,10 @@ describe(`grade 分級之機率函數(fitGradeProbs、evalGradeProbs)`, function
         assert.throws(() => evalGradeProbs({ nGrade: 2, base: 0.5, prob: [0.5, NaN] }, d1), { message: 'invalid model.prob[1]: must be a number within [0, 1]' })
         assert.throws(() => evalGradeProbs({ nGrade: 2, base: 2, prob: [0.5, 0.5] }, d1), { message: 'invalid model.base: must be a number within [0, 1]' })
         assert.throws(() => evalGradeProbs(null, d1), { message: 'invalid model: must be an object' })
-        //minCount 為調校值(K3): 無效改用預設 30, debug 時經 funLog 警告(不含值)
-        let logs = []
-        getOptReader.resetWarned() //同一行程內同鍵只警告一次(mocha --parallel 之 worker 跨檔重用)
-        let a = fitGradeProbs(d1, 2, { minCount: 'abc', debug: true, funLog: (msg) => logs.push(msg) })
-        let b = fitGradeProbs(d1, 2)
-        assert.deepStrictEqual(a, b)
-        assert.ok(logs.length === 1 && /invalid opt\.minCount: must be a non-negative integer, using default 30/.test(logs[0]), JSON.stringify(logs))
-        assert.ok(!logs[0].includes('abc'))
-        //opt 非物件(只有調校值之函數): 視為未給, 不拋錯
-        assert.deepStrictEqual(fitGradeProbs(d1, 2, 'x'), b)
+        //minCount 為嚴格鍵(R17): 給了而無效拋固定訊息(不含值); opt 非一般物件拋錯; null 為未給
+        assert.throws(() => fitGradeProbs(d1, 2, { minCount: 'abc' }), { message: 'invalid opt.minCount: must be a non-negative integer' })
+        assert.throws(() => fitGradeProbs(d1, 2, 'x'), { message: 'invalid opt: must be a readable object' })
+        assert.deepStrictEqual(fitGradeProbs(d1, 2, { minCount: null }), fitGradeProbs(d1, 2))
     })
 
 })

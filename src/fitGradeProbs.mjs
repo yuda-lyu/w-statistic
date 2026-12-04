@@ -13,8 +13,8 @@ import { readData, tally } from './core/grade.mjs'
  * @memberOf w-statistic
  * @param {Array} data 輸入資料陣列，每個元素為{ grade, label, lo, hi }：grade級、label目標(0、1或缺值)、lo起點(含)、hi終點(不含)
  * @param {Integer} nGrade 輸入級數，1至10000000之整數(可為數字字串)，無效時拋錯
- * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Integer} [opt.minCount=30] 輸入一級之最少根數非負整數(不足者退回基本比例)，非預期之輸入改用預設(調校值，opt.debug為true時警告)，預設30
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯
+ * @param {Integer} [opt.minCount=30] 輸入一級之最少根數非負整數(可為數字字串；不足者退回基本比例)，決定哪些級退回基本比例(嚴格鍵)：undefined、null為未給而用預設30，其餘給了而無效時拋錯invalid opt.minCount: must be a non-negative integer，預設30
  * @returns {Object} 回傳{ nGrade, base, prob, count, hit, fallback }：base基本比例、prob各級之機率、count各級根數、hit各級成立數、fallback各級是否退回基本比例
  * @example
  *
@@ -29,7 +29,7 @@ function fitGradeProbs(data, nGrade, opt) {
     let nG = readInt(nGrade, 'nGrade', { min: 1, max: 10000000 }, 'an integer from 1 to 10000000')
     let D = readData(data, nG)
     let rd = readOpt('fitGradeProbs', opt)
-    let minCount = rd.int('minCount', 30, { min: 0 }, 'a non-negative integer')
+    let minCount = rd.strictInt('minCount', 30, { min: 0 }, 'a non-negative integer')
     let { cnt, hit, N, H } = tally(D, nG)
     if (!(N > 0)) {
         throw fail('data', 'data with at least one bar whose grade and label are both given')

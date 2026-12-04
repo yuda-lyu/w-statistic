@@ -28,73 +28,73 @@ describe(`studentTInv`, function() {
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[1] <= 1' when input 1, 0.95`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input 1, 0.95`, async () => {
         let r
         await studentTInv(1, 0.95)
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[1] <= 1'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[0] is not positive integer' when input 0, 0.95`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input 0, 0.95`, async () => {
         let r
         await studentTInv(0, 0.95)
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[0] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[] is not positive integer' when input ''`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input ''`, async () => {
         let r
         await studentTInv('')
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[] is not positive integer' when input []`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input []`, async () => {
         let r
         await studentTInv([])
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[[object Object]] is not positive integer' when input {}`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input {}`, async () => {
         let r
         await studentTInv({})
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[[object Object]] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[null] is not positive integer' when input null`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input null`, async () => {
         let r
         await studentTInv(null)
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[null] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 
-    it(`should return 'n[undefined] is not positive integer' when input undefined`, async () => {
+    it(`should return 'invalid n: must be an integer of at least 2' when input undefined`, async () => {
         let r
         await studentTInv(undefined)
             .catch((err) => {
                 r = err
             })
-        let rr = 'n[undefined] is not positive integer'
+        let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
     })
 

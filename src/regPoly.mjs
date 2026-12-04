@@ -6,8 +6,9 @@ import isenum from 'wsemi/src/isenum.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
-import ispint from 'wsemi/src/ispint.mjs'
+import iseint from 'wsemi/src/iseint.mjs'
 import cint from 'wsemi/src/cint.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import ss from './simpleStatistics.mjs'
 import { PolynomialRegression } from 'ml-regression-polynomial'
 
@@ -18,10 +19,11 @@ import { PolynomialRegression } from 'ml-regression-polynomial'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/regPoly.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Integer} degree 輸入多項式次數正整數(安全整數，可為數字字串)，無效時失敗'invalid degree: must be a positive integer'
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
  * @param {Number} [opt.interpX=null] 輸入經由回歸結果內插指定x值數字，±Infinity視為未給，預設null
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
- * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值，預設true
+ * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
  * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；arr非有效陣列(含空陣列)丟錯或reject'arr is not an effective array'，無任何有效點丟錯或reject'no effective data'
  * @example
@@ -157,46 +159,45 @@ import { PolynomialRegression } from 'ml-regression-polynomial'
  */
 function regPoly(arr, degree, opt = {}) {
 
+    //rd, opt之讀取(V4: 只讀自有屬性; 不可讀或非一般物件之opt, 寬鬆鍵視為未給、嚴格鍵拋'invalid opt: must be a readable object'; 鍵讀取拋錯者寬鬆鍵亦視為未給)
+    let rd = getOptReader('w-statistic regPoly', opt)
+
     //interpX
-    let interpX = get(opt, 'interpX')
+    let interpX = rd.read('interpX')
     if (!isenum(interpX)) { //非有限數值(含±Infinity)視為未給
         interpX = null
     }
 
     //calcR2
-    let calcR2 = get(opt, 'calcR2')
+    let calcR2 = rd.read('calcR2')
     if (!isbol(calcR2)) {
         calcR2 = false
     }
 
-    //useRegIntercept, 是否回歸使用截距
-    let useRegIntercept = get(opt, 'useRegIntercept')
-    if (!isbol(useRegIntercept)) {
-        useRegIntercept = true
-    }
-
     //useSync
-    let useSync = get(opt, 'useSync')
+    let useSync = rd.read('useSync')
     if (!isbol(useSync)) {
         useSync = false
     }
 
+    //嚴格鍵useRegIntercept於_sync內以rd.strict讀, 失敗依useSync之通道: 丟錯或reject
+
     //_sync
     let _sync = () => {
+
+        //useRegIntercept, 是否回歸使用截距: 給了而非布林即拋錯
+        let useRegIntercept = rd.strict('useRegIntercept', true, isbol, 'a boolean')
 
         //check arr
         if (!isearr(arr)) {
             throw new Error(`arr is not an effective array`)
         }
 
-        //check degree
-        if (!ispint(degree)) {
-            throw new Error(`degree[${degree}] is not an integer`)
+        //check degree, 正整數(安全整數, 可為數字字串)
+        if (!iseint(degree, { min: 1 })) {
+            throw new Error('invalid degree: must be a positive integer')
         }
         degree = cint(degree)
-        if (degree < 1) {
-            throw new Error(`degree[${degree}] < 1`)
-        }
 
         //rs
         let rs = []

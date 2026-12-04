@@ -1,6 +1,6 @@
 {
   "name": "w-statistic",
-  "version": "1.0.97",
+  "version": "1.0.98",
   "main": "dist/w-statistic.umd.js",
   "dependencies": {
     "jstat": "^1.9.6",
@@ -8,7 +8,7 @@
     "ml-regression-polynomial": "^4.0.0",
     "simple-statistics": "^8.0.0",
     "w-optimization": "^1.0.93",
-    "wsemi": "^1.9.95"
+    "wsemi": "^1.9.100"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.34"

@@ -10,14 +10,17 @@ import studentTInv from './studentTInv.mjs'
 
 
 /**
- * 基於Student-T累加分布之信賴水準(p)以及指定左右單尾條件下，計算樣本平均值。Student-T需用於常態分佈樣本。此時左尾代表樣本平均值可小於等於母數平均值，而右尾代表樣本平均值可大於等於母數平均值
+ * 基於Student-T累加分布之信賴水準(p)以及指定左右單尾條件下，計算樣本平均值之信賴界。Student-T需用於常態分佈樣本。此時左尾代表樣本平均值可小於等於母數平均值，而右尾代表樣本平均值可大於等於母數平均值
+ *
+ * 三種模式之p皆為信賴水準(例如0.95)，s為樣本標準差(n − 1)，t_q為自由度n − 1之Student-T之q分位(studentTInv)：'two-tailed'回傳[平均 − t_((1 + p) / 2) × s ÷ √n, 平均 + t_((1 + p) / 2) × s ÷ √n](下界在前；兩尾各留(1 − p) ÷ 2)；'upper-tail'回傳平均 + t_p × s ÷ √n；'lower-tail'回傳平均 − t_p × s ÷ √n。故雙尾之信賴水準p之兩界等於單尾之信賴水準(1 + p) ÷ 2之下界與上界；p為0時雙尾兩界皆為平均，p為1時為[-Infinity, Infinity](資料全同、s為0時亦同；p與1之差小於約1e-16者(1 + p) / 2捨入為1，亦同)。單尾之分位為±Infinity(p為0或1)時回傳該方向之±Infinity(資料全同亦然)。
+ * 破壞性變更(2026-12-04，規則帳本R16)：修前雙尾誤以p ÷ 2之分位計算，p = 0.95得約5%之窄區間且回傳[上界, 下界]；修前以p = α(如0.05)取得雙尾區間者，改給1 − α(如0.95)並以[下界, 上界]讀取，其值與修前之兩值對調後相同(至捨入)；單尾模式不變。
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrAverageWithNormCI.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number} p 輸入信賴水準浮點數，需介於0至1之間
+ * @param {Number} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需介於0至1之間，否則reject'invalid p: must be a number from 0 to 1'(mode無效reject"invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'"；訊息不含傳入值)
  * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，預設'two-tailed'
- * @returns {Number} 回傳樣本平均值；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無有效數字reject'no effective data'
+ * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無有效數字reject'no effective data'
  * @example
  *
  * async function test() {
@@ -26,7 +29,7 @@ import studentTInv from './studentTInv.mjs'
  *
  *     arr = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
  *     console.log(await arrAverageWithNormCI(arr, 0.95))
- *     // => [ 33.48954903620701, 32.87408732742935 ]
+ *     // => [ 22.51794821345089, 43.84568815018547 ]
  *
  *     arr = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
  *     console.log(await arrAverageWithNormCI(arr, 0.95, 'upper-tail'))
@@ -42,23 +45,27 @@ import studentTInv from './studentTInv.mjs'
  *
  *     arr = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
  *     console.log(await arrAverageWithNormCI(arr, 0.25))
- *     // => [ 39.026745129035845, 27.336891234600518 ]
+ *     // => [ 31.614124697938454, 34.74951166569791 ]
  *
  *     arr = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
  *     console.log(await arrAverageWithNormCI(arr, 0.5))
- *     // => [ 36.53111791211017, 29.832518451526187 ]
+ *     // => [ 29.832518451526187, 36.53111791211017 ]
  *
  *     arr = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
  *     console.log(await arrAverageWithNormCI(arr, 0.75))
- *     // => [ 34.74951166569791, 31.614124697938454 ]
+ *     // => [ 27.336891234600518, 39.026745129035845 ]
  *
  *     arr = ['abc', '-2.5', -2.5, '-1', -1, '-0.1', -0.1, '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz']
  *     console.log(await arrAverageWithNormCI(arr, 0.50))
- *     // => [ 2.5700668400787645, 0.4299331599212357 ]
+ *     // => [ 0.4299331599212357, 2.5700668400787645 ]
  *
  *     arr = ['abc', '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz']
  *     console.log(await arrAverageWithNormCI(arr, 0.50))
- *     // => [ 5.011682286477105, 1.5883177135228952 ]
+ *     // => [ 1.5883177135228952, 5.011682286477105 ]
+ *
+ *     arr = [1.2, 2.4, 1.3, 1.3, 0.0, 1.0, 1.8, 0.8, 4.6, 1.4] //Student之睡眠資料(R之sleep)兩藥之差，R之t.test得95%區間[0.7001142, 2.4598858]
+ *     console.log(await arrAverageWithNormCI(arr, 0.95))
+ *     // => [ 0.7001142385042536, 2.4598857614957463 ]
  *
  * }
  * test()
@@ -79,19 +86,19 @@ async function arrAverageWithNormCI(arr, p, mode = 'two-tailed') {
 
     //check p
     if (!isnum(p)) {
-        return Promise.reject(`p[${p}] is not a number`)
+        return Promise.reject('invalid p: must be a number from 0 to 1')
     }
     p = cdbl(p)
     if (p < 0) {
-        return Promise.reject(`p[${p}] < 0`)
+        return Promise.reject('invalid p: must be a number from 0 to 1')
     }
     if (p > 1) {
-        return Promise.reject(`p[${p}] > 1`)
+        return Promise.reject('invalid p: must be a number from 0 to 1')
     }
 
     //check mode
     if (mode !== 'two-tailed' && mode !== 'upper-tail' && mode !== 'lower-tail') {
-        return Promise.reject(`mode[${mode}] is not 'two-tailed', 'upper-tail' or 'lower-tail'`)
+        return Promise.reject(`invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'`)
     }
 
     //rs, 只取有限數值, ±Infinity與非數值同樣排除
@@ -111,13 +118,16 @@ async function arrAverageWithNormCI(arr, p, mode = 'two-tailed') {
 
     //check avg
     if (!isNumber(avg)) {
-        return Promise.reject(`avg[${avg}] is not a number`)
+        return Promise.reject('avg is not a number')
     }
 
     //check sigma
     if (!isNumber(sigma)) {
-        return Promise.reject(`sigma[${sigma}] is not a number`)
+        return Promise.reject('sigma is not a number')
     }
+
+    //halfOf, 半寬 t × s ÷ √n; 分位為±Infinity(p為0或1, 或(1 + p) / 2捨入為1)時取分位本身, 免全同資料(sigma為0)之Infinity × 0得NaN(單尾與雙尾同)
+    let halfOf = (tav) => (Number.isFinite(tav) ? tav * sigma / Math.sqrt(n) : tav)
 
     //r
     let r = null
@@ -130,23 +140,24 @@ async function arrAverageWithNormCI(arr, p, mode = 'two-tailed') {
 
         //r
         if (mode === 'upper-tail') {
-            r = avg + tav * sigma / Math.sqrt(n)
+            r = avg + halfOf(tav)
         }
         else { //左單尾
-            r = avg - tav * sigma / Math.sqrt(n)
+            r = avg - halfOf(tav)
         }
 
     }
     else if (mode === 'two-tailed') {
         //雙尾: two-tailed
 
-        //tav
-        let tav = await studentTInv(n, p / 2) //雙尾
+        //tav, 雙尾信賴水準p之分位為(1 + p) / 2(兩尾各留(1 - p) / 2); 修前誤取p / 2, 使p = 0.95得約5%之窄區間且上下界顛倒(規則帳本R16)
+        let tav = await studentTInv(n, (1 + p) / 2) //雙尾
 
-        //r
-        let r1 = avg - tav * sigma / Math.sqrt(n)
-        let r2 = avg + tav * sigma / Math.sqrt(n)
-        r = [r1, r2]
+        //h, 半寬
+        let h = halfOf(tav)
+
+        //r, [下界, 上界]
+        r = [avg - h, avg + h]
 
     }
 

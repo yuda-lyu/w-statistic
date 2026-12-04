@@ -1,10 +1,8 @@
-import get from 'lodash-es/get.js'
 import size from 'lodash-es/size.js'
 import isarr from 'wsemi/src/isarr.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
-import ispint from 'wsemi/src/ispint.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
-import cint from 'wsemi/src/cint.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrGammaFit from './arrGammaFit.mjs'
 import jt from './jStat.mjs'
 
@@ -15,7 +13,9 @@ import jt from './jStat.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number} ratio 輸入指定位置浮點數，需介於0至1之間
+ * @param {Number} ratio 輸入指定位置浮點數，需介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
+ * @param {Object} [opt={}] 輸入設定物件，預設{}(另讀min、max，同arrGammaFit；不轉傳shape0、scale0)；給了而非一般物件時reject
+ * @param {Integer} [opt.n=30] 輸入直方圖分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
  * @returns {Number} 回傳反函數值；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
  * @example
  *
@@ -42,6 +42,10 @@ import jt from './jStat.mjs'
  */
 async function arrGammaInv(arr, ratio, opt = {}) {
 
+    //n, 決定分組數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
+    let rd = getOptReader('w-statistic arrGammaInv', opt)
+    let bin_n = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
+
     //check arr
     if (!isarr(arr)) {
         return Promise.reject('arr is not an array')
@@ -52,28 +56,21 @@ async function arrGammaInv(arr, ratio, opt = {}) {
 
     //check ratio
     if (!isnum(ratio)) {
-        return Promise.reject(`ratio[${ratio}] is not a number`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
     ratio = cdbl(ratio)
     if (ratio < 0) {
-        return Promise.reject(`ratio[${ratio}] < 0`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
     if (ratio > 1) {
-        return Promise.reject(`ratio[${ratio}] > 1`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
-
-    //bin_n
-    let bin_n = get(opt, 'n')
-    if (!ispint(bin_n)) {
-        bin_n = 30
-    }
-    bin_n = cint(bin_n)
 
     //bin_min
-    let bin_min = get(opt, 'min', null)
+    let bin_min = rd.read('min') //寬鬆鍵(V4)
 
     //bin_max
-    let bin_max = get(opt, 'max', null)
+    let bin_max = rd.read('max')
 
     //arrGammaFit
     let rf = await arrGammaFit(arr, {

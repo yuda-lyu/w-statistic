@@ -1,5 +1,4 @@
 import assert from 'assert'
-import getOptReader from 'wsemi/src/getOptReader.mjs'
 import MLR from 'ml-regression-multivariate-linear'
 import segmentKnots from '../src/segmentKnots.mjs'
 import segmentKnotsAvg from '../src/segmentKnotsAvg.mjs'
@@ -189,7 +188,7 @@ describe(`segment 分段線性回歸之轉折點(segmentKnots、segmentKnotsAvg)
         }
     })
 
-    it(`輸入: 缺值之點不計入(位置保留)、數字字串; y 有效值不足 2 個、minLen、avgLen 無效拋錯; lambda 無效改用預設並於 debug 警告`, function() {
+    it(`輸入: 缺值之點不計入(位置保留)、數字字串; y 有效值不足 2 個、minLen、avgLen、lambda 無效拋錯(R17)`, function() {
         let y = [0, 1, 2, 3, 4, 3, 2, 1, 0]
         assert.deepStrictEqual(segmentKnots(y.map(String), '2', { lambda: '0.1' }).knots, segmentKnots(y, 2, { lambda: 0.1 }).knots)
         let a = segmentKnots([0, 1, null, 3, 4, 3, 'x', 1, 0], 2, { lambda: 0.1 })
@@ -201,11 +200,8 @@ describe(`segment 分段線性回歸之轉折點(segmentKnots、segmentKnotsAvg)
         assert.throws(() => segmentKnots(y, 0), { message: 'invalid minLen: must be a positive integer' })
         assert.throws(() => segmentKnotsAvg(y, 0.5, 2), { message: 'invalid avgLen: must be a number of at least 1' })
         assert.throws(() => segmentKnotsAvg(y, 4, '2.5'), { message: 'invalid minLen: must be a positive integer' })
-        let logs = []
-        getOptReader.resetWarned() //同一行程內同鍵只警告一次(mocha --parallel 之 worker 跨檔重用)
-        let c = segmentKnots(y, 2, { lambda: -1, debug: true, funLog: (m) => logs.push(m) })
-        assert.deepStrictEqual(c, segmentKnots(y, 2))
-        assert.ok(logs.length === 1 && /invalid opt\.lambda: must be a non-negative number, using default 0/.test(logs[0]), JSON.stringify(logs))
+        assert.throws(() => segmentKnots(y, 2, { lambda: -1 }), { message: 'invalid opt.lambda: must be a non-negative number' })
+        assert.throws(() => segmentKnots(y, 2, 'x'), { message: 'invalid opt: must be a readable object' })
     })
 
 })

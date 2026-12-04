@@ -19,8 +19,8 @@ let percentileOfScore = jstat.jStat.percentileOfScore
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-rolling.test.mjs Github}
  * @memberOf w-statistic
  * @param {Array} values 輸入序列陣列
- * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯(含嚴格鍵)
- * @param {Integer} [opt.window=180] 輸入視窗(同相位之有效值之個數)正整數，非預期之輸入改用預設(調校值，opt.debug為true時警告)，預設180
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯
+ * @param {Integer} [opt.window=180] 輸入視窗(同相位之有效值之個數)正整數(可為數字字串)，決定輸出之口徑(嚴格鍵)：undefined、null為未給而用預設180，其餘給了而無效時拋錯invalid opt.window: must be a positive integer，預設180
  * @param {Array} [opt.phase=null] 輸入各根之相位陣列，非負整數，與values等長，給了而無效時拋錯(對齊之嚴格鍵)，預設null
  * @param {String} [opt.ties='half'] 輸入同值之處置字串，'half'或'strict'，給了而無效時拋錯(決定位階之定義之嚴格鍵)，預設'half'
  * @returns {Array} 回傳位階陣列(0至1；不可算者NaN)
@@ -45,7 +45,7 @@ function rollingRank(values, opt) {
         throw fail('opt.phase', 'an array of non-negative integers with the same length as values')
     }
     let ties = rd.strict('ties', 'half', (x) => x === 'strict' || x === 'half', `one of 'half', 'strict'`)
-    let W = rd.int('window', 180, { min: 1 }, 'a positive integer')
+    let W = rd.strictInt('window', 180, { min: 1 }, 'a positive integer')
     let half = ties === 'half'
 
     //groups, 各相位之有效根之根序(依時間)

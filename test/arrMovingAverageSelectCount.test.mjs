@@ -41,10 +41,14 @@ describe(`arrMovingAverage selectCount`, function() {
         assertApprox(r, [1.5, 2, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9])
     })
 
-    it(`selectCount 非正整數(0、-1、2.5、'abc')時沿用 selectCountHalf`, function() {
+    //規則帳本R17: 決定視窗之鍵給了而無效即拒(此前為「非正整數視為未給」, 沿用 selectCountHalf)
+    it(`selectCount 非正整數(0、-1、2.5、'abc')時拋錯, 不沿用 selectCountHalf; undefined、null 仍為未給`, function() {
         let a = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         let rr = arrMovingAverage(a, { selectCountHalf: 1 })
         for (let v of [0, -1, 2.5, 'abc']) {
+            assert.throws(() => arrMovingAverage(a, { selectCount: v, selectCountHalf: 1 }), { message: 'invalid opt.selectCount: must be a positive integer' })
+        }
+        for (let v of [undefined, null]) {
             assert.deepStrictEqual(arrMovingAverage(a, { selectCount: v, selectCountHalf: 1 }), rr)
         }
     })

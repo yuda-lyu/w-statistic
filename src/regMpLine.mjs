@@ -5,6 +5,7 @@ import range from 'lodash-es/range.js'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import MLR from 'ml-regression-multivariate-linear'
 
 
@@ -15,9 +16,9 @@ import MLR from 'ml-regression-multivariate-linear'
  * @memberOf w-statistic
  * @param {Array} matX 輸入X二維陣列，為[ [x11,x12,x13,...], [x21,x22,x23,...],... ]
  * @param {Array} matY 輸入Y二維陣列，為[ [y11,y12,...], [y21,y22,...],... ]
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
  * @param {Array} [opt.interpX=null] 輸入經由回歸結果內插指定x陣列，為[x1,x2,x3,...]，預設null
- * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值，預設true
+ * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
  * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject'matX is not an effective array'等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN
  * @example
@@ -248,26 +249,28 @@ import MLR from 'ml-regression-multivariate-linear'
  */
 function regMpLine(matX, matY, opt = {}) {
 
+    //rd, opt之讀取(V4: 只讀自有屬性; 不可讀或非一般物件之opt, 寬鬆鍵視為未給、嚴格鍵拋'invalid opt: must be a readable object'; 鍵讀取拋錯者寬鬆鍵亦視為未給)
+    let rd = getOptReader('w-statistic regMpLine', opt)
+
     //interpX
-    let interpX = get(opt, 'interpX')
+    let interpX = rd.read('interpX')
     if (!isearr(interpX)) {
         interpX = null
     }
 
-    //useRegIntercept, 是否回歸使用截距
-    let useRegIntercept = get(opt, 'useRegIntercept')
-    if (!isbol(useRegIntercept)) {
-        useRegIntercept = true
-    }
-
     //useSync
-    let useSync = get(opt, 'useSync')
+    let useSync = rd.read('useSync')
     if (!isbol(useSync)) {
         useSync = false
     }
 
+    //嚴格鍵useRegIntercept於_sync內以rd.strict讀, 失敗依useSync之通道: 丟錯或reject
+
     //_sync
     let _sync = () => {
+
+        //useRegIntercept, 是否回歸使用截距: 給了而非布林即拋錯
+        let useRegIntercept = rd.strict('useRegIntercept', true, isbol, 'a boolean')
 
         //check matX
         if (!isearr(matX)) {

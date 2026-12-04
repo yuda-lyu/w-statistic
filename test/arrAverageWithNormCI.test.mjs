@@ -4,9 +4,9 @@ import assertApprox from './tools/assertApprox.mjs'
 
 describe(`arrAverageWithNormCI`, function() {
 
-    it(`should return [ 33.48954903620701, 32.87408732742935 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.95`, async () => {
+    it(`should return [ 22.51794821345089, 43.84568815018547 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.95`, async () => {
         let r = await arrAverageWithNormCI([6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.95)
-        let rr = [33.48954903620701, 32.87408732742935]
+        let rr = [22.51794821345089, 43.84568815018547]
         assertApprox(r, rr)
     })
 
@@ -28,85 +28,85 @@ describe(`arrAverageWithNormCI`, function() {
         assertApprox(r, rr)
     })
 
-    it(`should return [ 39.026745129035845, 27.336891234600518 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.25`, async () => {
+    it(`should return [ 31.614124697938454, 34.74951166569791 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.25`, async () => {
         let r = await arrAverageWithNormCI([6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.25)
-        let rr = [39.026745129035845, 27.336891234600518]
+        let rr = [31.614124697938454, 34.74951166569791]
         assertApprox(r, rr)
     })
 
-    it(`should return [ 36.53111791211017, 29.832518451526187 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.5`, async () => {
+    it(`should return [ 29.832518451526187, 36.53111791211017 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.5`, async () => {
         let r = await arrAverageWithNormCI([6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.5)
-        let rr = [36.53111791211017, 29.832518451526187]
+        let rr = [29.832518451526187, 36.53111791211017]
         assertApprox(r, rr)
     })
 
-    it(`should return [ 34.74951166569791, 31.614124697938454 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.75`, async () => {
+    it(`should return [ 27.336891234600518, 39.026745129035845 ] when input [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.75`, async () => {
         let r = await arrAverageWithNormCI([6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36], 0.75)
-        let rr = [34.74951166569791, 31.614124697938454]
+        let rr = [27.336891234600518, 39.026745129035845]
         assertApprox(r, rr)
     })
 
-    it(`should return [ 2.5700668400787645, 0.4299331599212357 ] when input ['abc', '-2.5', -2.5, '-1', -1, '-0.1', -0.1, '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5`, async () => {
+    it(`should return [ 0.4299331599212357, 2.5700668400787645 ] when input ['abc', '-2.5', -2.5, '-1', -1, '-0.1', -0.1, '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5`, async () => {
         let r = await arrAverageWithNormCI(['abc', '-2.5', -2.5, '-1', -1, '-0.1', -0.1, '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5)
-        let rr = [2.5700668400787645, 0.4299331599212357]
+        let rr = [0.4299331599212357, 2.5700668400787645]
         assertApprox(r, rr)
     })
 
-    it(`should return [ 5.011682286477105, 1.5883177135228952 ] when input ['abc', '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5`, async () => {
+    it(`should return [ 1.5883177135228952, 5.011682286477105 ] when input ['abc', '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5`, async () => {
         let r = await arrAverageWithNormCI(['abc', '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz'], 0.5)
-        let rr = [5.011682286477105, 1.5883177135228952]
+        let rr = [1.5883177135228952, 5.011682286477105]
         assertApprox(r, rr)
     })
 
     let arrTest = [6, 47, 49, 15, 42, 41, 7, 39, 43, 40, 36]
 
-    it(`should return 'p[] is not a number' when input ${JSON.stringify(arrTest)}, ''`, async () => {
+    it(`should return 'invalid p: must be a number from 0 to 1' when input ${JSON.stringify(arrTest)}, ''`, async () => {
         let r
         await arrAverageWithNormCI(arrTest, '')
             .catch((err) => {
                 r = err
             })
-        let rr = 'p[] is not a number'
+        let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
     })
 
-    it(`should return 'p[] is not a number' when input ${JSON.stringify(arrTest)}, []`, async () => {
+    it(`should return 'invalid p: must be a number from 0 to 1' when input ${JSON.stringify(arrTest)}, []`, async () => {
         let r
         await arrAverageWithNormCI(arrTest, [])
             .catch((err) => {
                 r = err
             })
-        let rr = 'p[] is not a number'
+        let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
     })
 
-    it(`should return 'p[[object Object]] is not a number' when input ${JSON.stringify(arrTest)}, {}`, async () => {
+    it(`should return 'invalid p: must be a number from 0 to 1' when input ${JSON.stringify(arrTest)}, {}`, async () => {
         let r
         await arrAverageWithNormCI(arrTest, {})
             .catch((err) => {
                 r = err
             })
-        let rr = 'p[[object Object]] is not a number'
+        let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
     })
 
-    it(`should return 'p[null] is not a number' when input ${JSON.stringify(arrTest)}, null`, async () => {
+    it(`should return 'invalid p: must be a number from 0 to 1' when input ${JSON.stringify(arrTest)}, null`, async () => {
         let r
         await arrAverageWithNormCI(arrTest, null)
             .catch((err) => {
                 r = err
             })
-        let rr = 'p[null] is not a number'
+        let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
     })
 
-    it(`should return 'p[undefined] is not a number' when input ${JSON.stringify(arrTest)}, undefined`, async () => {
+    it(`should return 'invalid p: must be a number from 0 to 1' when input ${JSON.stringify(arrTest)}, undefined`, async () => {
         let r
         await arrAverageWithNormCI(arrTest, undefined)
             .catch((err) => {
                 r = err
             })
-        let rr = 'p[undefined] is not a number'
+        let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
     })
 

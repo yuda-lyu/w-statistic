@@ -12,9 +12,10 @@ import isfun from 'wsemi/src/isfun.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
 import cint from 'wsemi/src/cint.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import rang from 'wsemi/src/rang.mjs'
-import bin from './bin.mjs'
+import { binBy } from './bin.mjs'
 
 
 /**
@@ -24,10 +25,10 @@ import bin from './bin.mjs'
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Function} fun 輸入產生擬合函數
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
  * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度數字，非有限值(含±Infinity)視為未給，預設null
- * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量整數，預設30
- * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度整數，預設100
+ * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量正整數(安全整數，可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
+ * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度正整數(安全整數，可為數字字串)，同opt.n之處置(invalid opt.nCurve)，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)視為未給，預設null
  * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，非有限值(含±Infinity)視為未給，預設null
  * @returns {Promise} 回傳Promise，若成功則resolve數據分組與統計數據物件，若失敗則reject錯誤訊息；無有效數字時resolve null(不reject)
@@ -244,6 +245,11 @@ async function histGen(arr, fun, opt = {}) {
         throw new Error(`invalid fun`)
     }
 
+    //n、nCurve, 決定分組與曲線之點數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
+    let rd = getOptReader('w-statistic histGen', opt)
+    let nBins = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
+    let nCurve = rd.strictInt('nCurve', 100, { min: 1 }, 'a positive integer')
+
     //arrFilterByENum, 只取有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByENum(arr)
 
@@ -252,14 +258,6 @@ async function histGen(arr, fun, opt = {}) {
         return null
     }
 
-    //nCurve
-    let nCurve = get(opt, 'nCurve')
-    if (!ispint(nCurve)) {
-        nCurve = 100
-    }
-    nCurve = cint(nCurve)
-    // console.log('nCurve', nCurve)
-
     //dx, n, rmin, rmax
     let dx
     let n
@@ -267,7 +265,7 @@ async function histGen(arr, fun, opt = {}) {
     let rmax
 
     //dx
-    dx = get(opt, 'dx', null)
+    dx = rd.read('dx') //寬鬆鍵: 不可讀、讀取拋錯視為未給(V4)
     // console.log('dx', dx)
 
     //check, 非有限數值(含±Infinity)視為未給
@@ -288,33 +286,30 @@ async function histGen(arr, fun, opt = {}) {
         rmax = ceil(dataMax / dx) * dx
         // console.log('rmax', rmax)
 
-        //n
+        //n, 由dx推得之組數(非使用端輸入, 不經bin之嚴格檢查而用binBy); 非正整數時沿用既有之行為(30組), 過大者亦照既有之行為交分組
         n = round(rmax - rmin) / dx
         // console.log('n', n)
+        n = ispint(n) ? cint(n) : 30
 
     }
     else {
         //若不提供dx, 則需讀取n, min, max, 並由直方圖數據取得當前dx
 
         //n
-        n = get(opt, 'n')
-        if (!ispint(n)) {
-            n = 30
-        }
-        n = cint(n)
+        n = nBins
 
         //rmin
-        rmin = get(opt, 'min', null)
+        rmin = rd.read('min')
         // console.log('rmin', rmin)
 
         //rmax
-        rmax = get(opt, 'max', null)
+        rmax = rd.read('max')
         // console.log('rmax', rmax)
 
     }
 
-    //bs
-    let bs = bin(rs, n, { min: rmin, max: rmax })
+    //bs, 給dx時之n為推得值(binBy不檢查); 否則為嚴格讀得之opt.n
+    let bs = binBy(rs, n, { min: rmin, max: rmax })
     // console.log('bs', bs)
 
     //由直方圖數據取得當前dx

@@ -39,6 +39,25 @@ arrQuantile7([3, 6, 7, 8, 8, 10, 13, 15, 16, 20], 0.25) // => 7.25
 arrQuartile([3, 6, 7, 8, 8, 10, 13, 15, 16, 20], 0.25) // => 7
 ```
 
+## Mean confidence bounds (Student t)
+`arrAverageWithNormCI(arr, p, mode)` (and `arrAverageWithLogNormCI`, the same on the logarithms with the bounds exponentiated) takes `p` as the confidence level in every mode. `'two-tailed'` (the default) returns `[lower, upper]` = mean ∓ t((1 + p) / 2, n − 1) × s / √n, so `p = 0.95` gives the usual 95% interval; `'upper-tail'` and `'lower-tail'` return the one-sided bound with t(p, n − 1). With `p` 0 or 1 the quantile is infinite and the bound is the corresponding ±Infinity (0 or Infinity for the log version), also when all values are equal.
+
+**Breaking change (two-tailed only)**: earlier versions used the quantile `p / 2`, so `p = 0.95` gave a narrow interval of about 5% coverage with the bounds reversed (`[upper, lower]`). A caller that passed `α` (for example 0.05) to get the 95% interval should pass `1 − α` (0.95) and read `[lower, upper]`; the values are those of the old call swapped (up to rounding). The one-sided modes are unchanged.
+
+```alias
+await arrAverageWithNormCI([1.2, 2.4, 1.3, 1.3, 0.0, 1.0, 1.8, 0.8, 4.6, 1.4], 0.95)
+// => [ 0.7001142385042536, 2.4598857614957463 ] (R t.test on the sleep data: 0.7001142 2.4598858)
+```
+
+
+## Cluster-level proportion interval
+`clusterPropCI(data, opt)` gives a confidence interval for a proportion whose independent units are clusters (for example many measurements that share one alignment and hit together), not the single measurements. `data` holds one proportion per cluster (a number from 0 to 1, or `{ hit, n }`); the clusters count equally. It returns the Student-t interval of the mean (`t`, with k − 1 degrees of freedom; it can fall outside 0 to 1) and the percentile interval of the cluster bootstrap (`boot`, `opt.count` resamples of k clusters with simple-statistics `sampleWithReplacement`, type 7 quantiles, seeded by `opt.seed` or `opt.rng`), and their intersection `lo = max(t.lo, boot.lo)`, `hi = min(t.hi, boot.hi)` (the default uniform source is wsemi `pseudoRandom`, the standard MT19937 since wsemi 1.9.100, which this package requires; pass `opt.rng` to use your own generator): judging "the proportion is at most c" by `lo <= c` (or "at least c" by `hi >= c`) uses the stricter of the two methods (at a very small `level` the two intervals may not overlap, giving `lo > hi`). An element that is not a valid number is a missing cluster and is not counted (`nSkip`); with fewer than 2 clusters the bounds are `NaN`. With few clusters both methods are coarse and only catch large deviations.
+
+```alias
+clusterPropCI([0, 0.05, 0.15, 0, 0, 0, 0.1, 0, 0, 0.3]).lo // => 0.01 (the bootstrap bound; the t bound is -0.011)
+```
+
+
 ## Position-aligned series functions
 These functions take series whose elements line up bar by bar, so an element can never be dropped. Unlike the functions above, an element that is not a valid number (`null`, `undefined`, a marker string, `NaN`, `±Infinity`, a boolean, an object, a hole of a sparse array) is kept in place as a missing value (`NaN`); numeric strings are converted. Event flags and masks (`select`, `base`, `opt.mask`), shifts and phases must be valid (0/1 or non-negative integers) or the call throws `invalid <name>[i]: must be …` (the message never contains the given value). Results are plain arrays with `NaN` where a value cannot be computed.
 
@@ -47,15 +66,17 @@ These functions take series whose elements line up bar by bar, so an element can
 | Discrimination | `rocAuc(score, label, opt)`: ROC AUC, ties count 1/2, via the Wilcoxon rank sum of simple-statistics |
 | Circular-shift tests | `shiftCapacity`, `makeShifts`, `shiftAuc`, `shiftMeanDiff`, `familyMaxZ`, `oneTailP`, `trimRange` |
 | Grades and their probabilities | `gradeQuantile` (also used for strata), `gradeCount`, `gradeCell`, `fitGradeProbs`, `evalGradeProbs` |
-| Rolling | `rollingRank` (via jStat `percentileOfScore`), `rollingCorr`, `rollingCorrMean` (via simple-statistics `sampleCorrelation`) |
+| Rolling | `rollingRank` (via jStat `percentileOfScore`), `rollingCorr`, `rollingCorrMean` (`O(n)` for `window <= 4096`; longer windows and windows with extreme magnitudes one by one via simple-statistics `sampleCorrelation`) |
 | Segmented regression | `segmentKnots`, `segmentKnotsAvg`, `regLinearSpline` |
+| Covariate-adjusted increment | `aucIncrement` (stratified AUC of the residual after 1 or 2 covariates), `shiftAucIncrement` (its circular-shift test) |
+| No-signal panel | `fitSurrogatePanel` (AR(1) of each rank series and the mean cross-series correlation), `makeSurrogatePanel` (seeded synthetic ranks of the same structure) |
 
 ### Circular-shift tests
 The null distribution is the same statistic with the target (or value) series rotated inside its segment. `makeShifts(span)` uses the whole cyclic group without the actual alignment by default (`margin` 0): when the number of usable shifts (`shiftCapacity`) is at most `count` (300) it returns all of them, otherwise it draws `count` distinct shifts (simple-statistics `sample`, seeded). The one-tailed p is `(k + 1) / (S + 1)`, where `S` is the number of shifts and `k` counts the controls at least as extreme as the observed value plus the controls that cannot be computed (`nMissing`, counted against the observed value); its lowest possible value is `pMin = 1 / (S + 1)`. For a single segment (or segments of equal length), `margin` 0 and all usable shifts it is an exact permutation p; with segments of unequal length the shifts do not form the whole group of the longer segments and p is approximate; with drawn shifts it is valid on average over a uniform draw from the whole group (`margin` 0) made without looking at the data (`makeShifts` needs at least `minDistinct`, by default 20, usable shifts), and a fixed seed reused on particular data can deviate slightly (a constructed case gave 1.22% for a 1% test). Statistics that are equal up to rounding (within 1e-13 relative) count as ties, which keeps p conservative. Means and standard deviations use compensated sums after removing a common center (only when that subtraction is exact for every value used; for `shiftMeanDiff` also only when no value grows in magnitude) and power-of-two scaling, so their absolute error is about machine epsilon times the largest absolute value involved; values of extreme magnitudes that cancel each other can still give a large relative error, subnormal values can be misordered, and a `z` whose true value is close to `Number.MAX_VALUE` can come out as `±Infinity`. `shiftAuc` and `shiftMeanDiff` reject repeated shifts and shifts equal to 0 modulo a segment length, because both make the test too liberal.
 
 - `margin > 0` removes the controls closest to the actual alignment and makes the test liberal (family error about twice the nominal rate at margin 10 in simulations); keep 0 unless you calibrate with simulated no-signal data.
 - The test assumes that rotating one side inside the segment leaves the joint distribution unchanged. In practice at least one side (score or target) should be short-memory compared with the segment; when both persist (for example a trend state against a ranked score), even the full group can be liberal: calibrate with no-signal data of the same structure.
-- With `strata`, the target is rotated across strata, so the null is "no association in the whole segment", not "no increment within strata".
+- With `strata`, the target is rotated across strata, so the null is "no association in the whole segment", not "no increment within strata" (for the latter see `shiftAucIncrement` below).
 - `familyMaxZ(cells)` corrects for many cells tried on the same shifts (max-T); all cells must carry the same `shifts` in the same order and rotate the outcome side the same way. Each cell is standardized with its observed value and its controls together, so the observed value and the controls are ranked alike. Decide with `p <= 1 - level`, evaluated as `k <= floor((1 - level) * (S + 1) * (1 + 1e-9)) - 1` with `p = (k + 1) / (S + 1)` (the 1e-9 absorbs rounding, so that for example `p` 0.2 passes `level` 0.8; a plain floating-point comparison of `p` and `1 - level` can differ within 1e-9 of the boundary); `thr` is the matching threshold for the returned `z` (`|z| > thr` exactly when `p <= 1 - level`), `Infinity` when `S` is too small for any discovery and `-Infinity` only when `1 - level` is 1 within that tolerance (every cell passes).
 - With a phase (for example the bar of the day, `opt.step` 6 for 4-hour bars), `trimRange` aligns a segment and both test functions check that the phase is continuous inside it; fill missing bars with missing-value rows first.
 
@@ -66,10 +87,94 @@ r.pHigh // one-tailed p, r.pMin = 1 / 40
 ```
 
 ### Rolling and grades
-`rollingRank` counts ties as 1/2 by default (`ties: 'half'`, mid-rank), so both ends of a discrete measure are symmetric; `'strict'` counts only smaller values. `rollingCorr` is `NaN` when a window is incomplete (fewer than `window` bars, or a missing value in either series) or one side is all equal within the window (no scale-dependent tolerance); each window is first shifted by its first value (so a large offset with a tiny variation keeps its deviations; differences far below the machine precision of that first value can round away: a constructed window with an exact correlation of about `1.4e-17` gives 0) and scaled by a power of two, so values near `1e±300` neither overflow nor underflow. `evalGradeProbs` reports the Brier skill against the fitted base rate (`skill`, known in advance) and against the evaluated segment's own climatology (`skillClim`), with the Murphy decomposition `brier = reliability - resolution + uncertainty`.
+`rollingRank` counts ties as 1/2 by default (`ties: 'half'`, mid-rank), so both ends of a discrete measure are symmetric; `'strict'` counts only smaller values. `opt.window` of `rollingRank`, `rollingCorr` and `rollingCorrMean` decides what the result measures, so a given value that is not valid throws instead of falling back to the default (see Breaking changes). `rollingCorr` is `NaN` when a window is incomplete (fewer than `window` bars, or a missing value in either series) or one side is all equal within the window (no scale-dependent tolerance). For `window <= 4096` and windows whose nonzero values lie within `2^-200` to `2^200` in magnitude it runs in `O(n)`, independent of the window: the series is cut into blocks of `window` bars, each window is the end of one block plus the start of the next, and their sums are accumulated in double-double precision (values are only added, never subtracted, so an outlier that has left the window leaves no cancellation behind). The accumulation is relative to the first value of the block, which lies inside the window, so a large offset with a tiny variation keeps its deviations; differences far below the machine precision of that reference value can round away. Other windows (`window > 4096`, or a window holding a value such as `1e300`, `1e-300` or a subnormal) are computed directly, one by one, as in earlier versions (shifted by their first value, scaled by a power of two, then `sampleCorrelation` of simple-statistics), which costs `O(window)` each and keeps extreme values from overflowing or underflowing (when subtracting the first value would overflow, the window is not shifted, and when a window mixes magnitudes near the limits of floating point the smallest terms can still be lost). With windows longer than 4096 the rounding of that direct computation can leave errors slightly above `1e-12` on constructed inputs (a `window` of 56475 gave an `R²` off by `1.25e-12`), unchanged from earlier versions. `evalGradeProbs` reports the Brier skill against the fitted base rate (`skill`, known in advance) and against the evaluated segment's own climatology (`skillClim`), with the Murphy decomposition `brier = reliability - resolution + uncertainty`.
 
 ### Segmented regression
 `segmentKnots(y, minLen, { lambda })` finds the globally best piecewise-linear segmentation (dynamic programming, `O(n²)`; with `lambda` 0 it minimizes the residual sum of squares, where a segment's residual sum of squares below `1e-14` of its total sum of squares counts as 0, which does not always mean the most segments because neighbouring segments share their knot), and returns each segment's fit (`slope`, `ya`, `yb`, `sse`, `sst`). `y` is scaled by a power of two first, so the segmentation does not depend on the scale of `y` (the penalty `lambda` is in units of `y` squared: scaling `y` by `c` needs `lambda` times `c²` for the same segmentation; a returned `lambda` outside the range of numbers becomes 0 or `Infinity`). Segment sums come from centered, compensated prefix sums: for `n = 100000` the relative error of a segment's residual sum of squares stays below about `1e-8` for segments of 14 points or more and about `1e-5` for 3 to 7 points or for a long segment with only a few valid points (5 valid points in 100001 gave about `2e-5`). `regLinearSpline(y, knots)` fits a continuous broken line (linear spline) through given knots by least squares (a banded QR with Givens rotations, `O(n)`, so the conditioning is not squared as with normal equations) and returns the values at the knots (all `NaN` when the knots are not determined by the valid points); it is not the polynomial fit of `regPoly`. `y` is scaled by a power of two so that its largest absolute value is about `2^511`, which leaves room both for extrapolated knot values (hundreds of times the data) and for values far smaller than the largest one; subnormal values next to values near `1e308` still underflow, a solution whose true value exceeds `Number.MAX_VALUE` (even a constant `Number.MAX_VALUE` through rounding) comes out as `±Infinity`, and a badly conditioned chain (each segment determined only by a single point next to its right knot) amplifies errors segment by segment and can return all `NaN`.
+
+### Covariate-adjusted AUC increment
+`aucIncrement(series, opt)` measures how much a score separates the target beyond what 1 or 2 covariates already explain. For each series the score is regressed on the covariates (least squares with an intercept, via simple-statistics `linearRegression`; with two covariates the residual is obtained through the Frisch–Waugh–Lovell theorem from three one-covariate regressions, so the condition number is not squared as with normal equations), the residual is compared with the target inside each of the `layers` (default 10) equal parts of the ranks of `covariates[strataBy]` (the same layers as `gradeQuantile`), and the layer values AUC − 0.5 are averaged with the weights (positives × negatives). The statistic is the equal-weight mean over the series that have at least `minClass` (default 30) positives and negatives. Two covariates whose correlation satisfies 1 − r² <= 1e-12 are treated as collinear and only the stratifying one is used; a residual sum of squares at most 1e-16 of the score's (the score is fully explained, the rest is rounding) counts as no increment, so a residual smaller than 1e-8 of the score's spread is treated as 0.
+
+`shiftAucIncrement(series, shifts, opt)` tests it by rotating the score inside each series' segment while the target, the covariates and the layers stay; the regression and the layers are recomputed for every shift, and the series that qualify are fixed by the actual alignment. The p values follow `shiftAuc` (with `regress: false`, `layers: 1` and all series qualifying, both give the same readings). Unlike `strata` of `shiftAuc` (which rotates the target across the layers), it tests the increment within the layers. With the default `margin` 0 of `makeShifts` the test uses the whole cyclic group; slow (persistent) scores still leave few independent alignments and make it liberal, which no margin fixes: calibrate with no-signal data of the same structure.
+
+
+### No-signal panel
+`fitSurrogatePanel(series)` reads a panel of rank series on one time grid (values within 0 to 1, for example from `rollingRank`; each series uses its own `[lo, hi)`) and estimates a no-signal model: each series' lag-1 autocorrelation (at least 30 pairs, otherwise 0) and the mean same-time correlation over the pairs of series (each pair needs at least 30 common values), both moved from the uniform scale to the normal scale by `2 sin(π r / 6)` (Gaussian copula). `makeSurrogatePanel(model, series, { seed })` then draws `x = √rho × common + √(1 − rho) × own` with a stationary AR(1) for the common part and for each series, maps it back with the normal distribution function (jStat) and keeps the missing positions of the input. Normal draws come from Box–Muller on a seeded uniform source (wsemi `pseudoRandom`, the standard MT19937 since wsemi 1.9.100, or your own `opt.rng`), in a fixed order (the common part first, then the series in order), so the same seed gives the same panel; pass `opt.rng` when a panel must be reproduced bit for bit across changes of the generator. The synthetic ranks have no relation to any target and serve to calibrate tests such as `shiftAuc` with no-signal data of the same structure. Only lag-1 memory and the mean same-time correlation are kept: long memory and lagged cross-correlation are not.
+
+```alias
+let m = fitSurrogatePanel(series) // series = [{ value, lo, hi }, …]
+let u = makeSurrogatePanel(m, series, { seed: 4201 }) // one synthetic panel per seed
+```
+
+
+## Breaking changes
+
+### Seeded random sequence (wsemi 1.9.100)
+`makeShifts` draws shifts with wsemi `pseudoRandom`, and this package now requires wsemi 1.9.100, which fixes that generator to the standard MT19937 sequence. For the same `seed` the drawn shifts differ from earlier releases (for example `makeShifts(1000, { count: 5, seed: 7 })` was `[208, 262, 650, 832, 895]` and is now `[160, 203, 279, 565, 697]`), and so do statistics computed from them (`shiftAuc`, `shiftMeanDiff`, `familyMaxZ`). Full enumeration (when `count` is at least the number of usable shifts) is unchanged. To reproduce an earlier run, keep its shift array and pass it again, or give your own generator in `opt.rng`.
+
+### Two-tailed mean confidence bounds
+`arrAverageWithNormCI` and `arrAverageWithLogNormCI` in `'two-tailed'` mode (the default) now treat `p` as the confidence level and return `[lower, upper]` (see Mean confidence bounds above). Migration: a call that passed `α` (for example 0.05) should pass `1 − α` and read `[lower, upper]`. One-sided modes are unchanged.
+
+### Options that decide what is computed are strict
+Besides the window and period options below, these now fail with a fixed message instead of using a default, ignoring the value or taking it literally. `undefined` and `null` still mean "not given"; numeric strings are accepted. Synchronous functions throw, promise functions reject (the regression functions reject with the message string).
+
+| Function | Parameter | Valid values |
+|---|---|---|
+| `arrMovingAverage` | `opt.mode` | `'PMA'`, `'SMA'` or `'EMA'` (before: anything else was `'PMA'`) |
+| `segmentKnots` | `opt.lambda` | number `>= 0` |
+| `fitGradeProbs` | `opt.minCount` | integer `>= 0` |
+| `regLine`, `regPoly`, `regMpLine` | `opt.useRegIntercept` | `true` or `false` (before: for example `'false'` kept the intercept) |
+| `regPoly` | `degree` | integer `>= 1` |
+| `bin` | `n` | integer `>= 1` |
+| `histGen`, `arrNormHist`, `arrLogNormHist`, `arrGammaHist` | `opt.n`, `opt.nCurve` | integer `>= 1` |
+| `arrGammaFit`, `arrGammaInv` | `opt.n` | integer `>= 1` |
+| `studentTInv` | `n`, `p` | integer `>= 2`; a number for `p` (before: a non-number `p` was 0.95) |
+| `sampleRandom` | `opt.num`, `opt.low`, `opt.up` | integer `>= 1`; numbers for the bounds (before: ignored) |
+
+"Integer" means a safe integer given as a number or a decimal numeric string: `Infinity`, `1e300` and `'0x10'`, which several of these accepted before, are rejected. The functions that read these options also reject an `opt` that is not a plain object (`invalid opt: must be a readable object`); see also Unreadable options below. `arrNormHist`, `arrLogNormHist` and `arrGammaHist` check `arr` before the options.
+
+Migration for `arrMovingAverage` `selectCount`: a value that is not a positive integer used to fall back to `selectCountHalf`; leave the key out (or pass `null`) to get that behaviour.
+
+### Unreadable options
+All functions that take `opt` now read only the own properties of a plain object, each once, and never pass on an error thrown while reading it:
+- An `opt` that is revoked or not a plain object, or a key whose getter throws, counts as not given for keys such as `dx`, `min`, `max`, `shape0`, `scale0`, `interpX`, `calcR2` and `useSync`. Functions with strict keys (see above) reject it with `invalid opt: must be a readable object` (a throwing strict key gives `invalid opt.<key>: must be …`).
+- Before, `regLine`, `regPoly`, `regMpLine`, `regPower`, `bin` and `sampleRandom` threw a raw `TypeError` for a revoked `Proxy`, and several functions passed on the error thrown by a getter or a `get` trap. A `get` trap of a `Proxy` is no longer consulted.
+- `regPower` and `bin` have no strict key, so they now ignore a class instance used as `opt` (for example `useSync` on it: `regPower` then returns a Promise).
+
+### Error messages no longer contain the given value
+These messages are now fixed strings (they used to contain the value):
+
+| Function | New message |
+|---|---|
+| `studentTInv` | `invalid n: must be an integer of at least 2`; `invalid p: must be a number from 0 to 1` |
+| `regPoly` | `invalid degree: must be a positive integer` |
+| `sampleRandom` | `invalid name: must be a supported distribution name`; `invalid opt.up: must be greater than opt.low` |
+| `arrAverageWithNormCI`, `arrAverageWithLogNormCI` | `invalid p: must be a number from 0 to 1`; `invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'` |
+| `arrNormInv`, `arrLogNormInv`, `arrGammaInv` | `invalid ratio: must be a number from 0 to 1` (`arrNormInv` also `std <= 0`) |
+| `arrGammaFit` | `r <= 0` |
+
+### One-tailed bounds of constant data
+`arrAverageWithNormCI` and `arrAverageWithLogNormCI` in one-tailed modes returned `NaN` for all-equal data with `p` 0 or 1; they now return the infinite bound (see Mean confidence bounds).
+
+### Window and period options are strict
+The options that decide the window (or period) of a result are no longer replaced by their default when the given value is not valid; the call now throws `invalid opt.<key>: must be …` (the message never contains the given value). `undefined` and `null` still mean "not given" and use the default; numeric strings such as `'42'` or `' 42 '` are accepted and converted. This applies to:
+
+| Function | Option | Valid values | Default |
+|---|---|---|---|
+| `rollingRank` | `window` | integer `>= 1` | `180` |
+| `rollingCorr`, `rollingCorrMean` | `window` | integer `>= 2` | `42` |
+| `arrMovingAverage` (`PMA`) | `selectCountHalf` | integer `>= 0` | `2` |
+| `arrMovingAverage` (`SMA`, `EMA`) | `selectCountHalf` | integer `>= 1` | `2` |
+| `arrMovingAverage` | `selectCount` | integer `>= 1` | not given |
+
+"Integer" means a safe integer given as a number or a decimal numeric string (`iseint` of wsemi): values such as `-1`, `2.5`, `'abc'`, `''`, `'0x10'`, `true`, `NaN`, `Infinity` or `1e300` are rejected, and so is anything below the minimum in the table (`0` is valid only for `selectCountHalf` in `PMA` mode). `arrMovingAverage` checks `opt` before the data; the rolling functions check their input arrays first.
+
+Other differences from earlier versions:
+- Before, `rollingRank`, `rollingCorr` and `rollingCorrMean` used the default window for an invalid value (with a warning only when `opt.debug` was `true`).
+- Before, `arrMovingAverage` used the default `selectCountHalf` or ignored `selectCount` for most invalid values, and took `Infinity`, `1e300` or hexadecimal strings such as `'0x10'` as a real window. `selectCountHalf: 0` in `SMA` or `EMA` mode produced meaningless output (an `SMA` of `null`, an `EMA` that oscillates).
+- `selectCountHalf` and `selectCount` are checked whenever they are given, even when the mode does not use them (`selectCount` in `SMA` or `EMA`, `selectCountHalf` in `PMA` with `selectCount`), and before the data is looked at.
+- An `opt` that is given but is not a plain object (a string, a number, an array, a class instance) now throws `invalid opt: must be a readable object` for these four functions (`rollingRank` already did). Only own properties of `opt` are read, once each, through their property descriptors (a `get` trap of a `Proxy` is not consulted).
+- `rollingCorr` and `rollingCorrMean` use a faster algorithm for `window <= 4096`; results can differ from earlier versions in the last digits (within `1e-12`; at most about `4e-15` in our random comparisons, up to about `4e-13` on constructed near-constant inputs with large windows, where the new value is the closer one to the exact result). Positions of `NaN` are unchanged, and larger windows give bit-identical results. A window longer than the series still gives all `NaN`.
 
 ## Installation
 

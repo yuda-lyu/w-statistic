@@ -6,9 +6,8 @@ import filter from 'lodash-es/filter.js'
 import sum from 'lodash-es/sum.js'
 import isNumber from 'lodash-es/isNumber.js'
 import isarr from 'wsemi/src/isarr.mjs'
-import ispint from 'wsemi/src/ispint.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
-import cint from 'wsemi/src/cint.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import nelderMead from 'w-optimization/src/nelderMead.mjs'
 import bin from './bin.mjs'
@@ -21,6 +20,12 @@ import jt from './jStat.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaFit.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
+ * @param {Integer} [opt.n=30] 輸入直方圖分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
+ * @param {Number} [opt.min=null] 輸入直方圖分組最小值數字，非有限值視為未給(用數據最小值)
+ * @param {Number} [opt.max=null] 輸入直方圖分組最大值數字，非有限值視為未給(用數據最大值)
+ * @param {Number} [opt.shape0=1] 輸入最佳化起點之shape(調校值，非數值用1)
+ * @param {Number} [opt.scale0=1] 輸入最佳化起點之scale(調校值，非數值用1)
  * @returns {Object} 回傳參數物件；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
  * @example
  *
@@ -607,6 +612,10 @@ import jt from './jStat.mjs'
  */
 async function arrGammaFit(arr, opt = {}) {
 
+    //n, 決定分組數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
+    let rd = getOptReader('w-statistic arrGammaFit', opt)
+    let bin_n = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
+
     //check arr
     if (!isarr(arr)) {
         return Promise.reject('arr is not an array')
@@ -616,29 +625,22 @@ async function arrGammaFit(arr, opt = {}) {
     }
 
     //shape0
-    let shape0 = get(opt, 'shape0', '')
+    let shape0 = rd.read('shape0') //寬鬆鍵(V4): 下列四鍵經rd讀取
     if (!isnum(shape0)) {
         shape0 = 1
     }
 
     //scale0
-    let scale0 = get(opt, 'scale0', '')
+    let scale0 = rd.read('scale0')
     if (!isnum(scale0)) {
         scale0 = 1
     }
 
-    //bin_n
-    let bin_n = get(opt, 'n')
-    if (!ispint(bin_n)) {
-        bin_n = 30
-    }
-    bin_n = cint(bin_n)
-
     //bin_min
-    let bin_min = get(opt, 'min', null)
+    let bin_min = rd.read('min')
 
     //bin_max
-    let bin_max = get(opt, 'max', null)
+    let bin_max = rd.read('max')
 
     //rs, 只取有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByENum(arr)
@@ -676,7 +678,7 @@ async function arrGammaFit(arr, opt = {}) {
 
     //check
     if (r <= 0) {
-        throw new Error(`r[${r}<=0]`)
+        throw new Error('r <= 0')
     }
 
     //add counts

@@ -15,7 +15,7 @@ import jt from './jStat.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrNormInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number} ratio 輸入指定位置浮點數，需介於0至1之間
+ * @param {Number} ratio 輸入指定位置浮點數，需介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
  * @returns {Number} 回傳反函數值；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無有效數字reject'no effective data'
  * @example
  *
@@ -68,14 +68,14 @@ async function arrNormInv(arr, ratio) {
 
     //check ratio
     if (!isnum(ratio)) {
-        return Promise.reject(`ratio[${ratio}] is not a number`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
     ratio = cdbl(ratio)
     if (ratio < 0) {
-        return Promise.reject(`ratio[${ratio}] < 0`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
     if (ratio > 1) {
-        return Promise.reject(`ratio[${ratio}] > 1`)
+        return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
 
     //rs, 只取有限數值, ±Infinity與非數值同樣排除
@@ -96,17 +96,17 @@ async function arrNormInv(arr, ratio) {
 
     //check avg
     if (!isNumber(avg)) {
-        return Promise.reject(`avg[${avg}] is not a number`)
+        return Promise.reject('avg is not a number')
     }
 
     //check std
     if (!isNumber(std)) {
-        return Promise.reject(`std[${std}] is not a number`)
+        return Promise.reject('std is not a number')
     }
 
     //check std, 計算wd.Normal時標準差不能小於等於0
     if (std <= 0) {
-        return Promise.reject(`std[${std}] <= 0`)
+        return Promise.reject('std <= 0')
     }
 
     // //Normal

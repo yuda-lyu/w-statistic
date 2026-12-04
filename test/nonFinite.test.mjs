@@ -380,14 +380,14 @@ describe(`nonFinite 選項(bin的min/max, histGen的dx, EMA首點)`, function() 
 describe(`nonFinite 刻意不改之站點(釘住現況)`, function() {
 
     it(`ratio/p參數為±Infinity: 夾為±Number.MAX_VALUE後被範圍檢核拒收, 不產出數值`, async function() {
-        await assert.rejects(() => arrNormInv(FIN, Infinity), /ratio\[.*\] > 1/)
-        await assert.rejects(() => arrNormInv(FIN, -Infinity), /ratio\[.*\] < 0/)
-        await assert.rejects(() => arrLogNormInv(FIN, Infinity), /ratio\[.*\] > 1/)
-        await assert.rejects(() => arrAverageWithNormCI(FIN, Infinity), /p\[.*\] > 1/)
-        await assert.rejects(() => arrAverageWithLogNormCI(FIN, -Infinity), /p\[.*\] < 0/)
-        await assert.rejects(() => arrGammaInv(FING, Infinity, { n: 8 }), /ratio\[.*\] > 1/)
-        await assert.rejects(() => studentTInv(5, Infinity), /p\[.*\] > 1/)
-        await assert.rejects(() => studentTInv(5, -Infinity), /p\[.*\] < 0/)
+        await assert.rejects(() => arrNormInv(FIN, Infinity), /invalid ratio: must be a number from 0 to 1/)
+        await assert.rejects(() => arrNormInv(FIN, -Infinity), /invalid ratio: must be a number from 0 to 1/)
+        await assert.rejects(() => arrLogNormInv(FIN, Infinity), /invalid ratio: must be a number from 0 to 1/)
+        await assert.rejects(() => arrAverageWithNormCI(FIN, Infinity), /invalid p: must be a number from 0 to 1/)
+        await assert.rejects(() => arrAverageWithLogNormCI(FIN, -Infinity), /invalid p: must be a number from 0 to 1/)
+        await assert.rejects(() => arrGammaInv(FING, Infinity, { n: 8 }), /invalid ratio: must be a number from 0 to 1/)
+        await assert.rejects(() => studentTInv(5, Infinity), /invalid p: must be a number from 0 to 1/)
+        await assert.rejects(() => studentTInv(5, -Infinity), /invalid p: must be a number from 0 to 1/)
     })
 
     it(`arrQuartile的ratio: +Infinity與大於1者同夾為1(回傳最大值), -Infinity回傳null`, function() {

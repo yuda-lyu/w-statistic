@@ -1,10 +1,9 @@
-import get from 'lodash-es/get.js'
 import map from 'lodash-es/map.js'
 import times from 'lodash-es/times.js'
 import isNumber from 'lodash-es/isNumber.js'
 import isnum from 'wsemi/src/isnum.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
-import cint from 'wsemi/src/cint.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import jt from './jStat.mjs'
 
 
@@ -13,11 +12,11 @@ import jt from './jStat.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/sampleRandom.test.js Github}
  * @memberOf w-statistic
- * @param {String} name 輸入統計分布名稱
- * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Number} [opt.num=1] 輸入產生亂數數量整數，若有給予需大於等於1，預設1
- * @param {Number} [opt.low=null] 輸入亂數之最小限制值數字，預設null
- * @param {Number} [opt.up=null] 輸入亂數之最大限制值數字，預設null
+ * @param {String} name 輸入統計分布名稱；非支援之名稱reject'invalid name: must be a supported distribution name'(訊息不含傳入值)
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，分布參數讀取拋錯視為未給
+ * @param {Integer} [opt.num=1] 輸入產生亂數數量正整數(安全整數，可為數字字串)，undefined、null為未給而用1，給了而無效時reject Error('invalid opt.num: must be a positive integer')，預設1
+ * @param {Number} [opt.low=null] 輸入亂數之最小限制值數字，給了而非數值時reject Error('invalid opt.low: must be a number')，預設null
+ * @param {Number} [opt.up=null] 輸入亂數之最大限制值數字，同low(invalid opt.up)，預設null
  * @returns {Number|Array} 回傳亂數值或亂數值陣列
  * @example
  *
@@ -56,14 +55,20 @@ import jt from './jStat.mjs'
  */
 async function sampleRandom(name, opt = {}) {
 
+    //rd, opt之讀取(V4: 只讀自有屬性, 讀取拋錯視為未給); 本函數有嚴格鍵(num、low、up), 不可讀或非一般物件之opt於入口即拒'invalid opt: must be a readable object'
+    let rd = getOptReader('w-statistic sampleRandom', opt)
+    if (rd.opt === 'invalid' || rd.opt === 'unreadable') {
+        rd.strictInt('num', 1, { min: 1 }, 'a positive integer') //rd.strictInt遇此即拋
+    }
+
     //fun, sample
     let fun = null
     if (name === 'beta') {
-        let alpha = get(opt, 'alpha')
+        let alpha = rd.read('alpha')
         if (!isNumber(alpha)) {
             return Promise.reject(`opt.alpha is not a number`)
         }
-        let beta = get(opt, 'beta')
+        let beta = rd.read('beta')
         if (!isNumber(beta)) {
             return Promise.reject(`opt.beta is not a number`)
         }
@@ -72,11 +77,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'centralF') {
-        let df1 = get(opt, 'df1')
+        let df1 = rd.read('df1')
         if (!isNumber(df1)) {
             return Promise.reject(`opt.df1 is not a number`)
         }
-        let df2 = get(opt, 'df2')
+        let df2 = rd.read('df2')
         if (!isNumber(df2)) {
             return Promise.reject(`opt.df2 is not a number`)
         }
@@ -85,11 +90,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'cauchy') {
-        let local = get(opt, 'local')
+        let local = rd.read('local')
         if (!isNumber(local)) {
             return Promise.reject(`opt.local is not a number`)
         }
-        let scale = get(opt, 'scale')
+        let scale = rd.read('scale')
         if (!isNumber(scale)) {
             return Promise.reject(`opt.scale is not a number`)
         }
@@ -98,7 +103,7 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'chisquare') {
-        let dof = get(opt, 'dof')
+        let dof = rd.read('dof')
         if (!isNumber(dof)) {
             return Promise.reject(`opt.dof is not a number`)
         }
@@ -107,7 +112,7 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'exponential') {
-        let rate = get(opt, 'rate')
+        let rate = rd.read('rate')
         if (!isNumber(rate)) {
             return Promise.reject(`opt.rate is not a number`)
         }
@@ -116,11 +121,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'gamma') {
-        let shape = get(opt, 'shape')
+        let shape = rd.read('shape')
         if (!isNumber(shape)) {
             return Promise.reject(`opt.shape is not a number`)
         }
-        let scale = get(opt, 'scale')
+        let scale = rd.read('scale')
         if (!isNumber(scale)) {
             return Promise.reject(`opt.scale is not a number`)
         }
@@ -129,11 +134,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'invgamma') {
-        let shape = get(opt, 'shape')
+        let shape = rd.read('shape')
         if (!isNumber(shape)) {
             return Promise.reject(`opt.shape is not a number`)
         }
-        let scale = get(opt, 'scale')
+        let scale = rd.read('scale')
         if (!isNumber(scale)) {
             return Promise.reject(`opt.scale is not a number`)
         }
@@ -142,11 +147,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'kumaraswamy') {
-        let alpha = get(opt, 'alpha')
+        let alpha = rd.read('alpha')
         if (!isNumber(alpha)) {
             return Promise.reject(`opt.alpha is not a number`)
         }
-        let beta = get(opt, 'beta')
+        let beta = rd.read('beta')
         if (!isNumber(beta)) {
             return Promise.reject(`opt.beta is not a number`)
         }
@@ -155,11 +160,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'lognormal') {
-        let mu = get(opt, 'mu')
+        let mu = rd.read('mu')
         if (!isNumber(mu)) {
             return Promise.reject(`opt.mu is not a number`)
         }
-        let sigma = get(opt, 'sigma')
+        let sigma = rd.read('sigma')
         if (!isNumber(sigma)) {
             return Promise.reject(`opt.sigma is not a number`)
         }
@@ -168,11 +173,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'normal') {
-        let mu = get(opt, 'mu')
+        let mu = rd.read('mu')
         if (!isNumber(mu)) {
             return Promise.reject(`opt.mu is not a number`)
         }
-        let sigma = get(opt, 'sigma')
+        let sigma = rd.read('sigma')
         if (!isNumber(sigma)) {
             return Promise.reject(`opt.sigma is not a number`)
         }
@@ -184,7 +189,7 @@ async function sampleRandom(name, opt = {}) {
         return Promise.reject(`invalid pareto.sample`)
     }
     else if (name === 'studentt') {
-        let dof = get(opt, 'dof')
+        let dof = rd.read('dof')
         if (!isNumber(dof)) {
             return Promise.reject(`opt.dof is not a number`)
         }
@@ -196,11 +201,11 @@ async function sampleRandom(name, opt = {}) {
         return Promise.reject(`invalid tukey.sample`)
     }
     else if (name === 'weibull') {
-        let scale = get(opt, 'scale')
+        let scale = rd.read('scale')
         if (!isNumber(scale)) {
             return Promise.reject(`opt.scale is not a number`)
         }
-        let shape = get(opt, 'shape')
+        let shape = rd.read('shape')
         if (!isNumber(shape)) {
             return Promise.reject(`opt.shape is not a number`)
         }
@@ -209,11 +214,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'uniform') {
-        let a = get(opt, 'a')
+        let a = rd.read('a')
         if (!isNumber(a)) {
             return Promise.reject(`opt.a is not a number`)
         }
-        let b = get(opt, 'b')
+        let b = rd.read('b')
         if (!isNumber(b)) {
             return Promise.reject(`opt.b is not a number`)
         }
@@ -231,7 +236,7 @@ async function sampleRandom(name, opt = {}) {
         return Promise.reject(`invalid hypgeom.sample`)
     }
     else if (name === 'poisson') {
-        let l = get(opt, 'l')
+        let l = rd.read('l')
         if (!isNumber(l)) {
             return Promise.reject(`opt.l is not a number`)
         }
@@ -240,15 +245,15 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'triangular') {
-        let a = get(opt, 'a')
+        let a = rd.read('a')
         if (!isNumber(a)) {
             return Promise.reject(`opt.a is not a number`)
         }
-        let b = get(opt, 'b')
+        let b = rd.read('b')
         if (!isNumber(b)) {
             return Promise.reject(`opt.b is not a number`)
         }
-        let c = get(opt, 'c')
+        let c = rd.read('c')
         if (!isNumber(c)) {
             return Promise.reject(`opt.c is not a number`)
         }
@@ -257,11 +262,11 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else if (name === 'arcsine') {
-        let a = get(opt, 'a')
+        let a = rd.read('a')
         if (!isNumber(a)) {
             return Promise.reject(`opt.a is not a number`)
         }
-        let b = get(opt, 'b')
+        let b = rd.read('b')
         if (!isNumber(b)) {
             return Promise.reject(`opt.b is not a number`)
         }
@@ -270,38 +275,29 @@ async function sampleRandom(name, opt = {}) {
         }
     }
     else {
-        return Promise.reject(`invalid name[${name}]`)
+        return Promise.reject('invalid name: must be a supported distribution name')
     }
 
+    //num、low、up, 決定回傳之個數與抽樣範圍(嚴格鍵): 給了而無效即拋錯(±Infinity之界依既有語意夾為±Number.MAX_VALUE, 規則帳本R3 S22)
     //num
-    let num = get(opt, 'num')
-    num = cint(num)
-    if (num <= 0) {
-        num = 1
-    }
+    let num = rd.strictInt('num', 1, { min: 1 }, 'a positive integer')
 
     //low
-    let low = get(opt, 'low')
-    if (!isnum(low)) {
-        low = null
-    }
-    else {
+    let low = rd.strict('low', null, isnum, 'a number')
+    if (low !== null) {
         low = cdbl(low)
     }
 
     //up
-    let up = get(opt, 'up')
-    if (!isnum(up)) {
-        up = null
-    }
-    else {
+    let up = rd.strict('up', null, isnum, 'a number')
+    if (up !== null) {
         up = cdbl(up)
     }
 
     //check low>=up
     if (low !== null && up !== null) {
         if (low >= up) {
-            throw new Error(`low[${low}] >= up[${up}]`)
+            throw new Error('invalid opt.up: must be greater than opt.low')
         }
     }
 

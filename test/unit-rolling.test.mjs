@@ -1,5 +1,4 @@
 import assert from 'assert'
-import getOptReader from 'wsemi/src/getOptReader.mjs'
 import rollingRank from '../src/rollingRank.mjs'
 import rollingCorr from '../src/rollingCorr.mjs'
 import rollingCorrMean from '../src/rollingCorrMean.mjs'
@@ -80,7 +79,7 @@ describe(`rolling 滾動位階(rollingRank)`, function() {
         assert.ok(a.some((v, i) => i > K && !same(v, b[i])))
     })
 
-    it(`缺值保留位置(R6)、數字字串; 相位之元素無效拋錯並帶索引; ties 無效拋錯; window 無效改用預設並於 debug 警告`, function() {
+    it(`缺值保留位置(R6)、數字字串; 相位之元素無效拋錯並帶索引; ties 無效拋錯; window 無效拋錯(嚴格鍵, R17)`, function() {
         let v = [1, 2, 3, 2, 5, 4, 1, 6]
         let a = rollingRank(v, { window: 2 })
         assert.deepStrictEqual(rollingRank(v.map((x) => ` ${x} `), { window: '2' }), a)
@@ -91,11 +90,7 @@ describe(`rolling 滾動位階(rollingRank)`, function() {
         assert.throws(() => rollingRank(v, { phase: [0, 1] }), { message: 'invalid opt.phase: must be an array of non-negative integers with the same length as values' })
         assert.throws(() => rollingRank(v, { ties: 'Half' }), { message: `invalid opt.ties: must be one of 'half', 'strict'` })
         assert.throws(() => rollingRank(v, 'x'), { message: 'invalid opt: must be a readable object' })
-        let logs = []
-        getOptReader.resetWarned() //同一行程內同鍵只警告一次(mocha --parallel 之 worker 跨檔重用)
-        let d = rollingRank(v, { window: 0, debug: true, funLog: (m) => logs.push(m) })
-        assert.deepStrictEqual(d, rollingRank(v))
-        assert.ok(logs.length === 1 && /invalid opt\.window: must be a positive integer, using default 180/.test(logs[0]), JSON.stringify(logs))
+        assert.throws(() => rollingRank(v, { window: 0 }), { message: 'invalid opt.window: must be a positive integer' })
     })
 
     it(`退化: 全同值得 0.5(half)與 0(strict); 空陣列得空陣列; 視窗不足全為 NaN`, function() {
@@ -240,7 +235,7 @@ describe(`rolling 滾動相關(rollingCorr、rollingCorrMean)`, function() {
         assert.ok(Number.isNaN(m[155]))
     })
 
-    it(`輸入: 數字字串與缺值(R6)、長度不符拋錯; window 無效改用預設(調校值, K3); opt 非物件視為未給`, function() {
+    it(`輸入: 數字字串與缺值(R6)、長度不符拋錯; window 無效拋錯(嚴格鍵, R17); opt 非物件拋錯`, function() {
         let x = [1, 3, 2, 5, 4, 6]
         let y = [2, 1, 4, 3, 6, 5]
         let a = rollingCorr(x, y, { window: 3 })
@@ -249,9 +244,9 @@ describe(`rolling 滾動相關(rollingCorr、rollingCorrMean)`, function() {
         assert.throws(() => rollingCorr(x, [1, 2]), { message: 'invalid y: must be an array with the same length as x' })
         assert.throws(() => rollingCorrMean([x, [1]], y), { message: 'invalid xs[1]: must be an array with the same length as y' })
         assert.throws(() => rollingCorrMean([], y), { message: 'invalid xs: must be a non-empty array of arrays with the same length as y' })
-        assert.deepStrictEqual(rollingCorr(x, y, { window: 1 }), rollingCorr(x, y))
-        assert.deepStrictEqual(rollingCorr(x, y, 'x'), rollingCorr(x, y))
-        assert.deepStrictEqual(rollingCorrMean([x], y, [1]), rollingCorrMean([x], y))
+        assert.throws(() => rollingCorr(x, y, { window: 1 }), { message: 'invalid opt.window: must be an integer of at least 2' })
+        assert.throws(() => rollingCorr(x, y, 'x'), { message: 'invalid opt: must be a readable object' })
+        assert.throws(() => rollingCorrMean([x], y, [1]), { message: 'invalid opt: must be a readable object' })
     })
 
 })

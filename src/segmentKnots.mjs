@@ -15,8 +15,8 @@ import { prefix, knotsDp } from './core/seg.mjs'
  * @memberOf w-statistic
  * @param {Array} y 輸入序列陣列(至少2個元素)
  * @param {Integer} minLen 輸入相鄰轉折點之最小間距正整數(可為數字字串)，無效時拋錯
- * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Number} [opt.lambda=0] 輸入每段之懲罰非負數(單位為y之平方：y乘c時須乘c²才得同一切法)，非預期之輸入改用預設(調校值，opt.debug為true時警告)，預設0
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯
+ * @param {Number} [opt.lambda=0] 輸入每段之懲罰非負數(可為數字字串；單位為y之平方：y乘c時須乘c²才得同一切法)，決定切法(嚴格鍵)：undefined、null為未給而用預設0，其餘給了而無效時拋錯invalid opt.lambda: must be a non-negative number，預設0
  * @returns {Object} 回傳{ knots, sse, segs }：knots轉折點陣列、sse各段殘差平方和之總和(不含懲罰)、segs各段之{ a, b, n(有效點數), slope, ya, yb(直線於兩端之值), sse, sst }
  * @example
  *
@@ -42,7 +42,7 @@ function segmentKnots(y, minLen, opt) {
     }
     let ml = readInt(minLen, 'minLen', { min: 1 }, 'a positive integer')
     let rd = readOpt('segmentKnots', opt)
-    let lambda = Number(rd('lambda', 0, (u) => isenum(u, { min: 0 }), 'a non-negative number', '0'))
+    let lambda = Number(rd.strict('lambda', 0, (u) => isenum(u, { min: 0 }), 'a non-negative number'))
     let P = prefix(v)
     //lambdaS, 縮放後之單位之懲罰(原單位 × sc²; 溢位為 Infinity 時即只有一段)
     let lambdaS = (lambda * P.sc) * P.sc

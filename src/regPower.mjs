@@ -6,6 +6,7 @@ import isenum from 'wsemi/src/isenum.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import ss from './simpleStatistics.mjs'
 import regLine from './regLine.mjs'
 
@@ -16,7 +17,7 @@ import regLine from './regLine.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/regPower.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，點(整列)內x或y為±Infinity(含'Infinity'、'1e400'等字串)、非數值(含null、布林、物件、'0x10'等)或不大於0(取log無定義)者，整點不計入，不使入口失敗；無任何可用點時同步版丟錯、非同步版reject'no effective data'
- * @param {Object} [opt={}] 輸入設定物件，預設{}
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；只讀自有屬性；不可讀(如已撤銷之Proxy)或非一般物件之opt、讀取拋錯之鍵視為未給
  * @param {Number} [opt.interpX=null] 輸入經由回歸結果內插指定x值數字，±Infinity視為未給，預設null
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
@@ -90,20 +91,23 @@ import regLine from './regLine.mjs'
  */
 function regPower(arr, opt = {}) {
 
+    //rd, opt之讀取(V4: 只讀自有屬性; 不可讀或非一般物件之opt, 寬鬆鍵視為未給、本函數無嚴格鍵; 鍵讀取拋錯者寬鬆鍵亦視為未給)
+    let rd = getOptReader('w-statistic regPower', opt)
+
     //interpX
-    let interpX = get(opt, 'interpX')
+    let interpX = rd.read('interpX')
     if (!isenum(interpX)) { //非有限數值(含±Infinity)視為未給
         interpX = null
     }
 
     //calcR2
-    let calcR2 = get(opt, 'calcR2')
+    let calcR2 = rd.read('calcR2')
     if (!isbol(calcR2)) {
         calcR2 = false
     }
 
     //useSync
-    let useSync = get(opt, 'useSync')
+    let useSync = rd.read('useSync')
     if (!isbol(useSync)) {
         useSync = false
     }

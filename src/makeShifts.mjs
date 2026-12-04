@@ -13,7 +13,7 @@ import readShiftGrid from './core/shiftGrid.mjs'
  * 抽樣時p之有效性為對抽樣之平均(位移須自完整循環群(margin為0)之可用位移中與資料無關地均勻抽出；margin > 0之候選集即使均勻抽樣亦可偏寬鬆)；以同一組(固定種子)位移檢驗特定資料時，條件錯誤率可偏離名目(審查構造之例：1%檢驗得1.22%)，要精確者令margin為0且count >= 可用數(窮舉)。
  * 多段長度不同時，以最短段長產生之位移對其他段並非完整循環群，p為近似。段長m = span ÷ step上限10000000(候選位移於記憶體中建立)。
  * 可用之位移數width < opt.minDistinct時拋錯(對照太少時p之解析度1 ÷ (S + 1)無意義)。
- * 亂數：預設以種子opt.seed之偽亂數(wsemi之pseudoRandom，同種子得同結果)；或以opt.rng自給[0, 1)之亂數函數(與opt.seed擇一)。
+ * 亂數：預設以種子opt.seed之偽亂數(wsemi之pseudoRandom，同種子得同結果)；或以opt.rng自給[0, 1)之亂數函數(與opt.seed擇一)。wsemi 1.9.100起之序列為標準MT19937，與更早版本不同，同一seed抽樣(count < 可用數)之位移隨之不同(窮舉者不受影響)。
  * margin > 0會剔除最接近實際之對照值而使檢定偏寬鬆(審計實測：margin 10之族內錯誤率約為名目之2倍)，預設0；有使用端以margin換檢定力時，須自行以同結構之無訊號資料模擬校準。
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs Github}

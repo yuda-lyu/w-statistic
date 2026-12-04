@@ -12,8 +12,8 @@ import { corrWindows } from './core/corr.mjs'
  * @memberOf w-statistic
  * @param {Array} xs 輸入K條序列之陣列(各與y等長，K >= 1)
  * @param {Array} y 輸入序列陣列
- * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Integer} [opt.window=42] 輸入視窗根數，>= 2之整數，非預期之輸入改用預設(調校值，opt.debug為true時警告)，預設42
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯
+ * @param {Integer} [opt.window=42] 輸入視窗根數，>= 2之整數(可為數字字串)，決定輸出之口徑(嚴格鍵)：undefined、null為未給而用預設42，其餘給了而無效時拋錯invalid opt.window: must be an integer of at least 2，預設42
  * @returns {Array} 回傳相關之平均陣列(不可算者NaN)
  * @example
  *
@@ -36,7 +36,7 @@ function rollingCorrMean(xs, y, opt) {
         X.push(a)
     }
     let rd = readOpt('rollingCorrMean', opt)
-    let W = rd.int('window', 42, { min: 2 }, 'an integer of at least 2')
+    let W = rd.strictInt('window', 42, { min: 2 }, 'an integer of at least 2')
     let R = X.map((a) => corrWindows(a, b, W))
     let out = new Array(b.length).fill(NaN)
     for (let i = 0; i < b.length; i++) {
