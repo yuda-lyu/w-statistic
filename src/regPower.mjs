@@ -196,7 +196,6 @@ function regPower(arr, opt = {}) {
             }
         }
         catch (err) {
-            console.log(err)
             return Promise.reject(err.message)
         }
     }

@@ -114,7 +114,7 @@ function bin(arr, n = 30, opt = {}) {
 }
 
 
-//binBy, 組數 n 已定之分組(bin 檢查 n 後呼叫; histGen 給 dx 時由 dx 推得之組數亦直接用之, 不經 bin 之使用端輸入檢查; 不隨套件匯出)
+//binBy, 組數 n 已定之分組(bin 檢查 n 後呼叫; histGen 亦直接用之, 不經 bin 之使用端輸入檢查; 不隨套件匯出)
 function binBy(arr, n, opt = {}) {
 
     //arrFilterByENum, 只取有限數值, ±Infinity與非數值同樣排除
@@ -144,6 +144,13 @@ function binBy(arr, n, opt = {}) {
     //rang
     let ts = rang(rmin, rmax, n)
     // console.log('ts', ts)
+
+    return binByEdges(rs, ts)
+}
+
+
+//binByEdges, 邊界 ts(遞增)已定之分組, rs 為已過濾之有限數值(binBy 與 histGen 給 dx 時之路徑共用; 不隨套件匯出): 首組含左端, 其後各組為 (min, max]
+function binByEdges(rs, ts) {
 
     //mm
     let mm = []
@@ -179,5 +186,5 @@ function binBy(arr, n, opt = {}) {
 }
 
 
-export { binBy }
+export { binBy, binByEdges }
 export default bin

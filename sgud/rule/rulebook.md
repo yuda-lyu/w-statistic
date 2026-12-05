@@ -6,8 +6,9 @@
 
 | 檔 | 內容 | 條號 |
 |---|---|---|
-| `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息 | R1～R5、R15～R18 |
-| `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板) | R6～R14 |
+| `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息、不輸出 console | R1～R5、R15～R18、R21 |
+| `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組 | R20 |
+| `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板、滾動最小平方直線之殘差) | R6～R14、R19 |
 
 ## R1 第三方統計依賴之呼叫與空輸入語意
 
@@ -64,7 +65,7 @@
 | S8 | `bin`:107 | `arrFilterByNum` | 已套 | `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 之分組皆經此 |
 | S9 | `bin`:116-127(`opt.min`、`opt.max`) | `isnum`+`cdbl` | 已套 | `±Infinity` 修前當 `±Number.MAX_VALUE` 區間端點;現視為未給 |
 | S10 | `histGen`:248 | `arrFilterByNum` | 已套 | |
-| S11 | `histGen`:274、321(`opt.dx`,兩處判定) | `isnum`+`cdbl` | 已套 | `dx=Infinity` 修前得無意義分組;現視為未給 |
+| S11 | `histGen` 之 `opt.dx`(判定一處) | `isnum`+`cdbl` | 已套 | `dx=Infinity` 修前得無意義分組;現視為未給(非正數亦同,R20) |
 | S12 | `regLine`(點、`opt.interpX`) | `isnum`+`cdbl` | 已套 | |
 | S13 | `regPoly`(點、`opt.interpX`) | 同上 | 已套 | |
 | S14 | `regPower`(點、`opt.interpX`) | 同上 | 已套 | 另:擬合用之取 log 陣列來自未過濾之原陣列,`0`、`''`、`null`、`false` 取 log 為 `-Infinity`,修前被 `regLine` 夾為 `-Number.MAX_VALUE` 而算出錯值;`regLine` 改後此類點被排除(結果與只含正值者相同),`regPower` 該處取值未動 |
@@ -144,7 +145,7 @@
 | EMA(R3 S27、S28) | `test/arrMovingAverageEma.test.mjs` |
 | `±Infinity` 與非數值同處置(R3) | `test/nonFinite.test.mjs` |
 
-**盤點指令**(重跑現況表):對各函數於「有效陣列中段插入單一無效元素」比對「只含有效值者之結果」,無效元素取上列 18 種(另加布林、`Date`、`Symbol`、`BigInt` 等);彙總類(`arrAverage` 等,含 `null`、布林、物件)之元素種類以 `test/nonFinite.test.mjs` 之 `NONNUM`(標記字串與 `NaN`)與現況表探測為證,尚無逐種類之專屬測試(列入 `sgud/state/state.md` 待辦).
+**盤點指令**(重跑現況表):對各函數於「有效陣列中段插入單一無效元素」比對「只含有效值者之結果」,無效元素取上列 18 種(另加布林、`Date`、`Symbol`、`BigInt` 等);彙總類(`arrAverage` 等,含 `null`、布林、物件)之元素種類以 `test/unit-invalidElem.test.mjs`(逐種類:標記字串、`null`、布林、物件、`NaN`、±Infinity,各插於開頭、中間、結尾;期望值為獨立算式;全為該類時之通道逐字;含 `regMpLine` 透傳之現況)為證.
 
 ## R5 第 7 型分位數之單一擁有者
 
@@ -230,6 +231,8 @@
 |---|---|---|---|---|
 | `rollingRank` | `window` | 整數 >= 1 | 180 | `a positive integer` |
 | `rollingCorr`、`rollingCorrMean` | `window` | 整數 >= 2 | 42 | `an integer of at least 2` |
+| `rollingResid`(R19) | `window` | 整數 >= 2 | 180 | `an integer of at least 2` |
+| `rollingResid`(R19) | `calcFit` | 布林(`true`/`false`) | `false` | `a boolean` |
 | `arrMovingAverage` | `mode` | `'PMA'`/`'SMA'`/`'EMA'` | `'PMA'` | `one of 'PMA', 'SMA', 'EMA'` |
 | `arrMovingAverage`(PMA) | `selectCountHalf` | 整數 >= 0 | 2 | `a non-negative integer` |
 | `arrMovingAverage`(SMA、EMA) | `selectCountHalf` | 整數 >= 1 | 2 | `a positive integer` |
@@ -249,10 +252,10 @@
 - **SMA／EMA 之下限為 1**(第 873 項自定;主控認可):0 點之 SMA 除末點外全為 `null`、期數 0 之 EMA 權重 `alpha = 2` 使序列震盪,皆無意義.PMA 之 0 為只取當前點,有效.
 - **給了就檢測、與 mode 無關**(K3):`selectCount` 於 SMA／EMA、`selectCountHalf` 於給了 `selectCount` 之 PMA、`histGen` 給 `dx` 時之 `n`,雖不使用,給了而無效仍失敗.
 - **檢查順序**:`arrMovingAverage`、`histGen`、`arrGammaFit`、`arrGammaInv` 先檢 opt 再檢資料;`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 先檢 `arr` 再經 `histGen`(`arrGammaFit`)檢 opt;`rolling*` 與 `segmentKnots`、`fitGradeProbs` 沿既有順序先檢資料;迴歸三函數於擬合之前讀 `useRegIntercept`,失敗依 `useSync` 之通道.
-- **內部推得之值不屬本條**:`histGen` 給 `dx` 時由 `dx` 推得之組數(非使用端輸入),非正整數時沿用既有之行為(30 組),且經 `bin.mjs` 之 `binBy`(不檢查;超出安全整數或 `Infinity` 者照舊回結果,不因 `bin` 收嚴而改拋錯);此推算本身有既有之缺陷(見 state〈已知缺口與待辦〉),本條不改其輸出.
+- **內部推得之值不屬本條**:`histGen` 給 `dx` 時由 `dx` 推得之組數(非使用端輸入),分組規則見 R20(`sgud/rule/rulebook_hist.md`);組數超出 `rang` 之個數上限者沿用 `binBy`(不檢查;照舊回結果,不因 `bin` 收嚴而改拋錯).
 - **不屬本條**:直方圖之 `dx`、`min`、`max` 與迴歸之 `interpX`(非有限或非數值視為未給,R3 之規定);`calcR2`、`useSync`(只改回傳之形,不改量);`arrGammaFit` 之 `shape0`、`scale0`(最佳化起點之調校值);`sampleRandom` 之分布參數(原已拒非數值);已為嚴格之位移檢驗、分級、AUC 等之鍵(R11);必須參數(原已拋錯).
 - **破壞性變更**(2026-12-04):上表之無效值由改用預設、忽略或當真值(`Infinity`、`1e300`、`'0x10'`)改為失敗;上列函數(`getOptReader` 讀者)之 opt 非一般物件改為失敗;`arrMovingAverage` 之 `selectCount` 非正整數由沿用 `selectCountHalf` 改為失敗(取代 Gitea #124 建議案之「非正整數視為未給」;遷移:不要給該鍵或給正整數);SMA／EMA 之 `selectCountHalf: 0` 改為失敗;`studentTInv` 之 `p` 無效由用 0.95 改為失敗.README〈Breaking changes〉已載.下游盤點(2026-12-04):各自有套件之呼叫點無一傳入上列之無效值.
-- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 24 個)、`test/arrMovingAverageSelectCount.test.mjs`.指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
+- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 26 個)、`test/arrMovingAverageSelectCount.test.mjs`.指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
 
 ## R18 opt 之讀取與固定訊息(V4、K9;2026-12-04,第 873 項,Gitea #279)
 
@@ -275,3 +278,11 @@
 **破壞性變更**(2026-12-04):上列訊息改字;迴歸與 `bin`、`sampleRandom` 之不可讀 opt 由原始錯誤改為依 V4;`bin`、`regPower` 之非一般物件 opt 由讀其屬性改為視為未給(`regPower` 之類別實例 `useSync` 因而回 Promise).合法輸入之輸出不變(修前修後 3780 組對拍:只有訊息字串不同).
 
 **測試**:`test/unit-optRead.test.mjs`(盤點守門〔簽章含 opt 之匯出函數須在表〕、撤銷與 `getPrototypeOf` 陷阱、各鍵讀取拋錯與 `get` 陷阱、自有屬性與寬鬆鍵照常生效、各固定訊息不含值、全同資料單尾).指令:`npx mocha --no-parallel test/unit-optRead.test.mjs --timeout 180000`.
+
+## R21 函數不輸出 console(診斷輸出與遮罩規格 D2;2026-12-05,第 897 項③)
+
+**規則**:`src/`(含 `core/`)之程式碼不得呼叫 `console`;失敗只經 reject / throw(固定字串),不另印傳入值或錯誤物件.
+
+**盤點指令**(Grep 工具):`console` 於 `src/`,命中須全在註解(JSDoc 範例與被註解掉之行);由測試之掃描器自動判定.
+
+**測試**:`test/unit-noConsole.test.mjs`(迴歸四函數之非同步失敗路徑不輸出且 reject 值不變;`src` 之掃描〔`test/tools/codeOnly.mjs` 去註解與字串後比對識別字,含別名、中括號、解構、字串中含 `//` 之自測;盲點寫在該檔檔頭〕).指令:`npx mocha --no-parallel test/unit-noConsole.test.mjs --timeout 180000`.

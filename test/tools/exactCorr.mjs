@@ -106,4 +106,4 @@ let exactCorrDev = (x, y) => {
 }
 
 
-export { exactCorr, exactCorrDev }
+export { exactCorr, exactCorrDev, parts }

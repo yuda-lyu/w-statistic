@@ -118,9 +118,9 @@ describe(`strictOpt 決定口徑之非視窗鍵與整數參數(R17)`, function()
         }
     })
 
-    it(`histGen 給 dx 時組數由 dx 推得(非使用端輸入), 既有之行為不變: 非整數組數仍用 30 組; 推得值過大(超出安全整數、Infinity)者照舊回結果, 不經 bin 之檢查`, async function() {
+    it(`histGen 給 dx 時組數由 dx 推得(非使用端輸入; R20 之分組); 推得值過大(超出安全整數、Infinity)者照舊回結果, 不經 bin 之檢查`, async function() {
         let r = await histGen([0.1, 0.2, 0.3, 0.45, 0.55, 0.7, 0.8, 0.9], () => 0, { dx: 0.3 })
-        assert.strictEqual(r.bins.length, 30)
+        assert.strictEqual(r.bins.length, 3) //R20: ⌈0.9 ÷ 0.3⌉ − ⌊0.1 ÷ 0.3⌋ = 3(修前 round(0.9)/0.3 非整數而退回 30 組, 組寬 0.03)
         for (let [arr, dx] of [[[0, 2 ** 53], 1], [[0, 1e100], 1e-250]]) {
             let big = await histGen(arr, () => 0, { dx })
             assert.strictEqual(big.bins.length, 2, `dx ${dx}`)

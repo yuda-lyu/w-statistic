@@ -15,7 +15,42 @@ import isenum from 'wsemi/src/isenum.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import rang from 'wsemi/src/rang.mjs'
-import { binBy } from './bin.mjs'
+import { binBy, binByEdges } from './bin.mjs'
+
+
+//MAX_BINS, 給dx時自行組邊界之組數上限(同rang之個數上限); 超出者沿用既有之路徑(binBy → rang改以預設個數分組)
+let MAX_BINS = 4294967295
+
+
+//snapInt, 商q與整數之相對差在數個ulp內者視為該整數: 資料恰為dx之倍數而除法之捨入偏離, 如0.3 ÷ 0.1 = 2.9999999999999996
+//(容差相對於|q|: |q|遠小於1之值不得吸成0〔dx遠大於資料時〕; 上限1e-6使|q|極大時不吸附真實之小數位置)
+let snapInt = (q) => {
+    let k = Math.round(q)
+    return Math.abs(q - k) <= Math.min(8 * Number.EPSILON * Math.abs(q), 1e-6) ? k : q
+}
+
+
+//binByWidth, 組寬dx(> 0)之分組(規則帳本R20): 組邊界為dx之整數倍(各以乘法求得, 不累加), 組數 = ⌈最大值 ÷ dx⌉ − ⌊最小值 ÷ dx⌋(兩者相等時1組),
+//首、末邊界不窄於資料之最小、最大(乘積之捨入不得使端點之資料落在組外)
+let binByWidth = (rs, dx) => {
+    let dataMin = min(rs)
+    let dataMax = max(rs)
+    let kLo = Math.floor(snapInt(dataMin / dx))
+    let kHi = Math.ceil(snapInt(dataMax / dx))
+    let n = Math.max(1, kHi - kLo)
+    if (n <= MAX_BINS) {
+        let edges = Array.from({ length: n + 1 }, (_, i) => (kLo + i) * dx)
+        edges[0] = Math.min(edges[0], dataMin)
+        edges[n] = Math.max(edges[n], dataMax)
+        return binByEdges(rs, edges)
+    }
+    //組數超出上限(含商溢位為Infinity): 沿用既有之行為, 推得之組數非使用端輸入, 非正整數時用30組, 經binBy不檢查
+    let rmin = floor(dataMin / dx) * dx
+    let rmax = ceil(dataMax / dx) * dx
+    let m = round(rmax - rmin) / dx
+    m = ispint(m) ? cint(m) : 30
+    return binBy(rs, m, { min: rmin, max: rmax })
+}
 
 
 /**
@@ -26,7 +61,7 @@ import { binBy } from './bin.mjs'
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Function} fun 輸入產生擬合函數
  * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
- * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度數字，非有限值(含±Infinity)視為未給，預設null
+ * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null
  * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量正整數(安全整數，可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
  * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度正整數(安全整數，可為數字字串)，同opt.n之處置(invalid opt.nCurve)，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)視為未給，預設null
@@ -258,68 +293,42 @@ async function histGen(arr, fun, opt = {}) {
         return null
     }
 
-    //dx, n, rmin, rmax
-    let dx
-    let n
-    let rmin
-    let rmax
-
-    //dx
-    dx = rd.read('dx') //寬鬆鍵: 不可讀、讀取拋錯視為未給(V4)
+    //dx, 寬鬆鍵: 不可讀、讀取拋錯視為未給(V4); 非有限數值(含±Infinity)、非數值與非正數(組寬須為正)視為未給
+    let dx = rd.read('dx')
     // console.log('dx', dx)
+    let useDx = isenum(dx) && Number(dx) > 0
 
-    //check, 非有限數值(含±Infinity)視為未給
-    if (isenum(dx)) {
+    //bs
+    let bs
+    if (useDx) {
 
         //Number, isenum判定通過後取值
         dx = Number(dx)
 
-        //dataMin, dataMax
-        let dataMin = min(rs)
-        let dataMax = max(rs)
-
-        //rmin
-        rmin = floor(dataMin / dx) * dx
-        // console.log('rmin', rmin)
-
-        //rmax
-        rmax = ceil(dataMax / dx) * dx
-        // console.log('rmax', rmax)
-
-        //n, 由dx推得之組數(非使用端輸入, 不經bin之嚴格檢查而用binBy); 非正整數時沿用既有之行為(30組), 過大者亦照既有之行為交分組
-        n = round(rmax - rmin) / dx
-        // console.log('n', n)
-        n = ispint(n) ? cint(n) : 30
+        //bs, 組邊界為dx之整數倍
+        bs = binByWidth(rs, dx)
 
     }
     else {
         //若不提供dx, 則需讀取n, min, max, 並由直方圖數據取得當前dx
 
-        //n
-        n = nBins
-
         //rmin
-        rmin = rd.read('min')
+        let rmin = rd.read('min')
         // console.log('rmin', rmin)
 
         //rmax
-        rmax = rd.read('max')
+        let rmax = rd.read('max')
         // console.log('rmax', rmax)
 
-    }
-
-    //bs, 給dx時之n為推得值(binBy不檢查); 否則為嚴格讀得之opt.n
-    let bs = binBy(rs, n, { min: rmin, max: rmax })
-    // console.log('bs', bs)
-
-    //由直方圖數據取得當前dx
-    if (!isenum(dx)) {
+        //bs, n為嚴格讀得之opt.n
+        bs = binBy(rs, nBins, { min: rmin, max: rmax })
 
         //dx
         dx = get(bs, '0.max') - get(bs, '0.min')
         // console.log('dx', dx)
 
     }
+    // console.log('bs', bs)
 
     //add counts
     bs = map(bs, (v) => {

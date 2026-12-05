@@ -14,8 +14,8 @@ import MLR from 'ml-regression-multivariate-linear'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/regMpLine.test.js Github}
  * @memberOf w-statistic
- * @param {Array} matX 輸入X二維陣列，為[ [x11,x12,x13,...], [x21,x22,x23,...],... ]
- * @param {Array} matY 輸入Y二維陣列，為[ [y11,y12,...], [y21,y22,...],... ]
+ * @param {Array} matX 輸入X二維陣列，為[ [x11,x12,x13,...], [x21,x22,x23,...],... ]；元素不過濾、原樣交第三方(本函數不屬統計類例外之略過範圍)：非數值(含數字字串、null、undefined、布林、物件)時由第三方丟錯'Input data contains non-numeric values'，NaN、±Infinity不報錯而回傳之係數全為NaN，需略過缺值者由呼叫端先過濾整列
+ * @param {Array} matY 輸入Y二維陣列，為[ [y11,y12,...], [y21,y22,...],... ]；元素之處置同matX
  * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
  * @param {Array} [opt.interpX=null] 輸入經由回歸結果內插指定x陣列，為[x1,x2,x3,...]，預設null
  * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
@@ -378,7 +378,6 @@ function regMpLine(matX, matY, opt = {}) {
             }
         }
         catch (err) {
-            console.log(err)
             return Promise.reject(err.message)
         }
     }

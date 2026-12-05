@@ -3,6 +3,7 @@ import { pow2Of } from './check.mjs'
 
 
 //內部共用(不對外匯出): 近 W 根(含當根)之滾動皮爾森相關(rollingCorr、rollingCorrMean 共用; 規則帳本 R9)
+//逐視窗之掃描(區塊分解與五個和之累加)為 scanWindows, 另供 resid.mjs(rollingResid; R19)取視窗之五和, 不重寫一份
 //
 //快速路徑(O(n), 與 W 無關): 序列切成長 W 之區塊, 結尾於區塊 k 之視窗 = 區塊 k−1 之後綴 + 區塊 k 之前綴, 各累加 Σdx、Σdy、Σdx²、Σdy²、Σdx·dy
 //  再相加(只做加入, 從不自累加和移出舊值: 視窗外之值〔含缺值、離群值〕不參與, 離群值移出視窗後不留下相消之誤差)。原點取區塊 k 之首值
@@ -127,13 +128,16 @@ let corrDirect = (a, b, s, W) => {
 }
 
 
-//corrWindows, 近 W 根(含當根)之皮爾森相關(a、b 已為副本、等長, W >= 2): 視窗不足、含缺值、任一方於視窗內全同者 NaN
-//(快速路徑之全同: 原點在視窗內, 該方之各 d 恰為 0, 其和與平方和恰為 0, 得 0 ÷ 0)
-let corrWindows = (a, b, W) => {
+//scanWindows, 逐視窗之掃描(corrWindows 與 resid.mjs 之 residWindows 共用; 規則帳本 R9、R19): a、b 已為副本、等長, W >= 2
+//對每個結尾 i 之完整(i >= W − 1)且 a、b 皆無缺值之視窗呼叫一次回呼, 視窗不足、含缺值者不呼叫(呼叫端之輸出維持 NaN):
+//  快速路徑(W <= FAST_MAX_W 且視窗內之值皆在值域內): onFast(i, win, x0, y0), win 為視窗之五和(高位、低位交錯; 欄位 SX..SXY), x0、y0 為區塊原點(區塊首值, 必在視窗內; 和為 d = 值 − 原點之和);
+//    win 為共用之緩衝, 回呼須立即用完, 不得保留
+//  直算路徑(其餘): onDirect(i, s), s = i − W + 1 為視窗首根
+//兩路徑之分流只看當根及其以前(前綴計數), 回呼之呼叫次序為 i 遞增
+let scanWindows = (a, b, W, onFast, onDirect) => {
     let n = a.length
-    let r = new Array(n).fill(NaN)
     if (W > n) {
-        return r
+        return
     }
 
     //bad、wild, 缺值與值域外之前綴計數(只依賴當根及其以前; Float64 之計數於任意長度皆精確)
@@ -151,10 +155,10 @@ let corrWindows = (a, b, W) => {
         for (let i = W - 1; i < n; i++) {
             let s = i - W + 1
             if (!hasBad(s, i)) {
-                r[i] = corrDirect(a, b, s, W)
+                onDirect(i, s)
             }
         }
-        return r
+        return
     }
 
     //suf[t], 前一區塊自第 t 根(t >= 1)起至區塊末之五和; pre, 本區塊自首根至當根之五和; win, 視窗之五和
@@ -190,7 +194,7 @@ let corrWindows = (a, b, W) => {
                 continue
             }
             if (wild[i + 1] - wild[s] > 0) {
-                r[i] = corrDirect(a, b, s, W)
+                onDirect(i, s)
                 continue
             }
 
@@ -202,17 +206,29 @@ let corrWindows = (a, b, W) => {
                     addInto(win, k, suf[o + k], suf[o + k + 1])
                 }
             }
-            let cxy = centered(win, W, SX, SY, SXY)
-            let cxx = centered(win, W, SX, SX, SXX)
-            let cyy = centered(win, W, SY, SY, SYY)
-            r[i] = clamp(cxy / Math.sqrt(cxx * cyy)) //先乘後開方: 少一次捨入; 值域內之乘積不溢位、不下溢
+            onFast(i, win, x0, y0)
 
         }
 
     }
 
+}
+
+
+//corrWindows, 近 W 根(含當根)之皮爾森相關(a、b 已為副本、等長, W >= 2): 視窗不足、含缺值、任一方於視窗內全同者 NaN
+//(快速路徑之全同: 原點在視窗內, 該方之各 d 恰為 0, 其和與平方和恰為 0, 得 0 ÷ 0)
+let corrWindows = (a, b, W) => {
+    let r = new Array(a.length).fill(NaN)
+    scanWindows(a, b, W, (i, win) => {
+        let cxy = centered(win, W, SX, SY, SXY)
+        let cxx = centered(win, W, SX, SX, SXX)
+        let cyy = centered(win, W, SY, SY, SYY)
+        r[i] = clamp(cxy / Math.sqrt(cxx * cyy)) //先乘後開方: 少一次捨入; 值域內之乘積不溢位、不下溢
+    }, (i, s) => {
+        r[i] = corrDirect(a, b, s, W)
+    })
     return r
 }
 
 
-export { corrWindows }
+export { corrWindows, scanWindows, centered, prodErr, SX, SY, SXX, SXY }

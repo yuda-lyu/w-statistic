@@ -701,7 +701,6 @@ async function arrGammaFit(arr, opt = {}) {
             let y = v.pdf
             let yf = func(x, shape, scale)
             if (!isNumber(yf)) {
-                console.log('x', x, 'shape', shape, 'scale', scale)
                 throw new Error(`yf is not number`)
             }
             rs.push([x, y, yf])

@@ -2,6 +2,7 @@ import assert from 'assert'
 import rollingRank from '../src/rollingRank.mjs'
 import rollingCorr from '../src/rollingCorr.mjs'
 import rollingCorrMean from '../src/rollingCorrMean.mjs'
+import rollingResid from '../src/rollingResid.mjs'
 import arrMovingAverage from '../src/arrMovingAverage.mjs'
 
 
@@ -22,6 +23,7 @@ describe(`windowOpt 決定視窗與期數之鍵一律嚴格(R17)`, function() {
         { nm: 'rollingRank window', key: 'window', min: 1, dflt: 180, desc: posDesc, call: (o) => rollingRank(x, o) },
         { nm: 'rollingCorr window', key: 'window', min: 2, dflt: 42, desc: 'an integer of at least 2', call: (o) => rollingCorr(x, y, o) },
         { nm: 'rollingCorrMean window', key: 'window', min: 2, dflt: 42, desc: 'an integer of at least 2', call: (o) => rollingCorrMean([x, y], y, o) },
+        { nm: 'rollingResid window', key: 'window', min: 2, dflt: 180, desc: 'an integer of at least 2', call: (o) => rollingResid(y, x, o) },
         { nm: 'arrMovingAverage PMA selectCountHalf', key: 'selectCountHalf', min: 0, dflt: 2, desc: intDesc, call: (o) => arrMovingAverage(x, o) },
         { nm: 'arrMovingAverage SMA selectCountHalf', key: 'selectCountHalf', min: 1, dflt: 2, desc: posDesc, base: { mode: 'SMA' }, call: (o) => arrMovingAverage(x, o) },
         { nm: 'arrMovingAverage EMA selectCountHalf', key: 'selectCountHalf', min: 1, dflt: 2, desc: posDesc, base: { mode: 'EMA' }, call: (o) => arrMovingAverage(x, o) },
@@ -109,6 +111,7 @@ describe(`windowOpt 決定視窗與期數之鍵一律嚴格(R17)`, function() {
             rollingRank: (o) => rollingRank(x, o),
             rollingCorr: (o) => rollingCorr(x, y, o),
             rollingCorrMean: (o) => rollingCorrMean([x], y, o),
+            rollingResid: (o) => rollingResid(y, x, o),
             arrMovingAverage: (o) => arrMovingAverage(x, o),
         }
         class K {}
@@ -144,6 +147,7 @@ describe(`windowOpt 決定視窗與期數之鍵一律嚴格(R17)`, function() {
     it(`下限值之已知輸出: window 與期數即所給之值, 不改用他值; selectCount 蓋過 selectCountHalf`, function() {
         assert.deepStrictEqual(rollingCorr([0, 1], [0, 1], { window: 2 }), [NaN, 1])
         assert.deepStrictEqual(rollingCorrMean([[0, 1]], [0, 1], { window: 2 }), [NaN, 1])
+        assert.deepStrictEqual(rollingResid([0, 1], [0, 1], { window: 2 }), [NaN, 0])
         assert.deepStrictEqual(rollingRank([1, 3, 2], { window: 1 }), [NaN, 1, 0])
         assert.deepStrictEqual(arrMovingAverage([1, 3, 2], { selectCountHalf: 0 }), [1, 3, 2])
         assert.deepStrictEqual(arrMovingAverage([1, 3, 2], { mode: 'SMA', selectCountHalf: 1 }), [1, 3, 2])
@@ -152,8 +156,10 @@ describe(`windowOpt 決定視窗與期數之鍵一律嚴格(R17)`, function() {
         assert.deepStrictEqual(arrMovingAverage([1, 3], { selectCount: '1', selectCountHalf: 5 }), [1, 3])
     })
 
-    it(`rollingCorr、rollingCorrMean: 超過序列長度之視窗為有效值(全為 NaN), 不拋錯`, function() {
+    it(`rollingCorr、rollingCorrMean、rollingResid: 超過序列長度之視窗為有效值(全為 NaN), 不拋錯`, function() {
         let a = [1, 2, 3]
+        assert.deepStrictEqual(rollingResid(a, a, { window: 4 }), [NaN, NaN, NaN])
+        assert.deepStrictEqual(rollingResid(a, a, { window: Number.MAX_SAFE_INTEGER }), [NaN, NaN, NaN])
         assert.deepStrictEqual(rollingCorr(a, a, { window: 4 }), [NaN, NaN, NaN])
         assert.deepStrictEqual(rollingCorrMean([a], a, { window: '1000000000' }), [NaN, NaN, NaN])
         assert.deepStrictEqual(rollingCorr(a, a, { window: Number.MAX_SAFE_INTEGER }), [NaN, NaN, NaN])

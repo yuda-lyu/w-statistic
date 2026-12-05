@@ -29,6 +29,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         rollingRank: { call: (o) => ws.rollingRank(s, o), strict: { ties: 'x', phase: [0], window: 0 } },
         rollingCorr: { call: (o) => ws.rollingCorr(s, rk, o), strict: { window: 1 } },
         rollingCorrMean: { call: (o) => ws.rollingCorrMean([s], rk, o), strict: { window: 'x' } },
+        rollingResid: { call: (o) => ws.rollingResid(s, rk, o), strict: { window: 1, calcFit: 'x' } },
         fitGradeProbs: { call: (o) => ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3, o), strict: { minCount: -1 } },
         segmentKnots: { call: (o) => ws.segmentKnots(s, 3, o), strict: { lambda: -1 } },
     }
@@ -53,7 +54,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
                 }
             }
         }
-        assert.strictEqual(nKey, 24)
+        assert.strictEqual(nKey, 26)
         //null 為未給
         for (let [fn, c] of Object.entries(cases)) {
             for (let k of Object.keys(c.strict || {})) {
@@ -81,6 +82,8 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ['values', () => ws.rollingRank(rv())],
             ['x', () => ws.rollingCorr(rv(), rk)],
             ['xs', () => ws.rollingCorrMean(rv(), rk)],
+            ['y', () => ws.rollingResid(rv(), rk)],
+            ['x', () => ws.rollingResid(s, rv())],
             ['y', () => ws.segmentKnots(rv(), 3)],
             ['knots', () => ws.regLinearSpline(s, rv())],
         ]
@@ -138,6 +141,8 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ws.rollingRank(s, { window: 3 }),
             ws.rollingCorr(s, rk, { window: 3 }),
             ws.rollingCorrMean([s], rk, { window: 3 }),
+            ws.rollingResid(s, rk, { window: 3 }),
+            ws.rollingResid(s, rk, { window: 3, calcFit: true }).slope,
             ws.segmentKnots(s, 3).knots,
             ws.regLinearSpline(s, [0, 10, n - 1]),
         ]
@@ -148,10 +153,10 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         assert.deepStrictEqual(y, y0)
     })
 
-    it(`匯出: 19 個新函數皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
+    it(`匯出: 19 個新函數與 rollingResid(R19)皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
         let names = ['rocAuc', 'shiftCapacity', 'makeShifts', 'shiftAuc', 'shiftMeanDiff', 'familyMaxZ', 'oneTailP', 'trimRange',
             'gradeQuantile', 'gradeCount', 'gradeCell', 'fitGradeProbs', 'evalGradeProbs',
-            'rollingRank', 'rollingCorr', 'rollingCorrMean', 'segmentKnots', 'segmentKnotsAvg', 'regLinearSpline']
+            'rollingRank', 'rollingCorr', 'rollingCorrMean', 'rollingResid', 'segmentKnots', 'segmentKnotsAvg', 'regLinearSpline']
         for (let k of names) {
             assert.strictEqual(typeof ws[k], 'function', k)
         }

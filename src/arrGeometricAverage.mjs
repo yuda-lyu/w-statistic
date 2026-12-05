@@ -62,7 +62,6 @@ function arrGeometricAverage(arr) {
         r = Math.exp(r)
     }
     catch (err) {
-        console.log(err)
         return null
     }
 

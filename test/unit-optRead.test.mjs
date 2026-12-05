@@ -43,6 +43,7 @@ let CALLS = {
     rollingCorr: [(o) => ws.rollingCorr(arr, arr, o), ['window'], []],
     rollingCorrMean: [(o) => ws.rollingCorrMean([arr], arr, o), ['window'], []],
     rollingRank: [(o) => ws.rollingRank(arr, o), ['window', 'ties', 'phase'], []],
+    rollingResid: [(o) => ws.rollingResid(arr, arr.map((v, i) => i), o), ['window', 'calcFit'], []],
     sampleRandom: [(o) => ws.sampleRandom('normal', o), ['num', 'low', 'up'], []],
     segmentKnots: [(o) => ws.segmentKnots(arr, 2, o), ['lambda'], []],
     shiftAuc: [(o) => ws.shiftAuc([ser], [1, 2], o), ['step'], []],

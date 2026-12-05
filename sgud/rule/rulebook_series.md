@@ -1,10 +1,10 @@
-# 規則帳本:位置對齊之序列函數(R6～R14)
+# 規則帳本:位置對齊之序列函數(R6～R14、R19)
 
 本檔為 `sgud/rule/rulebook.md` 之分冊(索引見該檔開頭).2026-12-03 收入交易趨勢評估方法庫之原型(Gitea #274)中之一般統計函數 19 個(跨套件規格〈函數歸屬與數值計算來源〉一:同類函數歸同一自有套件;二:成熟外部套件所提供之函數優先).
 
 ## R6 位置對齊之序列函數之類別例外(跨套件規格〈函數歸屬與數值計算來源〉一.5)
 
-**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
+**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14)與 `rollingResid`(R19).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`resid.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
 
 **為何不適用 R4〈統計類例外〉之「略過」**:這些函數之輸入為逐根對應之序列(分數與目標、值與旗標、各條件之位階、相位),輸出亦逐根對應或以位置計算(位移、視窗、轉折點之索引);略過一個元素即錯位,結果全錯.故以「缺值佔位、保留位置」代替「略過」.
 
@@ -12,7 +12,7 @@
 
 | 參數種類 | 有效數字(wsemi `isenum`;數字字串轉數值) | 非有效數字(`null`、`undefined`、標記字串、`NaN`、`±Infinity`、布林、物件、陣列、包裝物件、稀疏陣列之空位) |
 |---|---|---|
-| 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
+| 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`;`rollingResid` 之 `y`、`x`) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
 | 目標(`label`) | 須為 0 或 1,其餘拋錯 `invalid <名>[i]: must be 0, 1 or a missing value` | 缺值 `NaN` |
 | 位階(`rank`、`ranks[j]`) | 須在 [0, 1],其餘拋錯 | 缺值 `NaN` |
 | 級(`grade`、`grades[j]`) | 須為 [0, 級數) 之整數,其餘拋錯 | 缺值 `NaN` |
@@ -25,7 +25,7 @@
 - 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
 - 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs` 可算之根為 0 拋錯).
 
-**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
+**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
 
 **測試**:`test/unit-seriesInput.test.mjs`(2026-12-03 之 19 個函數之共通契約:嚴格鍵、不可讀之陣列、K9、回傳一般陣列、匯出;R13、R14 之函數之同類案在 `test/unit-aucIncrement.test.mjs`、`test/unit-surrogatePanel.test.mjs`);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案;視窗鍵與非視窗鍵之嚴格性另見 R17 之 `test/unit-windowOpt.test.mjs`、`test/unit-strictOpt.test.mjs`.
 
@@ -81,6 +81,7 @@
   - **已知限制**:與原點(區塊首值或視窗首值)差距懸殊之微小差異可被減法吞掉(絕對誤差為機器精度量級);直算路徑量級混雜(相減溢位而不平移、縮放後極小項下溢)時小項可失去;W > 4096 之直算(同前一版)於構造例之誤差可略逾 1e-12(覆審之例 W = n = 56475、序號對階梯值,R² 偏 1.25e-12,新版與前一版逐位相同),改之須另訂與前一版之相容判準.
   - **採用判準(量測前寫定,未放寬)與結果**:缺值樣式一致;對前一版之絕對差 <= 1e-12;小視窗對 BigInt 精確值凡前一版 <= 1e-12 者新版亦 <= 1e-12;性質案全過.首版(Welford + Chan 之單精度累加、不限 W)經外審構造出跨區塊大視窗偏 1.1e-12、序號對斜坡之 R² 偏 1.3e-12 之反例,改雙倍精度與 W 上限後:固定種子語料 60 萬窗對前一版最大 3.6e-15、隨機模糊 39 萬窗最大 1.9e-15、缺值樣式 0 不一致;W <= 4096 之構造例新版對精確值最大 2.2e-16(前一版 4.2e-13);常見之「滑動加減和」寫法於量級混雜語料誤差可達 1.44,不採.
 - `rollingCorrMean`:各 `rollingCorr` 之平均,任一不可算者 NaN.
+- 逐視窗之掃描(區塊分解、五個和之累加、缺值與值域外之分流)為 `src/core/corr.mjs` 之 `scanWindows`(回呼式;2026-12-05 自 `corrWindows` 抽出,供 `rollingResid`〔R19〕共用而不另寫一份);`corrWindows` 於其上組相關,算術不變:對前一版逐位相同(隨機語料 16500 組、非 NaN 之視窗 8,944,477 個,Object.is 全同,含缺值、偏移、極端量級、全同段、W = 2 至整長與 4097).
 - 測試:`test/unit-rolling.test.mjs`(往回走訪之參考解、兩段式參考解、F8、F11、夾值、因果)、`test/unit-rollingCorrBlock.test.mjs`(對 BigInt 精確值之逐根對拍:區塊界、量級混雜、值域邊界、全同段、缺值、大視窗、因果逐位、O(n))、`test/tools/exactCorr.mjs`(參考解).指令:`npx mocha --no-parallel test/unit-rolling.test.mjs test/unit-rollingCorrBlock.test.mjs --timeout 180000`.
 
 ## R10 分段線性回歸(`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`)
@@ -107,7 +108,8 @@
 | `phase` | `trimRange`、`rollingRank` | 嚴格 | 決定對齊 |
 | `reverse` | `gradeQuantile` | 嚴格 | 決定級之方向(口徑) |
 | `ties` | `rollingRank` | 嚴格 | 決定位階之定義(口徑) |
-| `window` | `rollingRank`、`rollingCorr`、`rollingCorrMean` | 嚴格 | 決定輸出之口徑(不同視窗即不同之量,第 873 項;R17) |
+| `window` | `rollingRank`、`rollingCorr`、`rollingCorrMean`、`rollingResid` | 嚴格 | 決定輸出之口徑(不同視窗即不同之量,第 873 項;R17) |
+| `calcFit` | `rollingResid` | 嚴格 | 決定回傳之形(陣列或 `{ resid, slope, intercept }`;誤給時下游取欄為 undefined 而不報錯,故不依 K3 退回預設;R19) |
 | `minCount` | `fitGradeProbs` | 嚴格 | 決定哪些級退回基本比例(口徑;R17) |
 | `lambda` | `segmentKnots` | 嚴格 | 決定切法(口徑;R17) |
 | `layers`、`strataBy`、`minClass`、`regress` | `aucIncrement`、`shiftAucIncrement` | 嚴格 | 決定統計量之口徑(層、迴歸、可計之序列;R13) |
@@ -138,6 +140,7 @@
 | `evalGradeProbs` | 無 Brier、Murphy | 無 | 無 | 無 | 自寫(平方和) |
 | `rollingRank` | `quantileRank`/`quantileRankSorted`:值在陣列中時 (c + e/2 + 1/2)/n、不在時 c/n,前後不一致(定義不同);無滾動、無相位 | `percentileOfScore(arr, s, 'strict')` = c/n、預設 = (c+e)/n:strict 取前者、half 取兩者平均 | 無 | 無 | **外部**:jStat `percentileOfScore` |
 | `rollingCorr`、`rollingCorrMean` | `sampleCorrelation`(兩段式、補償平均;只算單一陣列,逐窗呼叫為 O(n·W));`combineMeans`、`combineVariances` 只合併平均與變異數,無共變異數之合併 | `corrcoeff`(無補償、單一陣列) | 無 | 無 | **自寫**快速路徑(區塊分解 + 雙倍精度之累加,O(n);理由:外部無滾動相關,R9);大視窗與值域外之視窗仍**外部** `sampleCorrelation`;參考解為 BigInt 精確值與兩段式 |
+| `rollingResid` | `linearRegression`(8.0.0:平均先行之兩段式、無補償、單一視窗、輸入為 [x, y] 對之陣列,逐窗呼叫為 O(n·W) 且每窗配置 W 個對;無殘差、無滾動;大偏移之誤差見 R19);`linearRegressionLine`、`rSquared` 只作單一視窗之求值 | `models.ols`(正規方程,大偏移時誤差更大;無滾動);`corrcoeff`、`covariance` 無補償 | ml-regression-multivariate-linear(稠密 SVD,單一視窗;2^40 偏移時殘差誤差 0.5);ml-regression-polynomial degree 1(2^40 偏移時誤差 7e-2、2^30 時回 NaN) | **自寫**(沿用 R9 之區塊分解與雙倍精度和,O(n);理由:已依賴之四個外部套件皆只有單一視窗之迴歸、無滾動、無殘差,且於大偏移而小變異之誤差遠大於 TOL〔實測見 R19〕;須 O(n) 方符 `rollingCorr` 同族之使用量);直算路徑之和以 simple-statistics `sum`(補償加總)組;參考解為 BigInt 精確值 |
 | `segmentKnots`、`segmentKnotsAvg` | `linearRegression`(單段 O(L)) | `models.ols`(單段 O(L));無分段 | 單段可解 | `PolynomialRegression` degree 1 單段 | 自寫(前綴和 DP;理由見 R10);外部作參考解 |
 | `regLinearSpline` | 無 | `cubic_spline` 為三次內插、`QR`/`cholesky` 為一般矩陣原語,皆非帽形一次樣條之最小平方 | 可解(稠密 SVD,O(n·m²)) | 無 | 自寫(Givens 帶狀 QR;理由見 R10);外部作參考解 |
 
@@ -206,3 +209,34 @@
 **使用端原型之對拍(2026-12-04;原型之程式只讀;合成資料 8 組、序列 3 ~ 6 條、長度 3000 ~ 3959)**:參數 104 值,最大差 2.2e-15(相關之算法不同:原型為直接公式,本套件為 `core/corr.mjs` 單一視窗);合成之面板以原型之亂數源為 `opt.rng`(餵原型之參數)372336 值,最大差 4.2e-8,全部為 Φ 之近似之差(以 jStat 之反函數還原 x 後以原型之 Φ 重算,差至多 6.7e-16);缺值之位置 379896 / 379896 相同.
 
 **測試**:`test/unit-surrogatePanel.test.mjs`(參數對定義式之參考解〔兩段式之相關〕4 組種子、對數不足 30、全同、負相關之夾值、phi 之夾值、交集之長度、psi 之式;合成對參考實作〔先取全部常態亂數再組裝〕逐位相同〔seed 與 rng、序列之序反轉〕、缺值之位置、值域、再估計 ≈ 原參數、無結構時之 KS 均勻性、均勻亂數為 0 之重取、輸入之檢查與 K9、不可讀之陣列、匯出).變異 22 項皆殺(鏡像上).指令:`npx mocha --no-parallel test/unit-surrogatePanel.test.mjs --timeout 180000`.
+
+## R19 滾動最小平方直線之殘差(`rollingResid`)
+
+2026-12-05 新增(使用端之回饋:檢驗某量是否只是另一量之換寫,視窗以根數為單位、與時間基底無關,各週期之序列皆可直接用).屬 R6 之位置對齊之序列函數;內部共用 `src/core/resid.mjs`,逐視窗之掃描共用 `src/core/corr.mjs` 之 `scanWindows`(R9,不另寫一份).
+
+**定義**:
+- `rollingResid(y, x, opt)`:第 i 根 = y[i] − (a + b·x[i]),直線 y = a + b·x 為 x 與 y 於近 W 根(第 i − W + 1 至 i 根,含當根)之最小平方迴歸.視窗不足 W 根、視窗內任一對(x, y)有缺值、x 於視窗內全同者 NaN(判零只認全同,不以帶尺度之容差判定,同 R9);y 於視窗內全同者殘差恰為 0;W = 2 時直線通過兩點,殘差恰為 0(兩點 x 相同者 NaN).輸出之 −0 一律為 +0(次正規量級之殘差下溢為帶號之 0).
+- **引數次序**:迴歸之慣例(被解釋量在前):y 為取殘差之量,x 為被扣除其線性部分之量;與對稱之 `rollingCorr(x, y)` 不同,JSDoc 與 README 載明(照 `rollingCorr` 之 (x, y) 寫法呼叫得反向迴歸之殘差).
+- **opt**:`window`(整數 >= 2,預設 180 同 `rollingRank`,嚴格鍵,R11、R17;失敗訊息 `invalid opt.window: must be an integer of at least 2`);`calcFit`(布林,預設 false,嚴格鍵:決定回傳之形;誤給時下游取欄得 undefined 而不報錯,故不依 K3 退回預設,同 `useRegIntercept`)——true 時回 `{ resid, slope, intercept }`(三個一般陣列,等長,NaN 之位置相同),否則回殘差陣列.
+- **輸入**:x、y 依 R6(非有效數字為缺值、保留位置;數字字串轉數值),先檢 y 再檢 x,長度須相等(`invalid x: must be an array with the same length as y`),再讀 opt.只用當根及其以前之資料.
+
+**算法**:
+- 快速路徑(`W <= 4096` 且視窗內之值皆為 0 或絕對值在 [2^−200, 2^200]):`scanWindows` 之回呼取得視窗之五和(Σdx、Σdy、Σdx²、Σdy²、Σdx·dy;d = 值 − 區塊首值,雙倍精度,只做加入,R9).斜率 b = Cxy ÷ Cxx(Cxy = W·Σdxdy − ΣdxΣdy、Cxx = W·Σdx² − (Σdx)²,皆於雙倍精度相消);殘差 = [(W·dy − Σdy) − b·(W·dx − Σdx)] ÷ W,其中 W·d − Σd 以 TwoProduct 取回乘積之誤差並計和之低位;截距 = (y0 + Σdy ÷ W) − b·(x0 + Σdx ÷ W).O(n),與 W 無關.`resid`、`slope`、`intercept` 只用 Σdx、Σdy、Σdxdy、Σdx²,不用 Σdy²(其平方於 y 達 1e300 量級時溢位,故值域判斷須兩方皆看).
+- 直算路徑(其餘之視窗,含 `W > 4096`):逐窗 ①減視窗首值(相減溢位時不平移) ②2 之冪縮放使最大絕對值落在 [1, 2) ③補償加總(simple-statistics `sum`)之平均 ④離差之和、平方和、乘積和(以離差之和修正平均之捨入:Σe² − (Σe)² ÷ W) ⑤殘差除以 y 之縮放因子還原.O(W) 每窗.
+- **直算路徑之 `calcFit`**(2026-12-05 收件修):斜率 = b·(x 之縮放因子 ÷ y 之縮放因子),b 恰為 0 者直接取 0;截距 = ȳ − (b·(ox·scx + x̄'))÷ scy,即以縮放後之 x 平均求積、不經斜率.兩因子之比可超出雙精度範圍(x 次正規而 y 近 2^996 等):原式 0 × Infinity 與 Infinity × 0 使 `slope`/`intercept` 為 NaN 而 `resid` 有值(違反「NaN 之位置相同」),有限之截距成為 ±Infinity,斜率下溢時截距差一倍.斜率之真值超出範圍者為 ±Infinity.**減首值與離差和之修正互為備援**(各只做其一者,誤差皆 <= 4.4e-16 × 尺度,62,200 個對抗之窗中無一窗只有其一失準;兩者皆不做,誤差達 0.3 ~ 1,測試之變異 O11 殺),保留兩者:減首值使全同者之離差恰為 0.
+- **為何自寫(R12)**:已依賴之 4 個外部套件皆只有單一視窗之迴歸,無滾動、無殘差輸出;simple-statistics 8.0.0 之 `linearRegression` 為平均先行之兩段式(無補償、輸入為 [x, y] 對之陣列,逐窗 O(n·W) 且每窗配置 W 個對),於大偏移而小變異之誤差(對 BigInt 精確值之殘差誤差,W = 42 之格點資料):無偏移 0、偏移 2^30 為 1e-7、2^40 為 5e-5(另一組 W = 10 ~ 100 之格點得 3e-7 ~ 9e-4);jStat `models.ols` 77(2^30)、3e8(2^40);ml-regression-polynomial degree 1 為 NaN(2^30)、7e-2(2^40);ml-regression-multivariate-linear 0.5(2^30 與 2^40).本函數對同資料之誤差 <= 2.2e-16.須 O(n) 方與 `rollingCorr` 同族之使用量相稱(合成之 [0, 1] 內之量,n = 200000:平均先行之直算於視窗 180 為 42 ms、視窗 1080 為 221 ms;本函數 43 ms、30 ms).
+
+**採用判準(量測前寫定,未放寬)與結果**:
+- 殘差之誤差以「視窗之相消尺度」S = max_k(|y_k − ȳ|, |b·(x_k − x̄)|) 為單位:|r − r_exact| <= 4e-15 × S(約 18 ulp);斜率誤差 × x 離差 <= 8 × TOL × S;截距誤差 <= TOL × S + 8 ε (|ȳ| + |b x̄|).參考解:`test/tools/exactResid.mjs`(BigInt 有理數,雙精度視為精確,和式與離差式互證;商取 134 位元以上,不因量級溢位).
+- 實測(對抗語料,逐根對精確值):隨機、相關、離散、近定值(1 + 數 ulp)、偏移 2^30、2^40、1e12 之格點(x、y 各自或皆偏移)、1 + k·2^-40(1e-12 量級之變動)、尖峰(1e12、1e10)進出視窗、階梯位準、完全線性、序號對漫步、2^±300 與 1e±300 量級、次正規數、值域邊界(2^±200)、相減溢位(±1.7e308)、W 至 5000(含 4096、4097 之界)——殘差之最大誤差 4.4e-16 × S.
+- **當根尺度**(區塊首值為遠離之離群值而差值可精確表示,2^40 對 1/1024 之格點):以 |y_i − ȳ| + |b||x_i − x̄| 為尺度,本函數 4e-17 ~ 9e-17;不取回乘積之誤差者 4.6e-14(W = 1000)、2.0e-13(W = 3000),不計和之低位者 3.3e-14 ~ 1.3e-13(W = 1000、3000、4096).兩者於窗尺度下 <= 2.5e-16,窗尺度測不到,故另設此案(測試「區塊首值為遠離之離群值」).
+- **對 `rollingCorr` 之不變**:`scanWindows` 抽出後 `rollingCorr`、`rollingCorrMean` 對前一版逐位相同:16,500 組(W = 2、3、5、13、42、100、4096、4097、n、n + 1;缺值、偏移、2^±300 與 1e±300 混雜、全同段),非 NaN 之視窗 8,944,477 個,`Object.is` 全同.
+- **對「平均先行之兩段式逐窗直算」(simple-statistics `linearRegression` 之算法)之逐值重現**(2026-12-05;合成之 [0, 1] 內之量,n = 200000,視窗 180 與 1080):有值/無值之位置 0 不符;逐位相同者 2.2%、0.8%(運算次序不同,不可能逐位相同);最大絕對差 1.2e-15、3.4e-15(量之尺度為 1);相對差超過 1e-12 者 330、822 個,皆為殘差 1e-7 量級之近相消值(最大相對差 2.7e-10、5.2e-8);對精確值(抽 1004、1007 個):直接寫法之最大絕對誤差 7.8e-16、2.1e-15,本函數 1.1e-16、1.7e-16,本函數較近者 91%、97%——差異之來源為直接寫法自身之捨入.
+- **變異驗證**(47 項,錨點各恰 1 次;對 `test/unit-rollingResid.test.mjs`):殺 40,存活 7 項皆有據:O2、O7(直算路徑不減首值)、O8(不修正平均之捨入)為互為備援(各只做其一者精度同,成對移除之 O11 殺;隨機對拍 62,200 窗 0 窗只有其一失準);P5(移除「視窗大於序列長度即返回」)等價(其後之迴圈不進入:`W > 4096` 時直算之迴圈 0 次,`W <= 4096` 時 `s < 0` 全跳過,只多配置記憶體);N6(缺值前置判斷只看 y)等價(x 缺值經 NaN 傳播使 Cxx 為 NaN 而無值);Q8(截距不計和之低位)等價於 ulp 之下;Q9(`W > 4096` 改走快速路徑)精度等價(W = 4097、5000 之抽樣仍 <= TOL,只影響速度).殺者之要點:N5(缺值前置判斷整個移除)被殺——W = 2 時殘差取 0 而不讀 y,缺值前置判斷為必要而非冗餘;N7(值域判斷只看 x)被殺:y 為 1e300 量級時快速路徑之 TwoProduct 於 `SPLIT × a` 溢位而使 Σdxdy 為 NaN.
+- 另:修前紅(未實作之版本):新增測試檔於 pristine 之 `src` 載入失敗(`ERR_MODULE_NOT_FOUND`);修改之三個既有測試檔對 pristine 之 `src`:`unit-seriesInput` 失敗 4 案、`unit-optRead` 失敗 3 案、`unit-windowOpt` 載入失敗.
+
+**收件之獨立重驗(2026-12-05)**:`rollingCorr`、`rollingCorrMean` 對 1.0.100 之 `src` 另以自寫差分(兩組種子,30,444 組、非 NaN 之位置 3,579,170 個,`Object.is` 0 不同;工具先以 1 ulp 之變異證明會偵出);變異抽樣 15 項(四類各 >= 3)皆殺,另自行植入 8 項殺 7、存活 1(區塊走訪次序反轉:各區塊自成一體、結果依索引寫入,等價);存活者之等價理由以對抗窗(全同、ulp 級變動、混雜量級)與逐位對拍重驗:O2、O7、O8、P5、N6、Q8 同輸出或同精度,Q9 於 W = 4097、5000 之抽樣 <= 2.6e-16 × 尺度,成對移除(O11)誤差 0.83 × 尺度.本檔所載 R12 之偏移誤差另以格點資料重量:`linearRegression` 於 2^30 約 3e-7、2^40 為 5e-4 ~ 1.3e-3,本函數 5.6e-17 ~ 2.2e-16.
+
+**已知限制**:①殘差為差值,絕對誤差約 ε × 視窗內 y 與 b·x 之離差,殘差幾乎相消時相對誤差大(上列對直接寫法之相對差即此);②截距於 x 遠離 0 時為相消之量(約 ε × |b·x 平均|,2^40 偏移之格點資料對精確值 <= 8 ε(|ȳ| + |b x̄|),等於其值之 ulp 級);③`W > 4096` 逐窗直算 O(n·W)(上限沿用 `rollingCorr` 之 4096,為使 `rollingCorr` 對前一版之相容;套件主控 2026-12-05 裁定維持,不提高);④區塊首值(原點)為遠離之離群值而 `值 − 原點` 不可精確表示時,其餘值之細節被捨去(同 R9;原點必在視窗內,故其影響與離群值之槓桿同量級);⑤次正規數量級之結果可錯排或下溢.
+
+**測試**:`test/unit-rollingResid.test.mjs`(76 案,含極端量級之斜率溢位/下溢與三陣列 NaN 位置一致:手算之小例〔−1/6、−1/3、1/3、−0.2、斜率 0.6、截距 2.2、−3/14、13/14〕、參考解自驗、對暴力寫法 60 組、隨機等 ~30 族對精確值〔逐根、殘差 + 斜率 + 截距〕、[類①]大偏移(5 種偏移、1e-12 量級之變動、前提:外部單窗迴歸之誤差、離群值移出不留誤差、2 之冪縮放、當根尺度之案)、[類②]退化(x 全同〔含 0.1 等〕、y 全同、空陣列、完全線性、視窗 2、次正規)、[類③]參數(視窗 = n 與超出、無效值全表、預設、calcFit、opt 與輸入陣列之檢查)、[類④]非有效值 16 種於 x、y 之各位置與區塊界、因果、O(n)、匯出);既有之 `unit-seriesInput`(嚴格鍵 26 個)、`unit-windowOpt`(rollingResid 之視窗鍵 4 案)、`unit-optRead`(盤點守門)同步.指令:`npx mocha --no-parallel test/unit-rollingResid.test.mjs --timeout 180000`.

@@ -15,12 +15,12 @@ import jt from './jStat.mjs'
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度數字，±Infinity視為未給，預設null
- * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量正整數(安全整數，可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
+ * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；非有限值(含±Infinity)、非數值與非正數視為未給；給定時直方圖之分組不使用opt.min、opt.max與opt.n(Gamma擬合仍使用，同arrGammaFit)，預設null
+ * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量正整數(安全整數，可為數字字串)，Gamma擬合(arrGammaFit)之分組亦用之，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
  * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度正整數(安全整數，可為數字字串)，同opt.n之處置(invalid opt.nCurve)；opt給了而非一般物件時reject Error('invalid opt: must be a readable object')，預設100
- * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，±Infinity視為未給，預設null
- * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，±Infinity視為未給，預設null
- * @returns {Number} 回傳反函數值；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
+ * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)與非數值視為未給，預設null
+ * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，非有限值(含±Infinity)與非數值視為未給，預設null
+ * @returns {Promise} 回傳Promise，resolve直方圖與Gamma曲線物件{ shape, scale, arr, min, max, barWidth, ratioForCountToPdf, bins, curves }：shape、scale為arrGammaFit之擬合參數，arr為大於0之有效數字陣列，min、max為首末組邊界，barWidth為組寬，ratioForCountToPdf為計數換算密度之比例，bins為各組{ min, max, avg, arr, counts, pdf }，curves為曲線點{ x, pdf }；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
  * @example
  *
  * async function test() {
