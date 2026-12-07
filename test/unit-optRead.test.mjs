@@ -35,6 +35,7 @@ let CALLS = {
     histGen: [(o) => ws.histGen(arr, () => 0, o), ['n', 'nCurve'], ['dx', 'min', 'max']],
     makeShifts: [(o) => ws.makeShifts(100, o), ['count', 'step', 'margin', 'minDistinct', 'seed', 'rng'], []],
     makeSurrogatePanel: [(o) => ws.makeSurrogatePanel({ rho: 0.2, phiC: 0.1, psi: [0.1] }, sur, o), ['seed', 'rng'], []],
+    poolByGroup: [(o) => ws.poolByGroup(arr, arr, arr.map(() => 0), 1, o), ['c'], []],
     regLine: [(o) => ws.regLine(pts, o), ['useRegIntercept'], ['interpX', 'calcR2', 'useSync']],
     regMpLine: [(o) => ws.regMpLine([[1, 2], [2, 1], [3, 5]], [[3], [4], [9]], o), ['useRegIntercept'], ['interpX', 'useSync']],
     regPoly: [(o) => ws.regPoly(pts, 2, o), ['useRegIntercept'], ['interpX', 'calcR2', 'useSync']],
@@ -50,6 +51,7 @@ let CALLS = {
     shiftAucIncrement: [(o) => ws.shiftAucIncrement([{ ...ser, covariates: [rank] }], [1, 2], o), ['layers', 'strataBy', 'minClass', 'regress', 'step'], []],
     shiftCapacity: [(o) => ws.shiftCapacity(100, o), ['step', 'margin'], []],
     shiftMeanDiff: [(o) => ws.shiftMeanDiff([{ value: ser.score, select: ser.label, lo: 0, hi: 6 }], [1, 2], o), ['step'], []],
+    shrinkMean: [(o) => ws.shrinkMean(arr, arr, o), ['c'], []],
     trimRange: [(o) => ws.trimRange(0, 12, o), ['step', 'phase'], []],
 }
 

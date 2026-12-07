@@ -8,8 +8,22 @@ A tool for statistical analysis.
 [![npm download](https://img.shields.io/npm/dm/w-statistic.svg)](https://npmjs.org/package/w-statistic) 
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-statistic.svg)](https://www.jsdelivr.com/package/npm/w-statistic)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-statistic/w-statistic.html).
+## 定位
+統計分析與迴歸計算之工具套件
+
+## 何時用 / 不適用
+- 適用:陣列之敘述統計(平均、標準差、分位數、移動平均;略過非有限值),以及次數少者向 0 收縮之平均(`shrinkMean`,同群併為一份用 `poolByGroup`)
+- 適用:直方圖與常態、對數常態、Gamma 配適,反累積分布與信賴界限
+- 適用:線性、多項式、冪次、多變量線性與分段線性迴歸
+- 適用:時間序列之判別力分析(`rocAuc`、環狀位移檢定、滾動排名與相關、分級機率)
+- 不適用:分群與主成分分析(PCA),請用 `w-cluster`
+- 不適用:函數求極小與搜尋,請用 `w-optimization`
+- 不適用:空間內插請用 `w-kriging`(僅 Windows),傅立葉轉換與濾波請用 `w-fft`
+
+## API 一覽
+<!-- wpt:api:start -->
+(發布時由 modifyReadme 依 JSDoc 產生)
+<!-- wpt:api:end -->
 
 ## Numeric handling
 Functions that take a numeric array (or numeric options) only use finite numbers. `±Infinity` (including the strings `'Infinity'`, `'-Infinity'` and `'1e400'`) is treated like any other non-numeric value: it is not counted and not used in the calculation, and an option given as `±Infinity` (for example `opt.min`, `opt.max`, `opt.dx`, `opt.interpX`) is treated as not given (`opt.dx` also when it is not greater than 0). When no usable number is left, each function keeps its usual no-data result (for example `null`, `[]` or a rejected promise). Numeric strings follow `isenum` of wsemi: decimal notation only, so `'0x10'` is not counted.
@@ -70,6 +84,7 @@ These functions take series whose elements line up bar by bar, so an element can
 | Segmented regression | `segmentKnots`, `segmentKnotsAvg`, `regLinearSpline` |
 | Covariate-adjusted increment | `aucIncrement` (stratified AUC of the residual after 1 or 2 covariates), `shiftAucIncrement` (its circular-shift test) |
 | No-signal panel | `fitSurrogatePanel` (AR(1) of each rank series and the mean cross-series correlation), `makeSurrogatePanel` (seeded synthetic ranks of the same structure) |
+| Shrunken means | `shrinkMean(sum, cnt, opt)`: `sum[i] / (cnt[i] + c)` per item (a mean pulled towards 0 by `c = opt.c` pseudo-observations of value 0, default 5); `poolByGroup(sum, cnt, labels, K, opt)`: the same on each group (group sum of `sum` / (group sum of `cnt` + `c`), given to every member; label `-1` = no group, `NaN`), the group sums with the compensated `sum` of simple-statistics (when a total overflows near `Number.MAX_VALUE` it is summed again with positive and negative terms alternated, and scaled by a power of two if the total itself is out of range, so overflow does not turn a representable result into `NaN` or 0; terms are summed in a fixed order of magnitude, so the result does not depend on the order of the items; compensated summation is not arbitrary precision, so heavily cancelling terms can still carry rounding error). A zero denominator gives 0. `cnt` must be a non-negative number or missing and `labels` an integer from `-1` to `K - 1` or missing (otherwise the call throws); an item whose `sum` or `cnt` is missing is `NaN` and is not counted in its group. `opt.c` decides what is computed: `undefined`/`null` take 5, any other invalid value throws `invalid opt.c: must be a non-negative number`, and an `opt` that is not a plain object (a bare number included) throws `invalid opt: must be a readable object` |
 
 ### Circular-shift tests
 The null distribution is the same statistic with the target (or value) series rotated inside its segment. `makeShifts(span)` uses the whole cyclic group without the actual alignment by default (`margin` 0): when the number of usable shifts (`shiftCapacity`) is at most `count` (300) it returns all of them, otherwise it draws `count` distinct shifts (simple-statistics `sample`, seeded). The one-tailed p is `(k + 1) / (S + 1)`, where `S` is the number of shifts and `k` counts the controls at least as extreme as the observed value plus the controls that cannot be computed (`nMissing`, counted against the observed value); its lowest possible value is `pMin = 1 / (S + 1)`. For a single segment (or segments of equal length), `margin` 0 and all usable shifts it is an exact permutation p; with segments of unequal length the shifts do not form the whole group of the longer segments and p is approximate; with drawn shifts it is valid on average over a uniform draw from the whole group (`margin` 0) made without looking at the data (`makeShifts` needs at least `minDistinct`, by default 20, usable shifts), and a fixed seed reused on particular data can deviate slightly (a constructed case gave 1.22% for a 1% test). Statistics that are equal up to rounding (within 1e-13 relative) count as ties, which keeps p conservative. Means and standard deviations use compensated sums after removing a common center (only when that subtraction is exact for every value used; for `shiftMeanDiff` also only when no value grows in magnitude) and power-of-two scaling, so their absolute error is about machine epsilon times the largest absolute value involved; values of extreme magnitudes that cancel each other can still give a large relative error, subnormal values can be misordered, and a `z` whose true value is close to `Number.MAX_VALUE` can come out as `±Infinity`. `shiftAuc` and `shiftMeanDiff` reject repeated shifts and shifts equal to 0 modulo a segment length, because both make the test too liberal.
@@ -108,6 +123,42 @@ let m = fitSurrogatePanel(series) // series = [{ value, lo, hi }, …]
 let u = makeSurrogatePanel(m, series, { seed: 4201 }) // one synthetic panel per seed
 ```
 
+
+## Installation
+
+### Using npm(ES6 module):
+```alias
+npm i w-statistic
+```
+
+### In a browser(UMD module):
+
+Add script for w-statistic.
+```alias
+<script src="https://yuda-lyu.github.io/w-statistic/dist/w-statistic.umd.js"></script>
+```
+
+## 用法
+```alias
+import ws from 'w-statistic'
+
+async function test() {
+
+    let arr = ['abc', '-2.5', -2.5, '-1', -1, '-0.1', -0.1, '0', 0, '0.1', 0.1, '1', 1, '2.5', 2.5, 22.5, 'xyz']
+    console.log(ws.arrAverage(arr))
+    // => 1.5
+
+    let ps = [[1, 2.5], [2.5, 1.1], [4, 0.5]]
+    console.log(await ws.regLine(ps))
+    // => { m: -0.6666666666666666, b: 3.033333333333333 }
+
+}
+
+test()
+    .catch((err) => {
+        console.log(err)
+    })
+```
 
 ## Breaking changes
 
@@ -194,16 +245,5 @@ Other differences from earlier versions:
 - An `opt` that is given but is not a plain object (a string, a number, an array, a class instance) now throws `invalid opt: must be a readable object` for these four functions (`rollingRank` already did). Only own properties of `opt` are read, once each, through their property descriptors (a `get` trap of a `Proxy` is not consulted).
 - `rollingCorr` and `rollingCorrMean` use a faster algorithm for `window <= 4096`; results can differ from earlier versions in the last digits (within `1e-12`; at most about `4e-15` in our random comparisons, up to about `4e-13` on constructed near-constant inputs with large windows, where the new value is the closer one to the exact result). Positions of `NaN` are unchanged, and larger windows give bit-identical results. A window longer than the series still gives all `NaN`.
 
-## Installation
-
-### Using npm(ES6 module):
-```alias
-npm i w-statistic
-```
-
-### In a browser(UMD module):
-
-Add script for w-statistic.
-```alias
-<script src="https://yuda-lyu.github.io/w-statistic/dist/w-statistic.umd.js"></script>
-```
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-statistic/w-statistic.html).

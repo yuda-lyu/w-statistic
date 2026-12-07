@@ -148,6 +148,16 @@ let readStrata = (v, name) => readArr(v, name, (x, i) => {
 })
 
 
+//readNonNegNums, 非負之數值序列(次數、權重; shrinkMean、poolByGroup 之 cnt): 有效數字須 >= 0, 非有效數字為缺值 NaN
+let readNonNegNums = (v, name) => readArr(v, name, (x, i) => {
+    let u = toNum(x)
+    if (Number.isNaN(u) || u >= 0) {
+        return u
+    }
+    throw fail(`${name}[${i}]`, 'a non-negative number or a missing value')
+})
+
+
 //readNonNegInts, 非負整數序列(位移、相位): 元素須為非負之安全整數(數字字串亦可), 其餘拋錯
 let readNonNegInts = (v, name) => readArr(v, name, (x, i) => {
     if (iseint(x, { min: 0 })) {
@@ -308,6 +318,7 @@ export {
     readRanks,
     readGrades,
     readStrata,
+    readNonNegNums,
     readNonNegInts,
     readInt,
     readNum,

@@ -504,10 +504,12 @@ describe(`nonFinite 原始碼掃描`, function() {
             'familyMaxZ.mjs',
             'gradeCount.mjs',
             'histGen.mjs',
+            'poolByGroup.mjs',
             'regLine.mjs',
             'regPoly.mjs',
             'regPower.mjs',
             'segmentKnots.mjs',
+            'shrinkMean.mjs',
         ])
         let gotA = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('arrFilterByENum'))
         assert.deepStrictEqual(gotA, [

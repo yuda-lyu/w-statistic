@@ -1,6 +1,7 @@
 {
   "name": "w-statistic",
-  "version": "1.0.103",
+  "version": "1.0.104",
+  "description": "統計分析與迴歸計算之工具套件",
   "main": "dist/w-statistic.umd.js",
   "dependencies": {
     "jstat": "^1.9.6",
@@ -28,7 +29,15 @@
     "statistical",
     "analysis",
     "nodejs",
-    "browser"
+    "browser",
+    "統計",
+    "迴歸",
+    "regression",
+    "histogram",
+    "quantile",
+    "confidence-interval",
+    "moving-average",
+    "shrinkage"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"
