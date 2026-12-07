@@ -22,7 +22,62 @@ A tool for statistical analysis.
 
 ## API 一覽
 <!-- wpt:api:start -->
-(發布時由 modifyReadme 依 JSDoc 產生)
+
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| arrAverage | arr | 計算陣列內有效數字之平均值 |
+| arrAverageWithLogNormCI | arr, p, mode | 基於Student-T累加分布之信賴水準(p)以及指定左右單尾條件下，計算樣本平均值。Student-T需用於常態分佈樣本，故數據是取log後為常態分佈才能以此計算，而於取log後座標算出樣本平均值，會再取其指數(exp)值回傳。此時左尾代表樣本平均值可小於等於母數平均值，而右尾代表樣本平均值可大於等於母數平均值 |
+| arrAverageWithNormCI | arr, p, mode | 基於Student-T累加分布之信賴水準(p)以及指定左右單尾條件下，計算樣本平均值之信賴界。Student-T需用於常態分佈樣本。此時左尾代表樣本平均值可小於等於母數平均值，而右尾代表樣本平均值可大於等於母數平均值 |
+| arrCount | arr | 計算陣列內有效字串依照不重複值進行群組化後，回傳各值之出現次數值 |
+| arrGammaFit | arr, [opt], [opt.n], [opt.min], [opt.max], [opt.shape0], [opt.scale0] | 計算擬合Gamma分布之參數 |
+| arrGammaHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 基於Gamma分布計算陣列數據分組直方圖、統計與趨勢線數據 |
+| arrGammaInv | arr, ratio, [opt], [opt.n] | 基於Gamma累加分布計算指定位置之反函數值 |
+| arrGeometricAverage | arr | 計算陣列內有效數字之幾何平均值 |
+| arrGeometricStd | arr | 計算陣列內有效數字之幾何標準差 |
+| arrLogNormHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 基於對數常態分布計算陣列數據分組直方圖、統計與趨勢線數據 |
+| arrLogNormInv | arr, ratio | 基於對數常態累加分布計算指定位置之反函數值，會先計算陣列內有效數字取對數(log)後之平均值和標準差，並基於其為常態累加分布，計算指定位置之反函數值後，再取指數(exp)值 |
+| arrMovingAverage | arr, [opt], [opt.mode], [opt.selectCountHalf], [opt.selectCount] | 計算陣列內有效數字之移動平均值 |
+| arrNormHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 基於常態分布計算陣列數據分組直方圖、統計與趨勢線數據 |
+| arrNormInv | arr, ratio | 基於常態累加分布計算指定位置之反函數值 |
+| arrQuantile7 | arr, ratio | 計算陣列內有效數字之第7型分位數值(Quantile type 7) |
+| arrQuartile | arr, ratio | 計算陣列內有效數字之分位數值 |
+| arrStd | arr | 計算陣列內有效數字之標準差 |
+| aucIncrement | series, [opt], [opt.layers], [opt.strataBy], [opt.minClass], [opt.regress] | 計算扣除共變量之分層AUC增量(分數對目標之區隔力中，超出1 ~ 2個共變量所能解釋者) |
+| bin | arr, [n], [opt], [opt.min], [opt.max] | 針對陣列數據分組 |
+| clusterPropCI | data, [opt], [opt.level], [opt.count], [opt.seed], [opt.rng] | 計算群集層級之比例之信賴區間(以群為獨立單位：各群之比例之等權平均之t區間與群集自助法區間，判定取兩者之較嚴者) |
+| evalGradeProbs | model, data | 於另一段評估分級之機率函數(涵蓋率、實際比例、級序、校準、Brier分數與其分解) |
+| familyMaxZ | cells, [opt], [opt.level] | 計算多格之循環位移檢驗之族內校正(全族最大\|z\|之對照分佈，Westfall–Young之max-T) |
+| fitGradeProbs | data, nGrade, [opt], [opt.minCount] | 以一段資料定各級之機率(分級之機率函數) |
+| fitSurrogatePanel | series | 估計無訊號之合成面板之參數(各序列之AR(1) + 跨序列之共同成分；供makeSurrogatePanel產生合成之位階序列) |
+| gradeCell | grades, sizes | 以多條件之級之交集定格之編號 |
+| gradeCount | ranks, conds | 以多個條件之符合數定級 |
+| gradeQuantile | rank, k, [opt], [opt.reverse] | 以位階之k等分定級(亦用於依位階分層) |
+| histGen | arr, fun, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 數據陣列進行直方圖分組，並基於外部提供函數產生擬合數據 |
+| makeShifts | span, [opt], [opt.count], [opt.step], [opt.margin], [opt.minDistinct], [opt.seed], [opt.rng] | 產生循環位移檢驗之位移(不重複抽樣) |
+| makeSurrogatePanel | model, series, [opt], [opt.seed], [opt.rng] | 產生無訊號之合成面板(各序列之AR(1) + 跨序列之共同成分，經常態分布函數回到0至1之位階) |
+| oneTailP | res, sign | 依方向取循環位移檢驗之單尾p |
+| poolByGroup | sum, cnt, labels, K, [opt], [opt.c] | 依群匯集之收縮平均：群g之分數 = 群內各項之sum之合計 ÷ (群內各項之cnt之合計 + c)，回給該群之每一項 |
+| regLine | arr, [opt], [opt.interpX], [opt.calcR2], [opt.useRegIntercept], [opt.useSync] | 針對x,y數據進行線性回歸(y=mx+b) |
+| regLinearSpline | y, knots | 計算給定轉折點之連續折線(一次樣條)之最小平方擬合，回傳各轉折點之值 |
+| regMpLine | matX, matY, [opt], [opt.interpX], [opt.useRegIntercept], [opt.useSync] | 針對矩陣X與矩陣Y數據進行多變數線性回歸，單1種y時(y=b+m1*x1+m2*x2+...)，多種y時[ (y1=b1+m11*x1+m12*x2+...), (y2=b2+m21*x1+m22*x2+...),... ] |
+| regPoly | arr, degree, [opt], [opt.interpX], [opt.calcR2], [opt.useRegIntercept], [opt.useSync] | 針對x,y數據進行多項式回歸(y=b+m1*x+m2*x^2+...) |
+| regPower | arr, [opt], [opt.interpX], [opt.calcR2], [opt.useSync] | 針對x,y數據進行乘冪(Power)回歸(y=ax^b) |
+| rocAuc | score, label, [opt], [opt.lo], [opt.hi], [opt.mask] | 計算分數對二元目標之判別力AUC(ROC曲線下面積) |
+| rollingCorr | x, y, [opt], [opt.window] | 計算兩序列之滾動皮爾森相關(只用當根及其以前之資料) |
+| rollingCorrMean | xs, y, [opt], [opt.window] | 計算多個序列各自與y之滾動皮爾森相關之平均(只用當根及其以前之資料) |
+| rollingRank | values, [opt], [opt.window], [opt.phase], [opt.ties] | 計算滾動位階(只用當根及其以前之資料) |
+| rollingResid | y, x, [opt], [opt.window], [opt.calcFit] | 計算滾動最小平方直線之殘差(只用當根及其以前之資料) |
+| sampleRandom | name, [opt], [opt.num], [opt.low], [opt.up] | 依照指定統計分布隨機產生值或陣列 |
+| segmentKnots | y, minLen, [opt], [opt.lambda] | 計算分段線性回歸之最佳轉折點(動態規劃求全域最佳) |
+| segmentKnotsAvg | y, avgLen, minLen | 以平均段長定尺度之分段線性回歸之轉折點 |
+| shiftAuc | series, shifts, [opt], [opt.step] | 計算AUC之循環位移檢驗(對照為目標序列於段內循環位移後之同一統計量) |
+| shiftAucIncrement | series, shifts, [opt], [opt.layers], [opt.strataBy], [opt.minClass], [opt.regress], [opt.step] | 計算扣除共變量之分層AUC增量之循環位移檢驗(對照為分數於各序列之段內循環位移後之同一統計量) |
+| shiftCapacity | span, [opt], [opt.step], [opt.margin] | 計算循環位移檢驗可用之相異位移數 |
+| shiftMeanDiff | series, shifts, [opt], [opt.step] | 計算平均差之循環位移檢驗(對照為值序列於段內循環位移後之同一統計量) |
+| shrinkMean | sum, cnt, [opt], [opt.c] | 逐項之收縮平均(向0收縮)：第i項 = sum[i] ÷ (cnt[i] + c) |
+| studentTInv | n, [p] | 基於Student-T累加分布計算指定位置之反函數值 |
+| trimRange | lo, hi, [opt], [opt.phase], [opt.step] | 對齊循環位移檢驗之段之起訖 |
+
 <!-- wpt:api:end -->
 
 ## Numeric handling
