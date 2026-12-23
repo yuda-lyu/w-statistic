@@ -7,7 +7,8 @@
 | 檔 | 內容 | 條號 |
 |---|---|---|
 | `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息、不輸出 console | R1～R5、R15～R18、R21 |
-| `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組 | R20 |
+| `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組、分組之首末端與恰在組界之值 | R20、R24 |
+| `sgud/rule/rulebook_gamma.md` | Gamma 擬合之尺度不變量、起點與失敗、反函數 | R23 |
 | `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板、滾動最小平方直線之殘差、收縮平均與依群匯集) | R6～R14、R19、R22 |
 
 ## R1 第三方統計依賴之呼叫與空輸入語意
@@ -45,11 +46,11 @@
 
 ## R3 統計量只取有限數值(`±Infinity` 不計入)
 
-**規則**:本套件之統計量(平均、標準差、分位數、直方圖、分布擬合、迴歸、移動平均等)只取有限數值.`±Infinity`(含 `'Infinity'`、`'-Infinity'`、`'+Infinity'`、`'1e400'`、`'-1e400'` 等字串寫法)與非數值同樣排除:不入個數、不入計算;以選項給予之 `±Infinity`(`opt.min`、`opt.max`、`opt.dx`、`opt.interpX`)視為未給;迴歸之點若 x 或 y 為 `±Infinity` 則整點不計入.全部被排除時依各函數現行之「無可用數值」處置(`null`、`[]`、reject、拋錯),與全為非數值者相同.
+**規則**:本套件之統計量(平均、標準差、分位數、直方圖、分布擬合、迴歸、移動平均等)只取有限數值.`±Infinity`(含 `'Infinity'`、`'-Infinity'`、`'+Infinity'`、`'1e400'`、`'-1e400'` 等字串寫法)與非數值同樣排除:不入個數、不入計算;以選項給予之 `±Infinity`(`opt.min`、`opt.max`、`opt.dx`、`opt.interpX`)視為未給(`sampleRandom` 之分布參數與 `low`、`up` 不屬此類,依 R17 嚴格判定);迴歸之點若 x 或 y 為 `±Infinity` 則整點不計入.全部被排除時依各函數現行之「無可用數值」處置(`null`、`[]`、reject、拋錯),與全為非數值者相同.
 
 **寫法**:取有限數值一律用 wsemi 之 `isenum`(單值判定,通過後取值用 `Number(v)`)或 `arrFilterByENum`(陣列),不自寫判定;須再取大於 0 者(幾何平均、取 log)用檔內共用函式 `src/_arrFilterByEPnum.mjs`、`src/_arrFilterByEPnumAndToLog.mjs`(內部呼叫 `arrFilterByENum` 再保留 `v > 0`,不對外匯出).不得再用 `isnum`、`cdbl`、`arrFilterByNum`、`arrFilterByPnum`、`arrFilterByPnumAndToLog` 取資料值:wsemi 之 `isnum` 依數學定義收 `Infinity`,`cdbl` 依其文件把 `±Infinity` 夾為 `±Number.MAX_VALUE`,故 `[1, Infinity]` 被當成 `[1, 1.797e308]`(修前 `arrAverage([1, Infinity])` 得 `8.99e307`).
 
-**盤點指令**(Grep 工具,於 `src/`):`arrFilterByNum|arrFilterByPnum|arrFilterByPnumAndToLog` 須為 0 筆;`cdbl|isnum` 之 import 僅限下表「刻意不改」所列之檔;`isenum|arrFilterByENum` 為取資料值之站點.以上三項由 `test/nonFinite.test.mjs` 之「原始碼掃描」自動檢查(以各檔釘住,新增或消失皆須同步本表).
+**盤點指令**(Grep 工具,於 `src/`):`arrFilterByNum|arrFilterByPnum|arrFilterByPnumAndToLog` 須為 0 筆;`cdbl|isnum` 之 import 僅限下表「刻意不改」所列之檔(現況只有 `arrCount`);`isenum|arrFilterByENum` 為取資料值之站點.以上三項由 `test/nonFinite.test.mjs` 之「原始碼掃描」自動檢查(以各檔釘住,新增或消失皆須同步本表).判定函式之呼叫盤點:Grep `\b(isnum|ispnum|cdbl)\(` 於 `src/` 須恰 1 列(`src/arrCount.mjs` 之 `isnum(v)`,類別計次);2026-12-22 實跑 1 列.
 
 **站點全集**(2026-11-28 盤點,讀碼加修前實測):
 
@@ -62,7 +63,7 @@
 | S5 | `arrQuartile`:108 | `arrFilterByNum` | 已套 | 修前 `[1,2,3,Infinity]` 之最大分位得 `Number.MAX_VALUE` |
 | S6 | `arrGammaFit`:644 | `arrFilterByNum`+`v>0` | 已套 | `+Infinity` 受影響;`-Infinity` 修前已被 `v>0` 排除 |
 | S7 | `arrGammaHist`:46 | 同上 | 已套 | 同上;`arrGammaInv` 經 S6 |
-| S8 | `bin`:107 | `arrFilterByNum` | 已套 | `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 之分組皆經此 |
+| S8 | `bin`:107 | `arrFilterByNum` | 已套 | `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist`、`arrGammaFit` 之分組皆經此(R24) |
 | S9 | `bin`:116-127(`opt.min`、`opt.max`) | `isnum`+`cdbl` | 已套 | `±Infinity` 修前當 `±Number.MAX_VALUE` 區間端點;現視為未給 |
 | S10 | `histGen`:248 | `arrFilterByNum` | 已套 | |
 | S11 | `histGen` 之 `opt.dx`(判定一處) | `isnum`+`cdbl` | 已套 | `dx=Infinity` 修前得無意義分組;現視為未給(非正數亦同,R20) |
@@ -75,11 +76,11 @@
 | S18 | `arrLogNormInv`:82 | 同上 | 已套 | |
 | S19 | `arrAverageWithLogNormCI`:95 | 同上 | 已套 | |
 | S20 | `arrLogNormHist`:916 | 同上 | 已套 | |
-| S21 | `ratio`/`p` 參數:`arrQuartile`、`arrNormInv`、`arrLogNormInv`、`arrGammaInv`、`arrAverageWithNormCI`、`arrAverageWithLogNormCI`、`studentTInv` | `isnum`/`ispnum`+`cdbl` 後範圍檢核 | 刻意不改 | `±Infinity` 夾為 `±Number.MAX_VALUE` 後必落在 `[0,1]` 之外:除 `arrQuartile`(夾回 0 或 1,與大於 1 者同)外皆被範圍檢核拒收;改為視同非數值反而會把明給之界當成未給.訊息之值為夾後之值(原行為);`studentTInv` 之非數值 `p` 於 2026-12-04 起拒收(R17),不再退為 0.95 |
-| S22 | `sampleRandom`:285-299(`opt.low`、`opt.up`) | `isnum`+`cdbl` | 刻意不改 | 可行邊界(下界 `-Infinity`、上界 `+Infinity`)夾後等同無界,結果正確;不可行邊界(下界 `+Infinity`、上界 `-Infinity`)修前即因全部取樣被拒而遞迴至堆疊溢位(拒收);改為視同未給會把不可行約束靜默吞掉.非數值之 `low`/`up` 於 2026-12-04 起拒收(R17;修前視為未給) |
+| S21 | `ratio`/`p` 參數:`arrQuartile`、`arrNormInv`、`arrLogNormInv`、`arrGammaInv`、`arrAverageWithNormCI`、`arrAverageWithLogNormCI`、`studentTInv` | `isenum(v, { use: 'ratio' })` 判定、`Number` 取值 | 已套(2026-12-22,st1036) | 機率類一律 `isenum` 之 `ratio`(R17):`±Infinity`、十六進位、下溢字串、布林、包裝物件、超出 0~1 皆無效,各依原通道(`arrQuartile` 回 `null`,其餘 reject 原句).`arrQuartile` 之 `ratio` 0 回最小值(原回 `null`),大於 1 回 `null`(原夾為最大值) |
+| S22 | `sampleRandom`(`opt.low`、`opt.up`) | `rd.strict`:有效數字,或 `low: -Infinity`、`up: Infinity` | 已套(2026-12-22,st1036) | 有效數字或代表該側無界之值;其餘(`low: Infinity`、`up: -Infinity`、`'Infinity'`、十六進位、下溢字串)拒 `invalid opt.low` / `invalid opt.up: must be a number`;`null`、`undefined` 為未給.範圍內抽不到者依 R17 之抽樣上限失敗 |
 | S23 | `arrCount`:65 | `isnum`‖`isestr` 後 `cstr` | 刻意不改 | 類別計次,不做數值計算,`Infinity` 與 `'Infinity'` 為同一類別 |
 | S24 | 整數參數 `n`、`nCurve`、`degree`、`num`、`studentTInv` 之 `n` | `ispint`(`isint`)+`cint` | 已套(2026-12-04,改 `iseint`,R17) | 修前 wsemi 之 `ispint`/`isp0int` 收 `Infinity`、`'Infinity'`、`1e300`、`'0x10'`(本條 2026-11-28 原載「`Infinity` 非安全整數,於判定即被擋」不實);`sampleRandom` 之 `num` 修前直接 `cint`.現全部改嚴格整數判定(見 R17) |
-| S25 | `arrGammaFit`:620-628(`opt.shape0`、`opt.scale0`) | `isnum`,原值用於起點 | 範圍外 | 不經 `cdbl`;`Infinity` 起點被最佳化器拒收(`invalid params[0]: must be a valid number`) |
+| S25 | `arrGammaFit`(`opt.shape0`、`opt.scale0`;`arrGammaHist` 經之) | `rd.num(鍵, null, { gt: 0 }, …)` | 已套(2026-12-22,st1036;預設於 2026-12-23,gf1481 改) | 最佳化起點之調校值(寬鬆鍵):大於 0 之有效數字才用(另作一個起點),其餘視為未給而只用資料之動差起點(R23;原預設為固定 1.原收負值而得無意義之擬合,`Infinity`、`'0x10'` 被最佳化器以 `invalid params` 拒絕) |
 | S26 | `regMpLine`、`simpleStatistics`、`jStat` 透傳 | 不經 `cdbl` | 範圍外 | 輸入原樣交第三方,`±Infinity` 之結果為 `NaN`/拋錯,不偽裝成有限值(見 R1) |
 | S27 | `arrMovingAverage`:199-214(EMA 第 2 點起) | 直接以原值 `v * 2` 遞推(JS 隱式轉型) | 已套(2026-11-28) | 修前中段 `'abc'`、`'-'`、`undefined`、`NaN`、`{}`、`BigInt`(拋 `TypeError`)使其後全為 `NaN`,`±Infinity` 使其後全為 `±Infinity`,`null`、`false`、`''`、`[]`、`'1e-400'` 被當 0,`true` 當 1,`'0x10'` 當 16,`[3]`、數值包裝物件、`Date` 當其數值,皆靜默算錯;現改 `isenum(v)` 判定,無效點不入計算、輸出沿用前一點之 EMA(長度不變、皆為有限數,有效點之 EMA 等於「只取有效點之序列」之遞推) |
 | S28 | `arrMovingAverage`:199-214(EMA 首點與首個有效點之前) | 首點無效取 0 為種子(`isenum(v) ? Number(v) : 0`) | 已套(2026-11-28,第二輪) | 修前首點無效時以 0 為種子,連續首段無效時其後有效點自 0 遞推而偏低(`[bad, 100, 100, 100, 100]` 得 `[0, 66.7, 88.9, 96.3, 98.8]`);現以**第一個有效點為種子**,其前各點尚無有效觀測、EMA 無定義而輸出 `null`(全部無效則全為 `null`,同 PMA/SMA 視窗內無有效值之 `null`),自第一個有效點起皆為有限數 |
@@ -105,7 +106,7 @@
 | S1-S20 每個函數:含 `+Infinity`(4 種寫法 × 開頭/中間/結尾)、含 `-Infinity`(3 種寫法 × 3 位置)、正負混含、全為非有限值(與全為非數值者之處置相同)四類案,期望值為「只含有限值者之結果」 | `test/nonFinite.test.mjs` 前段之 `specs` 表 |
 | 獨立期望值(不依賴被測函數另一次呼叫):`arrAverage`、`arrStd`、`arrQuartile`、`arrGeometricAverage`、`arrGeometricStd`、`arrNormInv`、迴歸擬合 | 同檔 `獨立期望值` |
 | S9、S11、S12-S14、S15:`opt.min`、`opt.max`、`opt.dx`、`opt.interpX`、迴歸之點(x、y、兩者、`calcR2`)、EMA 首點 | 同檔 `迴歸` 與 `選項` 兩段 |
-| S21-S24 刻意不改之站點現況 | 同檔 `刻意不改之站點` |
+| S21-S23 之現況(機率類與 `arrCount`) | 同檔 `刻意不改之站點`;機率類之檢測另見 `test/unit-probParams.test.mjs`,`low`、`up` 見 `test/unit-distParams.test.mjs` |
 | 原始碼掃描(禁用識別字、`cdbl`/`isnum`/`isenum`/`arrFilterByENum` 之 import 以各檔釘住、掃描器盲點自測;新增 `src/arrQuantile7.mjs`(R5)已同步釘住表) | 同檔 `原始碼掃描` |
 | S27、S28:EMA 之無效元素(25 種無效值 × 6 組位置 × 期數 N=1、2、3、5 與獨立期望值對拍;手算例;首點無效時第一個有效點為種子、之前為 `null`、全無效全為 `null`、不再自 0 遞推;數字字串為有效;不改輸入;固定種子隨機對拍 600 組) | `test/arrMovingAverageEma.test.mjs`(指令:`npx mocha --no-parallel test/arrMovingAverageEma.test.mjs --timeout 180000`) |
 
@@ -127,7 +128,7 @@
 | `bin` | 略過 | `[]` | `[]` | `[]` |
 | `histGen` | 略過 | `null` | `null` | `null` |
 | `arrCount`(類別計次,非數值計算) | 數字、數字字串與標記字串(含 `±Infinity`、`'0x10'`)各為一類別(R3 S23);`null`、`undefined`、布林、`NaN`、物件、陣列略過 | 僅含被略過者(如 `[null, true, NaN, {}]`)回 `[]`;含字串或 `±Infinity` 者為類別而非空 | `[]` | `[]` |
-| `regLine`、`regPoly` | 整列為無效、任一座標無效皆略過該點 | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
+| `regLine`、`regPoly` | 整列為無效、任一座標無效皆略過該點(含只有一個空值元素如 `[null]`、`[undefined]`、`['']`、`[{}]`、`[[]]`) | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
 | `regPower` | 略過整點(第二輪修正,R3 S29;修前擬合之 log 陣列取自未過濾之原陣列,`true`、`'0x10'`、`[7]`、包裝物件之座標被當 `1`、`16`、`7` 計入擬合,`b` 由 0.993 變 0.35~0.69,整列為 `null`/`undefined` 拋 `TypeError`) | throw/reject `no effective data` | 同 `regLine` | 同左 |
 | `regMpLine` | 不過濾(透傳第三方):`null`、`'abc'`、`'-'`、布林、數字字串 `'3'` 拋 `Input data contains non-numeric values`;`NaN`、`±Infinity` 靜默得全 `NaN` 係數(R3 S26) | 第三方之錯誤訊息或 `NaN` 係數 | throw/reject `matX is not an effective array` | 同左 |
 | `arrMovingAverage`(PMA、SMA) | 視窗內略過;視窗內無有效值時該點為 `null`(`arrAverage` 之結果) | 全為 `null` | `[]` | `[]` |
@@ -245,9 +246,11 @@
 | `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist` | `n`、`nCurve` | 整數 >= 1 | 30、100 | `a positive integer` |
 | `arrGammaFit`、`arrGammaInv` | `n` | 整數 >= 1 | 30 | `a positive integer` |
 | `studentTInv` | `n`(必須參數) | 整數 >= 2 | — | `invalid n: must be an integer of at least 2`(R18) |
-| `studentTInv` | `p`(位置參數) | `isnum`(其後範圍檢查) | 0.95 | `invalid p: must be a number from 0 to 1` |
+| `studentTInv` | `p`(位置參數) | `isenum` 之 `ratio` | 0.95 | `invalid p: must be a number from 0 to 1` |
+| `arrQuartile`、`arrNormInv`、`arrLogNormInv`、`arrGammaInv`(`ratio`);`arrAverageWithNormCI`、`arrAverageWithLogNormCI`(`p`) | 必須參數 | `isenum` 之 `ratio` | — | `arrQuartile` 回 `null`;其餘 `invalid ratio` / `invalid p: must be a number from 0 to 1` |
 | `sampleRandom` | `num` | 整數 >= 1 | 1 | `a positive integer` |
-| `sampleRandom` | `low`、`up` | `isnum`(±Infinity 依既有語意,R3 S22) | 無界 | `a number` |
+| `sampleRandom` | `low`、`up` | 有效數字,或 `low: -Infinity`、`up: Infinity`(R3 S22) | 無界 | `a number` |
+| `sampleRandom` | 分布參數(必須參數,下表) | `isenum` 且在定義域內 | — | `invalid opt.<鍵>: must be a number` / `a positive number` / `a non-negative number` |
 | `shrinkMean`、`poolByGroup`(R22) | `c` | `isenum` >= 0 | 5 | `a non-negative number` |
 | `poolByGroup`(R22) | `K`(必須參數) | 整數 >= 1 | — | `invalid K: must be a positive integer` |
 
@@ -255,8 +258,31 @@
 - **給了就檢測、與 mode 無關**(K3):`selectCount` 於 SMA／EMA、`selectCountHalf` 於給了 `selectCount` 之 PMA、`histGen` 給 `dx` 時之 `n`,雖不使用,給了而無效仍失敗.
 - **檢查順序**:`arrMovingAverage`、`histGen`、`arrGammaFit`、`arrGammaInv` 先檢 opt 再檢資料;`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 先檢 `arr` 再經 `histGen`(`arrGammaFit`)檢 opt;`rolling*` 與 `segmentKnots`、`fitGradeProbs` 沿既有順序先檢資料;`shrinkMean`、`poolByGroup` 先檢位置參數再讀 opt;迴歸三函數於擬合之前讀 `useRegIntercept`,失敗依 `useSync` 之通道.
 - **內部推得之值不屬本條**:`histGen` 給 `dx` 時由 `dx` 推得之組數(非使用端輸入),分組規則見 R20(`sgud/rule/rulebook_hist.md`);組數超出 `rang` 之個數上限者沿用 `binBy`(不檢查;照舊回結果,不因 `bin` 收嚴而改拋錯).
-- **不屬本條**:直方圖之 `dx`、`min`、`max` 與迴歸之 `interpX`(非有限或非數值視為未給,R3 之規定);`calcR2`、`useSync`(只改回傳之形,不改量);`arrGammaFit` 之 `shape0`、`scale0`(最佳化起點之調校值);`sampleRandom` 之分布參數(原已拒非數值);已為嚴格之位移檢驗、分級、AUC 等之鍵(R11);必須參數(原已拋錯).
+- **不屬本條**:直方圖之 `dx`、`min`、`max` 與迴歸之 `interpX`(非有限或非數值視為未給,R3 之規定);`calcR2`、`useSync`(只改回傳之形,不改量);`arrGammaFit` 之 `shape0`、`scale0`(最佳化起點之調校值);已為嚴格之位移檢驗、分級、AUC 等之鍵(R11);其他必須參數(原已拋錯).
+- **`sampleRandom` 之分布參數與定義域**(2026-12-22,st1036;每鍵必給,讀取順序即 jStat `sample` 之引數順序;參數化以 jStat 之 `pdf`/`mean` 核對;修前收 `NaN`、`±Infinity`、定義域外之值而回錯值;缺漏或非數字者修前 reject 字串 `opt.<鍵> is not a number`,現拋 Error〔與 `num`、`low`、`up` 同通道,README 破壞性變更〕):
+
+  | 名稱 | 鍵(定義域) | jStat 參數化備註 |
+  |---|---|---|
+  | `beta` | `alpha`>0、`beta`>0 | |
+  | `centralF` | `df1`>0、`df2`>0 | |
+  | `cauchy` | `local` 任意、`scale`>0 | |
+  | `chisquare`、`studentt` | `dof`>0 | |
+  | `exponential` | `rate`>0 | 率(平均 1/rate) |
+  | `gamma`、`invgamma` | `shape`>0、`scale`>0 | 尺度(gamma 平均 shape×scale);invgamma 為 scale ÷ gamma(shape,1) |
+  | `kumaraswamy` | `alpha`>0、`beta`>0 | jStat 無抽樣器,於 `src/jStat.mjs` 以 `uniform.sample(0, 1)` 代入 `kumaraswamy.inv`(2026-12-23,gf1481) |
+  | `lognormal`、`normal` | `mu` 任意、`sigma`>=0 | 對數尺度／一般之平均與標準差;`sigma` 0 回定值 |
+  | `weibull` | `scale`>0、`shape`>0 | 順序為 (尺度, 形狀) |
+  | `uniform`、`arcsine` | `a`<`b` | 不符:`invalid opt.b: must be greater than opt.a` |
+  | `poisson` | `l`>0 | 抽樣器以 `this` 取用內部方法,包裝須由 `jStat.poisson` 呼叫、不可只取出方法(2026-12-23,gf1481);`l`>=10 直接用 `Math.random`,不受 `jStat.setRandom` 控制 |
+  | `triangular` | `a`<`b`、`a`<=`c`<=`b` | `c` 為眾數;不符:`invalid opt.c: must be a number from opt.a to opt.b` |
+
+  `pareto`、`tukey`、`binomial`、`negbin`、`hypgeom` 無抽樣方法,reject `invalid <name>.sample`(不屬本表).
+- **抽樣範圍與上限**(2026-12-22,st1036):給了 `low`、`up` 者依序抽取、超出即捨,每個樣本至多 1,000,000 次,仍抽不到失敗 `invalid opt.low, opt.up: no sample found within the range`(迴圈,不遞迴);抽取順序與 jStat 直接抽樣相同.最壞耗時(各分布 1,000,000 次)實測約 0.05~0.25 秒(兩次量測).
+- **非有限樣本**(2026-12-23,gf1481):任一次抽得 `NaN`、`±Infinity` 即失敗 `invalid sample: must be a finite number`,不重抽(重抽會使分布偏掉),有無 `low`、`up` 皆同;判定在範圍比較之前(`NaN` 會通過 `low`、`up` 之比較).測試 `test/unit-sampleDist.test.mjs`(另含 `poisson` 之平均、變異、卡方,`kumaraswamy` 之 Kolmogorov–Smirnov).
+- **反函數於 0 與 1**(2026-12-22,st1036):`arrNormInv` 回 `-Infinity`、`Infinity`,`arrLogNormInv` 回 `0`、`Infinity`,`arrGammaInv` 回 `0`、`Infinity`(jStat 之 `erfcinv`、`gammapinv` 以有限值代替無窮大,故於套件內明給);`studentTInv` 之 `∓Infinity` 由 jStat 原生.中間值仍取 jStat.
+- **讀取之收斂**(2026-12-22,st1036;行為不變,除 `opt.debug: true` 時無效鍵多出警告):寬鬆數值鍵用 `rd.num`、布林用 `rd(鍵, false, isbol, …)`、嚴格非整數用 `rd.strictNum`、函數判定用 `isfun`、布林判定用 `isbol`、資料陣列非空用 `isarr1`;取大於 0 之有限數值用 `_arrFilterByEPnum`.盤點:Grep `rd\.read\(` 於 `src/` 恰 2 列(`src/core/check.mjs` 之共用檢查器、`src/regMpLine.mjs` 之 `interpX` 陣列);`Number\(rd\.strict` 於 `src/` 須 0 列(2026-12-22 實跑 2 列、0 列).wsemi 讀取器之轉值將 `-0` 轉為 `0`,故 `-0` 之輸入於結果回顯處得 `0`,`regPower` 之冪次為負奇數而 `interpX: -0` 者 `interpY` 由 `-Infinity` 變 `Infinity`(其餘計算值不變;README 破壞性變更;是否保留 `-0` 待裁).
 - **破壞性變更**(2026-12-04):上表之無效值由改用預設、忽略或當真值(`Infinity`、`1e300`、`'0x10'`)改為失敗;上列函數(`getOptReader` 讀者)之 opt 非一般物件改為失敗;`arrMovingAverage` 之 `selectCount` 非正整數由沿用 `selectCountHalf` 改為失敗(取代 Gitea #124 建議案之「非正整數視為未給」;遷移:不要給該鍵或給正整數);SMA／EMA 之 `selectCountHalf: 0` 改為失敗;`studentTInv` 之 `p` 無效由用 0.95 改為失敗.README〈Breaking changes〉已載.下游盤點(2026-12-04):各自有套件之呼叫點無一傳入上列之無效值.
+- **測試(分布參數、抽樣範圍、機率類參數、反函數)**:`test/unit-distParams.test.mjs`(每分布每鍵 × 非有效值與定義域界值、跨鍵關係、數字字串、抽取順序、上限恰為 1,000,000)、`test/unit-probParams.test.mjs`(機率類無效值、0/1 極限、單調/對稱/回代、`shape0`/`scale0`、迴歸資料陣列、收斂鍵之 debug 警告;回代用 `test/tools/independentCdf.mjs`,容差 1e-12 絕對機率).
 - **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 26 個)、`test/arrMovingAverageSelectCount.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
 
 ## R18 opt 之讀取與固定訊息(V4、K9;2026-12-04,第 873 項,Gitea #279)

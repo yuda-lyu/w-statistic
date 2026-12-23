@@ -3,6 +3,7 @@ import map from 'lodash-es/map.js'
 import min from 'lodash-es/min.js'
 import max from 'lodash-es/max.js'
 import size from 'lodash-es/size.js'
+import sortedLastIndex from 'lodash-es/sortedLastIndex.js'
 import cint from 'wsemi/src/cint.mjs'
 import iseint from 'wsemi/src/iseint.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
@@ -14,6 +15,8 @@ import rang from 'wsemi/src/rang.mjs'
 
 /**
  * 針對陣列數據分組
+ *
+ * 首組左端為分組最小值、末組右端為分組最大值，範圍內之每個有效數字恰入一組：首組含左端，其後各組為(min, max]，恰在內部組界之值(含計算捨入之微小差異)一律歸左組，此時該組界即為該資料值
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
@@ -73,13 +76,8 @@ import rang from 'wsemi/src/rang.mjs'
  * console.log(bin(arr, 5))
  * // => [
  * //   { min: 1.1, max: 2.2, avg: 1.6500000000000001, arr: [ 1.1, 2.2 ] },
- * //   { min: 2.2, max: 3.3000000000000003, avg: 2.75, arr: [ 3.3 ] },
- * //   {
- * //     min: 3.3000000000000003,
- * //     max: 4.4,
- * //     avg: 3.8500000000000005,
- * //     arr: [ 4.4 ]
- * //   },
+ * //   { min: 2.2, max: 3.3, avg: 2.75, arr: [ 3.3 ] },
+ * //   { min: 3.3, max: 4.4, avg: 3.85, arr: [ 4.4 ] },
  * //   { min: 4.4, max: 5.5, avg: 4.95, arr: [ 5.5 ] },
  * //   { min: 5.5, max: 6.6, avg: 6.05, arr: [ 6.6 ] }
  * // ]
@@ -110,11 +108,18 @@ function bin(arr, n = 30, opt = {}) {
     //opt之min、max(皆寬鬆鍵; V4: 只讀自有屬性, 不可讀或非一般物件之opt、讀取拋錯者視為未給)
     let rd = getOptReader('w-statistic bin', opt)
 
-    return binBy(arr, n, { min: rd.read('min'), max: rd.read('max') })
+    return binBy(arr, n, { min: rd.num('min', null, {}, 'a number'), max: rd.num('max', null, {}, 'a number') })
 }
 
 
-//binBy, 組數 n 已定之分組(bin 檢查 n 後呼叫; histGen 亦直接用之, 不經 bin 之使用端輸入檢查; 不隨套件匯出)
+//midOf, 兩值之中點; 相加溢位者先除再加
+function midOf(a, b) {
+    let c = (a + b) / 2
+    return Number.isFinite(c) ? c : a / 2 + b / 2
+}
+
+
+//binBy, 組數 n 已定之分組(bin 檢查 n 後呼叫; histGen、arrGammaFit 亦直接用之, 不經 bin 之使用端輸入檢查; 不隨套件匯出)
 function binBy(arr, n, opt = {}) {
 
     //arrFilterByENum, 只取有限數值, ±Infinity與非數值同樣排除
@@ -149,8 +154,34 @@ function binBy(arr, n, opt = {}) {
 }
 
 
+//snapEdges, 內部組界之捨入誤差內有資料值者, 取其中最大者為該組界: 數學上恰在組界之值一律歸左組, 不因組界或資料之末位捨入而換組
+//(如 [1.1, 6.6] 分 5 組之第 3 個內部組界算得 4.3999999999999995, 資料之 4.4 仍歸左組); 首末兩端不變, 並使各組界不倒退; ts 非遞增(含首末相等、空陣列)者原樣回傳
+//容差取 8 個相對捨入單位(兩端、資料與組界之計算各至多約 1 個), 上限為平均組寬之 1e-6: 組寬相對於數值極小者(如微秒時間戳以 1 分組)不吸附鄰近之相異值
+function snapEdges(rs, ts) {
+    let n = size(ts) - 1
+    let lo = ts[0]
+    let hi = ts[n]
+    if (!(hi > lo)) {
+        return ts
+    }
+    let vs = Float64Array.from(rs).sort()
+    let tol = Math.min(8 * Number.EPSILON * Math.max(Math.abs(lo), Math.abs(hi)), 1e-6 * (hi / n - lo / n))
+    let es = [lo]
+    for (let i = 1; i < n; i++) {
+        let k = sortedLastIndex(vs, ts[i] + tol) - 1
+        let v = k >= 0 ? vs[k] : lo
+        es.push(Math.min(Math.max(ts[i], v, es[i - 1]), hi))
+    }
+    es.push(hi)
+    return es
+}
+
+
 //binByEdges, 邊界 ts(遞增)已定之分組, rs 為已過濾之有限數值(binBy 與 histGen 給 dx 時之路徑共用; 不隨套件匯出): 首組含左端, 其後各組為 (min, max]
 function binByEdges(rs, ts) {
+
+    //ts, 恰在組界之值不受捨入影響
+    ts = snapEdges(rs, ts)
 
     //mm
     let mm = []
@@ -160,7 +191,7 @@ function binByEdges(rs, ts) {
         let m = {
             min: ts[i],
             max: ts[i + 1],
-            avg: (ts[i] + ts[i + 1]) / 2,
+            avg: midOf(ts[i], ts[i + 1]),
             minType,
             maxType,
         }

@@ -1,4 +1,5 @@
 import isPlainObj from 'wsemi/src/isPlainObj.mjs'
+import isfun from 'wsemi/src/isfun.mjs'
 import { mean as ssMean, sampleStandardDeviation, sampleWithReplacement } from 'simple-statistics'
 import jt from './jStat.mjs'
 import arrQuantile7 from './arrQuantile7.mjs'
@@ -76,13 +77,10 @@ let readRates = (data) => {
  */
 function clusterPropCI(data, opt) {
     let rd = readOpt('clusterPropCI', opt)
-    let level = Number(rd.strict('level', 0.95, (v) => {
-        let u = toNum(v)
-        return u > 0 && u < 1
-    }, 'a number between 0 and 1 (exclusive)'))
+    let level = rd.strictNum('level', 0.95, { gt: 0, lt: 1 }, 'a number between 0 and 1 (exclusive)')
     let count = rd.strictInt('count', 20000, { min: 1, max: 10000000 }, 'an integer from 1 to 10000000')
     let seed = rd.strictInt('seed', null, { min: 0, max: 4294967295 }, 'an integer from 0 to 4294967295')
-    let rng = rd.strict('rng', null, (v) => typeof v === 'function', 'a function')
+    let rng = rd.strict('rng', null, isfun, 'a function')
     if (seed !== null && rng !== null) {
         throw fail('opt.rng', 'omitted when opt.seed is given')
     }

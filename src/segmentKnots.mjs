@@ -1,4 +1,3 @@
-import isenum from 'wsemi/src/isenum.mjs'
 import { fail, readNums, readInt, readOpt } from './core/check.mjs'
 import { prefix, knotsDp } from './core/seg.mjs'
 
@@ -42,7 +41,7 @@ function segmentKnots(y, minLen, opt) {
     }
     let ml = readInt(minLen, 'minLen', { min: 1 }, 'a positive integer')
     let rd = readOpt('segmentKnots', opt)
-    let lambda = Number(rd.strict('lambda', 0, (u) => isenum(u, { min: 0 }), 'a non-negative number'))
+    let lambda = rd.strictNum('lambda', 0, { min: 0 }, 'a non-negative number')
     let P = prefix(v)
     //lambdaS, 縮放後之單位之懲罰(原單位 × sc²; 溢位為 Infinity 時即只有一段)
     let lambdaS = (lambda * P.sc) * P.sc

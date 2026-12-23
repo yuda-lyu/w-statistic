@@ -45,7 +45,7 @@ let CALLS = {
     rollingCorrMean: [(o) => ws.rollingCorrMean([arr], arr, o), ['window'], []],
     rollingRank: [(o) => ws.rollingRank(arr, o), ['window', 'ties', 'phase'], []],
     rollingResid: [(o) => ws.rollingResid(arr, arr.map((v, i) => i), o), ['window', 'calcFit'], []],
-    sampleRandom: [(o) => ws.sampleRandom('normal', o), ['num', 'low', 'up'], []],
+    sampleRandom: [(o) => ws.sampleRandom('normal', o), ['mu', 'sigma', 'num', 'low', 'up'], []],
     segmentKnots: [(o) => ws.segmentKnots(arr, 2, o), ['lambda'], []],
     shiftAuc: [(o) => ws.shiftAuc([ser], [1, 2], o), ['step'], []],
     shiftAucIncrement: [(o) => ws.shiftAucIncrement([{ ...ser, covariates: [rank] }], [1, 2], o), ['layers', 'strataBy', 'minClass', 'regress', 'step'], []],
@@ -163,7 +163,7 @@ describe(`optRead opt 之讀取與固定訊息(R18)`, function() {
                 throw new Error('SECRET-mu')
             },
         })
-        assert.strictEqual((await settle(() => ws.sampleRandom('normal', o))).err, 'opt.mu is not a number')
+        assert.strictEqual((await settle(() => ws.sampleRandom('normal', o))).err, 'invalid opt.mu: must be a number')
     })
 
     //V4: 只讀自有屬性(一般物件之寬鬆鍵仍生效; 非一般物件之寬鬆鍵視為未給)

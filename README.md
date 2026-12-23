@@ -81,7 +81,7 @@ A tool for statistical analysis.
 <!-- wpt:api:end -->
 
 ## Numeric handling
-Functions that take a numeric array (or numeric options) only use finite numbers. `±Infinity` (including the strings `'Infinity'`, `'-Infinity'` and `'1e400'`) is treated like any other non-numeric value: it is not counted and not used in the calculation, and an option given as `±Infinity` (for example `opt.min`, `opt.max`, `opt.dx`, `opt.interpX`) is treated as not given (`opt.dx` also when it is not greater than 0). When no usable number is left, each function keeps its usual no-data result (for example `null`, `[]` or a rejected promise). Numeric strings follow `isenum` of wsemi: decimal notation only, so `'0x10'` is not counted.
+Functions that take a numeric array (or numeric options) only use finite numbers. `±Infinity` (including the strings `'Infinity'`, `'-Infinity'` and `'1e400'`) is treated like any other non-numeric value: it is not counted and not used in the calculation, and an option given as `±Infinity` (for example `opt.min`, `opt.max`, `opt.dx`, `opt.interpX`) is treated as not given (`opt.dx` also when it is not greater than 0; the distribution parameters and the `low` / `up` bounds of `sampleRandom` are checked strictly instead, see Breaking changes). When no usable number is left, each function keeps its usual no-data result (for example `null`, `[]` or a rejected promise). Numeric strings follow `isenum` of wsemi: decimal notation only, so `'0x10'` is not counted.
 
 ```alias
 arrAverage([1, 2, 3, Infinity, -Infinity]) // => 2
@@ -217,6 +217,75 @@ test()
 
 ## Breaking changes
 
+### Probability arguments, distribution parameters and inverse functions at 0 and 1 (after 1.0.117)
+`ratio`, `p`, the distribution parameters and the sampling bounds must be finite numbers or decimal numeric strings (`isenum` of wsemi: no hexadecimal, no underflowing text such as `'1e-400'`, no booleans, `BigInt` or wrapper objects).
+
+| call | before | now | migration |
+|---|---|---|---|
+| `sampleRandom` with a distribution parameter that is `NaN`, `±Infinity`, or outside its domain (for example `sigma: -1`, `rate: 0`, `shape: -5`, `uniform` with `a >= b`, `triangular` with `c` outside `[a, b]`) | returned `NaN`, `±Infinity` or a value that does not belong to the distribution, or threw an internal `TypeError` | rejects with `invalid opt.<key>: must be a number` / `a positive number` / `a non-negative number` (relations: `invalid opt.b: must be greater than opt.a`, `invalid opt.c: must be a number from opt.a to opt.b`) | pass values inside the domain (table below) and handle the rejection |
+| `sampleRandom` with a distribution parameter that is missing or not a number | rejected with the string `opt.<key> is not a number` | rejects with an `Error` whose message is `invalid opt.<key>: must be <kind>` (the same channel as `num`, `low` and `up`) | match `error.message` instead of the string |
+| `sampleRandom` with a parameter given as a numeric string such as `mu: '100'` | rejected | accepted | none |
+| `sampleRandom` with `low: '0x32'`, or `low: Infinity`, `up: -Infinity` | used as 50 / `Maximum call stack size exceeded` | rejects with `invalid opt.low: must be a number` (`opt.up`); `low: -Infinity` and `up: Infinity` still mean "no bound" | pass decimal numbers |
+| `sampleRandom` when no sample can fall inside `low`..`up` (or almost none) | `Maximum call stack size exceeded` | each sample is drawn at most 1,000,000 times, then rejects with `invalid opt.low, opt.up: no sample found within the range` (the worst case takes about `num` × 1,000,000 draws) | handle the rejection |
+| `ratio` of `arrNormInv`, `arrLogNormInv`, `arrGammaInv`; `p` of `studentTInv`, `arrAverageWithNormCI`, `arrAverageWithLogNormCI` given as `'0x1'` or `'1e-400'` | used as 1 / 0 | rejects with the same message as any other invalid value | pass decimal numbers |
+| `arrQuartile(arr, ratio)` with `ratio` 0 | `null` | the smallest value | none |
+| `arrQuartile(arr, ratio)` with `ratio` above 1, `Infinity`, or `'0x1'` | the largest value | `null` | clamp `ratio` to 0..1 first if you relied on it |
+| `arrNormInv`, `arrLogNormInv`, `arrGammaInv` at `ratio` 0 and 1 | finite stand-in values (for `1..7`: `-301.5` and `309.5`; `arrGammaInv` at 1: `max(100, a + 100·√a)` times the scale) | the limits: `arrNormInv` `-Infinity` / `Infinity`, `arrLogNormInv` `0` / `Infinity`, `arrGammaInv` `0` / `Infinity` | check `Number.isFinite` before use |
+| `regLine`, `regPoly`, `regPower` with a single empty element (`[null]`, `[undefined]`, `['']`, `[{}]`, `[[]]`) | `arr is not an effective array` | `no effective data` (`[]` is still `arr is not an effective array`) | match the new message |
+| `arrGammaFit` (also `arrGammaHist`) `opt.shape0`, `opt.scale0` that is not a positive number | a negative start gave a meaningless fit (`shape: -1`); hexadecimal or `Infinity` rejected with `invalid params[…]` | treated as not given (see Gamma fit below) | none |
+| `opt.min`, `opt.max` of `bin`, `histGen`, `arrGammaFit`, `arrGammaInv`, `arrGammaHist`, and `opt.interpX` of `regPoly`, `regPower`, given as `-0` | where the result repeats the given value it was `-0`; `regPower` with a negative odd exponent gave `interpY: -Infinity` | `0`; that `interpY` is `Infinity` | none, unless the sign of zero matters to you |
+
+Domains of the `sampleRandom` parameters (parameterization of jStat):
+
+| name | parameters |
+|---|---|
+| `beta` | `alpha > 0`, `beta > 0` |
+| `centralF` | `df1 > 0`, `df2 > 0` |
+| `cauchy` | `local` any number, `scale > 0` |
+| `chisquare`, `studentt` | `dof > 0` |
+| `exponential` | `rate > 0` (mean `1 / rate`) |
+| `gamma`, `invgamma` | `shape > 0`, `scale > 0` (`gamma` mean `shape × scale`) |
+| `kumaraswamy` | `alpha > 0`, `beta > 0` |
+| `lognormal`, `normal` | `mu` any number, `sigma >= 0` (0 gives a constant) |
+| `weibull` | `scale > 0`, `shape > 0` |
+| `uniform`, `arcsine` | `a < b` |
+| `poisson` | `l > 0` |
+| `triangular` | `a < b`, `a <= c <= b` (`c` is the mode) |
+
+Known limitation: with extreme parameters inside the domain, jStat can still return a finite but wrong value (for example `beta` with both parameters near `1e308`). `poisson` with `l >= 10` takes its random numbers from `Math.random` inside jStat, so `jStat.setRandom` does not make those samples repeatable.
+
+### Gamma fit and non-finite samples (after 1.0.117)
+`arrGammaFit` still fits the histogram density by least squares, but the search now starts from the moments of the data (`shape = mean² / variance`, `scale = variance / mean`) and runs on the data divided by their mean. Changing the unit of the data (multiplying `arr`, and `opt.min` / `opt.max` when given, by a positive number) therefore keeps `shape` and multiplies `scale` by the same number.
+
+| call | before | now | migration |
+|---|---|---|---|
+| `arrGammaFit`, `arrGammaInv`, `arrGammaHist` with data far from 0 (values above about 50, or a very large or very small unit) | the search stopped at its fixed start and returned `shape: 1, scale: 1` (`arrGammaInv([100, 101, 102, 103, 104, 105], 0.5)` gave `inv` 0.693) | the fitted gamma distribution (the same call gives 102.3) | recompute stored results |
+| the same functions with other data | — | `shape`, `scale`, `inv` and the fitted curves change in the last digits (relative difference below 1e-4 when the histogram of the fit is the same and the search had converged) | compare with a tolerance |
+| the histogram used by the fit (`bs`, `arrPdf`, `arrCounts`) | edges were added up step by step, so the largest value could be left out, and a value exactly on an edge could fall on either side depending on the unit | every value inside `opt.min`..`opt.max` is counted once, and a value on an inner edge belongs to the bin on its left; where this changes a count, the fit changes too (`1..7`: `shape` 1.953 → 1.710) | recompute stored results |
+| `opt.shape0`, `opt.scale0` of `arrGammaFit` | the only start of the search (default 1); a poor start was returned as the result | an additional start: both are fitted and the one with the smaller sum of squares is returned; a key that is not given is taken from the moments of the data | the keys are no longer needed to get a fit |
+| data that cannot be fitted (for example a coefficient of variation below about 1e-6, some `min`–`max` ranges wider than about 1e5 times the mean, or a range that overflows) | returned the start values or meaningless values | rejects with the string `can not fit gamma distribution` | handle the rejection |
+| `sampleRandom` with `poisson` or `kumaraswamy` | rejected with an internal `TypeError` | returns samples | none |
+| `sampleRandom` when jStat draws `NaN` or `±Infinity` (for example `beta` with `alpha = beta = 0.001`, `invgamma` with `shape: 0.001`) | the value was returned; with `low` / `up`, `NaN` was returned and `±Infinity` was drawn again | rejects with `invalid sample: must be a finite number`, with or without `low` / `up`; the sample is not drawn again because that would distort the distribution | use less extreme parameters and handle the rejection |
+| `arrGammaInv` when the inverse is `NaN` (`ratio` of about `1e-300` or below with a fitted shape of about 100 or more) | `inv: NaN` | rejects with the string `can not compute inverse` | handle the rejection |
+
+When the fitted shape is above 1e7, `arrGammaInv` uses the Wilson–Hilferty approximation (within 1e-7 standard deviations for `ratio` from 1e-6 to 1 − 1e-6), because the time of jStat's inverse grows with the shape. With far fewer values than bins (for example 5 values in 30 bins) the sum of squares has several local minima and the result is the one near the moments of the data; use a smaller `opt.n`.
+
+### Histogram bins: the largest value and values on an edge (after 1.0.117)
+This applies to `bin`, `histGen`, `arrNormHist`, `arrLogNormHist` and `arrGammaHist`. Every valid value in range is now counted in exactly one bin, and a value that lies on an inner edge always belongs to the bin on its left. Before, rounding of the edges could leave the largest value out, or move a value on an edge to the next bin.
+
+| input | before | now |
+|---|---|---|
+| `bin([0.1, 0.2, …, 0.9], 8)` | the value 0.9 is not counted | all 9 values are counted |
+| 30 random values in 30 bins | the largest value was left out in almost half of the data sets | always counted |
+| values on inner edges, with or without `opt.dx` | left or right bin, depending on rounding and on the unit of the data | always the left bin |
+
+- The ends of the first and last bin are exactly the smallest and largest value (or `opt.min` and `opt.max`). An inner edge can equal a data value, and edges can differ in the last digit from earlier versions.
+- `avg` of a bin is finite also where the sum of its edges overflows (it was `Infinity`). `barWidth` can differ in the last digit.
+- Counts, densities (`pdfs`) and `ratioForCountToPdf` change with the counts. **What you may need to do**: recompute stored histograms and expected values that were produced by earlier versions. No argument changes.
+- Limit: without `opt.dx`, for integers larger than about 1e15, a value on an inner edge can still be off by one bin. Use `opt.dx` there.
+
+The fit of `arrGammaFit` does not change.
+
 ### Histogram bins with `opt.dx`
 `histGen`, `arrNormHist`, `arrLogNormHist` and `arrGammaHist` with `opt.dx` now make bins of width `dx` whose edges are multiples of `dx`: the number of bins is `ceil(max / dx) - floor(min / dx)` (one bin when all the data are the same multiple of `dx`), and every valid value is counted in exactly one bin (`(min, max]`, the first bin also includes its left edge). Before, the number of bins was taken as `round(rmax - rmin) / dx`, which is wrong whenever the range is not a whole number:
 
@@ -253,7 +322,7 @@ Besides the window and period options below, these now fail with a fixed message
 | `histGen`, `arrNormHist`, `arrLogNormHist`, `arrGammaHist` | `opt.n`, `opt.nCurve` | integer `>= 1` |
 | `arrGammaFit`, `arrGammaInv` | `opt.n` | integer `>= 1` |
 | `studentTInv` | `n`, `p` | integer `>= 2`; a number for `p` (before: a non-number `p` was 0.95) |
-| `sampleRandom` | `opt.num`, `opt.low`, `opt.up` | integer `>= 1`; numbers for the bounds (before: ignored) |
+| `sampleRandom` | `opt.num`, `opt.low`, `opt.up` | integer `>= 1`; numbers for the bounds, `low` also `-Infinity`, `up` also `Infinity` (before: ignored); the distribution parameters are covered above |
 
 "Integer" means a safe integer given as a number or a decimal numeric string: `Infinity`, `1e300` and `'0x10'`, which several of these accepted before, are rejected. The functions that read these options also reject an `opt` that is not a plain object (`invalid opt: must be a readable object`); see also Unreadable options below. `arrNormHist`, `arrLogNormHist` and `arrGammaHist` check `arr` before the options.
 

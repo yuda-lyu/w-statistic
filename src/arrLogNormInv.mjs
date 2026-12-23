@@ -3,8 +3,7 @@ import size from 'lodash-es/size.js'
 import map from 'lodash-es/map.js'
 import isNumber from 'lodash-es/isNumber.js'
 import isarr from 'wsemi/src/isarr.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import isenum from 'wsemi/src/isenum.mjs'
 import arrFilterByEPnumAndToLog from './_arrFilterByEPnumAndToLog.mjs'
 import arrNormInv from './arrNormInv.mjs'
 
@@ -15,8 +14,8 @@ import arrNormInv from './arrNormInv.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrLogNormInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number} ratio 輸入指定位置浮點數，需介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
- * @returns {Number} 回傳反函數取指數(exp)值；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
+ * @param {Number|String} ratio 輸入指定位置浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
+ * @returns {Number} 回傳反函數取指數(exp)值；ratio為0、1時為0、Infinity；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
  * @example
  *
  * async function test() {
@@ -66,17 +65,11 @@ async function arrLogNormInv(arr, ratio) {
         return Promise.reject('arr is not an effective array')
     }
 
-    //check ratio
-    if (!isnum(ratio)) {
+    //check ratio, 機率類參數: 有效數字且在0~1
+    if (!isenum(ratio, { use: 'ratio' })) {
         return Promise.reject('invalid ratio: must be a number from 0 to 1')
     }
-    ratio = cdbl(ratio)
-    if (ratio < 0) {
-        return Promise.reject('invalid ratio: must be a number from 0 to 1')
-    }
-    if (ratio > 1) {
-        return Promise.reject('invalid ratio: must be a number from 0 to 1')
-    }
+    ratio = Number(ratio)
 
     //取大於0之有限數值並取log, ±Infinity與非數值同樣排除
     let rs = arrFilterByEPnumAndToLog(arr)

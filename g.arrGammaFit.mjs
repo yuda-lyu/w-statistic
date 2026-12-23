@@ -12,7 +12,7 @@ async function test() {
         max: 70,
     })
     console.log('shape', r.shape, 'scale', r.scale)
-    // => shape 3.8362965388539396 scale 4.074897568773075
+    // => shape 3.836316560919267 scale 4.074864949980204
 
 }
 test()

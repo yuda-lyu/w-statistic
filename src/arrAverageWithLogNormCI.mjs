@@ -1,7 +1,6 @@
 import size from 'lodash-es/size.js'
 import isarr from 'wsemi/src/isarr.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import isenum from 'wsemi/src/isenum.mjs'
 import arrFilterByEPnumAndToLog from './_arrFilterByEPnumAndToLog.mjs'
 import arrAverageWithNormCI from './arrAverageWithNormCI.mjs'
 
@@ -15,7 +14,7 @@ import arrAverageWithNormCI from './arrAverageWithNormCI.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrAverageWithLogNormCI.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需介於0至1之間，否則reject'invalid p: must be a number from 0 to 1'(mode無效reject"invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'"；訊息不含傳入值)；單尾之p為0或1時界取exp(±Infinity)即Infinity或0(資料全同亦然)
+ * @param {Number|String} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject'invalid p: must be a number from 0 to 1'(mode無效reject"invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'"；訊息不含傳入值)；單尾之p為0或1時界取exp(±Infinity)即Infinity或0(資料全同亦然)
  * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，預設'two-tailed'
  * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
  * @example
@@ -77,17 +76,11 @@ async function arrAverageWithLogNormCI(arr, p, mode = 'two-tailed') {
         return Promise.reject('arr is not an effective array')
     }
 
-    //check p
-    if (!isnum(p)) {
+    //check p, 機率類參數: 有效數字且在0~1
+    if (!isenum(p, { use: 'ratio' })) {
         return Promise.reject('invalid p: must be a number from 0 to 1')
     }
-    p = cdbl(p)
-    if (p < 0) {
-        return Promise.reject('invalid p: must be a number from 0 to 1')
-    }
-    if (p > 1) {
-        return Promise.reject('invalid p: must be a number from 0 to 1')
-    }
+    p = Number(p)
 
     //check mode
     if (mode !== 'two-tailed' && mode !== 'upper-tail' && mode !== 'lower-tail') {

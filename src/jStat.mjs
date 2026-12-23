@@ -125,7 +125,10 @@ let kumaraswamy = {
     // jStat.kumaraswamy.mean(alpha, beta)
     // jStat.kumaraswamy.median(alpha, beta)
     // jStat.kumaraswamy.mode(alpha, beta)
-    sample: jStat.kumaraswamy.sample,
+    //jStat無kumaraswamy之抽樣, 以其均勻亂數(uniform.sample, 亂數源同jStat.setRandom)代入反函數
+    sample: (alpha, beta) => {
+        return jStat.kumaraswamy.inv(jStat.uniform.sample(0, 1), alpha, beta)
+    },
     // jStat.kumaraswamy.variance(alpha, beta)
 }
 
@@ -291,8 +294,10 @@ let poisson = {
     inv: (x, l) => {
         throw new Error(`invalid poisson.inv`)
     },
-    // jStat.poisson.sample(l)
-    sample: jStat.poisson.sample,
+    // jStat.poisson.sample(l), 其內以this取用sampleSmall、sampleLarge, 故須由jStat.poisson呼叫而不可只取出方法
+    sample: (l) => {
+        return jStat.poisson.sample(l)
+    },
 }
 
 let triangular = {

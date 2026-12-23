@@ -379,7 +379,7 @@ describe(`nonFinite 選項(bin的min/max, histGen的dx, EMA首點)`, function() 
 
 describe(`nonFinite 刻意不改之站點(釘住現況)`, function() {
 
-    it(`ratio/p參數為±Infinity: 夾為±Number.MAX_VALUE後被範圍檢核拒收, 不產出數值`, async function() {
+    it(`ratio/p參數為±Infinity: 非有效數字, 拒收, 不產出數值`, async function() {
         await assert.rejects(() => arrNormInv(FIN, Infinity), /invalid ratio: must be a number from 0 to 1/)
         await assert.rejects(() => arrNormInv(FIN, -Infinity), /invalid ratio: must be a number from 0 to 1/)
         await assert.rejects(() => arrLogNormInv(FIN, Infinity), /invalid ratio: must be a number from 0 to 1/)
@@ -390,10 +390,11 @@ describe(`nonFinite 刻意不改之站點(釘住現況)`, function() {
         await assert.rejects(() => studentTInv(5, -Infinity), /invalid p: must be a number from 0 to 1/)
     })
 
-    it(`arrQuartile的ratio: +Infinity與大於1者同夾為1(回傳最大值), -Infinity回傳null`, function() {
-        assert.strictEqual(arrQuartile(FIN, Infinity), arrQuartile(FIN, 1))
-        assert.strictEqual(arrQuartile(FIN, Infinity), 49)
+    it(`arrQuartile的ratio: 須為0至1之有效數字; ±Infinity與超出範圍者回null, 1回最大值`, function() {
+        assert.strictEqual(arrQuartile(FIN, Infinity), null)
         assert.strictEqual(arrQuartile(FIN, -Infinity), null)
+        assert.strictEqual(arrQuartile(FIN, 2), null)
+        assert.strictEqual(arrQuartile(FIN, 1), 49)
     })
 
     it(`sampleRandom的low/up: 可行邊界(-Infinity為下界, +Infinity為上界)等同無界; 不可行邊界拒收`, async function() {
@@ -413,7 +414,7 @@ describe(`nonFinite 刻意不改之站點(釘住現況)`, function() {
 
 
 //原始碼掃描(規則帳本R3之守門): 不得再引用wsemi之arrFilterByNum/arrFilterByPnum/arrFilterByPnumAndToLog(皆基於isnum/ispnum,會把±Infinity夾為±Number.MAX_VALUE),
-//且以isnum/cdbl轉型之站點以各檔釘住(新增或消失皆須同步修規則帳本)
+//且以isnum/cdbl/ispnum轉型之站點以各檔釘住(新增或消失皆須同步修規則帳本)
 describe(`nonFinite 原始碼掃描`, function() {
 
     let FORBIDDEN = ['arrFilterByNum', 'arrFilterByPnum', 'arrFilterByPnumAndToLog']
@@ -464,60 +465,47 @@ describe(`nonFinite 原始碼掃描`, function() {
         assert.deepStrictEqual(bad, [])
     })
 
-    it(`以cdbl轉型之檔(僅限範圍檢核之參數: ratio、p、low、up)以各檔釘住`, function() {
-        let got = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('cdbl'))
-        assert.deepStrictEqual(got, [
-            'arrAverageWithLogNormCI.mjs',
-            'arrAverageWithNormCI.mjs',
-            'arrGammaInv.mjs',
-            'arrLogNormInv.mjs',
-            'arrNormInv.mjs',
-            'arrQuartile.mjs',
-            'sampleRandom.mjs',
-            'studentTInv.mjs',
-        ])
+    it(`不得以cdbl、ispnum轉型或判定(範圍檢核之參數一律isenum)`, function() {
+        let got = files.filter((f) => {
+            let mods = scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods
+            return mods.includes('cdbl') || mods.includes('ispnum')
+        })
+        assert.deepStrictEqual(got, [])
     })
 
-    it(`以isnum判定之檔以各檔釘住`, function() {
+    it(`以isnum判定之檔以各檔釘住(arrCount為類別計次口徑, 刻意不套)`, function() {
         let got = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('isnum'))
         assert.deepStrictEqual(got, [
-            'arrAverageWithLogNormCI.mjs',
-            'arrAverageWithNormCI.mjs',
             'arrCount.mjs',
-            'arrGammaFit.mjs',
-            'arrGammaInv.mjs',
-            'arrLogNormInv.mjs',
-            'arrNormInv.mjs',
-            'sampleRandom.mjs',
-            'studentTInv.mjs',
         ])
     })
 
     it(`取數值之檔以isenum/arrFilterByENum各檔釘住`, function() {
         let gotE = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('isenum'))
         assert.deepStrictEqual(gotE, [
+            'arrAverageWithLogNormCI.mjs',
+            'arrAverageWithNormCI.mjs',
+            'arrGammaInv.mjs',
+            'arrLogNormInv.mjs',
             'arrMovingAverage.mjs',
+            'arrNormInv.mjs',
             'arrQuantile7.mjs',
+            'arrQuartile.mjs',
             'bin.mjs',
             'core/check.mjs',
             'evalGradeProbs.mjs',
-            'familyMaxZ.mjs',
             'gradeCount.mjs',
-            'histGen.mjs',
-            'poolByGroup.mjs',
             'regLine.mjs',
             'regPoly.mjs',
             'regPower.mjs',
-            'segmentKnots.mjs',
-            'shrinkMean.mjs',
+            'sampleRandom.mjs',
+            'studentTInv.mjs',
         ])
         let gotA = files.filter((f) => scanText(fs.readFileSync(path.join(dirSrc, f), 'utf8')).mods.includes('arrFilterByENum'))
         assert.deepStrictEqual(gotA, [
             '_arrFilterByEPnum.mjs',
             'arrAverage.mjs',
             'arrAverageWithNormCI.mjs',
-            'arrGammaFit.mjs',
-            'arrGammaHist.mjs',
             'arrNormInv.mjs',
             'arrQuantile7.mjs',
             'arrQuartile.mjs',

@@ -259,10 +259,7 @@ function regMpLine(matX, matY, opt = {}) {
     }
 
     //useSync
-    let useSync = rd.read('useSync')
-    if (!isbol(useSync)) {
-        useSync = false
-    }
+    let useSync = rd('useSync', false, isbol, 'a boolean', 'false')
 
     //嚴格鍵useRegIntercept於_sync內以rd.strict讀, 失敗依useSync之通道: 丟錯或reject
 

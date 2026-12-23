@@ -1,4 +1,3 @@
-import isenum from 'wsemi/src/isenum.mjs'
 import { fail, readNums, readNonNegInts, readObj, readList, readOpt, toNum, allSame, finiteOf } from './core/check.mjs'
 import { centeredStats } from './core/shift.mjs'
 
@@ -44,7 +43,7 @@ function familyMaxZ(cells, opt) {
         throw fail('cells', 'a non-empty array of { v, nul, shifts }')
     }
     let rd = readOpt('familyMaxZ', opt)
-    let level = Number(rd.strict('level', 0.95, (v) => isenum(v, { gt: 0, lt: 1 }), 'a number between 0 and 1 (exclusive)'))
+    let level = rd.strictNum('level', 0.95, { gt: 0, lt: 1 }, 'a number between 0 and 1 (exclusive)')
     let C = []
     let sh0 = null
     for (let j = 0; j < L.n; j++) {

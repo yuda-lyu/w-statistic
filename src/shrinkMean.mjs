@@ -1,4 +1,3 @@
-import isenum from 'wsemi/src/isenum.mjs'
 import { fail, readNums, readNonNegNums, readOpt } from './core/check.mjs'
 
 
@@ -31,7 +30,7 @@ function shrinkMean(sum, cnt, opt) {
         throw fail('cnt', 'an array with the same length as sum')
     }
     let rd = readOpt('shrinkMean', opt)
-    let c = Number(rd.strict('c', 5, (u) => isenum(u, { min: 0 }), 'a non-negative number'))
+    let c = rd.strictNum('c', 5, { min: 0 }, 'a non-negative number')
     let n = s.length
     let out = new Array(n)
     for (let i = 0; i < n; i++) {

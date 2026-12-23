@@ -1,3 +1,4 @@
+import isbol from 'wsemi/src/isbol.mjs'
 import { readRanks, readInt, readOpt } from './core/check.mjs'
 
 
@@ -32,7 +33,7 @@ function gradeQuantile(rank, k, opt) {
     let a = readRanks(rank, 'rank')
     let kk = readInt(k, 'k', { min: 1, max: 1000000 }, 'an integer from 1 to 1000000')
     let rd = readOpt('gradeQuantile', opt)
-    let reverse = rd.strict('reverse', false, (v) => v === true || v === false, 'a boolean')
+    let reverse = rd.strict('reverse', false, isbol, 'a boolean')
     let out = new Array(a.length)
     for (let i = 0; i < a.length; i++) {
         if (Number.isNaN(a[i])) {

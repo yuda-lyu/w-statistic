@@ -1,23 +1,97 @@
 import map from 'lodash-es/map.js'
 import times from 'lodash-es/times.js'
-import isNumber from 'lodash-es/isNumber.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import isenum from 'wsemi/src/isenum.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import jt from './jStat.mjs'
+
+
+//分布參數之種類: desc為失敗訊息之種類描述, spec為isenum之範圍
+let kNum = { desc: 'a number', spec: {} }
+let kPos = { desc: 'a positive number', spec: { gt: 0 } }
+let kNonneg = { desc: 'a non-negative number', spec: { min: 0 } }
+
+
+//chkAB, 兩鍵之大小關係: a須小於b
+let chkAB = (p) => {
+    if (!(p.a < p.b)) {
+        throw new Error('invalid opt.b: must be greater than opt.a')
+    }
+}
+
+
+//chkTriangular, 三角分布之關係: a<b且c(眾數)落在[a,b]
+let chkTriangular = (p) => {
+    chkAB(p)
+    if (!(p.a <= p.c && p.c <= p.b)) {
+        throw new Error('invalid opt.c: must be a number from opt.a to opt.b')
+    }
+}
+
+
+//DISTS, 可抽樣之分布: keys為分布參數(讀取順序即jStat之sample引數順序), rel為跨鍵關係之檢查
+let DISTS = new Map([
+    ['beta', { keys: [['alpha', kPos], ['beta', kPos]] }],
+    ['centralF', { keys: [['df1', kPos], ['df2', kPos]] }],
+    ['cauchy', { keys: [['local', kNum], ['scale', kPos]] }],
+    ['chisquare', { keys: [['dof', kPos]] }],
+    ['exponential', { keys: [['rate', kPos]] }],
+    ['gamma', { keys: [['shape', kPos], ['scale', kPos]] }],
+    ['invgamma', { keys: [['shape', kPos], ['scale', kPos]] }],
+    ['kumaraswamy', { keys: [['alpha', kPos], ['beta', kPos]] }],
+    ['lognormal', { keys: [['mu', kNum], ['sigma', kNonneg]] }],
+    ['normal', { keys: [['mu', kNum], ['sigma', kNonneg]] }],
+    ['studentt', { keys: [['dof', kPos]] }],
+    ['weibull', { keys: [['scale', kPos], ['shape', kPos]] }],
+    ['uniform', { keys: [['a', kNum], ['b', kNum]], rel: chkAB }],
+    ['poisson', { keys: [['l', kPos]] }],
+    ['triangular', { keys: [['a', kNum], ['b', kNum], ['c', kNum]], rel: chkTriangular }],
+    ['arcsine', { keys: [['a', kNum], ['b', kNum]], rel: chkAB }],
+])
+
+
+//NOSAMPLE, 有名稱而無抽樣方法之分布
+let NOSAMPLE = ['pareto', 'tukey', 'binomial', 'negbin', 'hypgeom']
+
+
+//MAX_TRIES, 給了low或up時, 每個樣本至多抽取次數
+let MAX_TRIES = 1000000
 
 
 /**
  * 依照指定統計分布隨機產生值或陣列
  *
+ * 各分布之參數皆必給, 須為有效數字(有限數或十進位數字字串)且在定義域內; 未給、非有效數字或超出定義域者reject Error('invalid opt.<鍵>: must be <種類>')，訊息不含傳入值, 種類為'a number'、'a positive number'或'a non-negative number'。
+ * 參數化沿用jStat, 各分布之鍵與定義域:
+ * - beta: alpha>0、beta>0
+ * - centralF: df1>0、df2>0
+ * - cauchy: local任意數、scale>0
+ * - chisquare: dof>0
+ * - exponential: rate>0(率, 平均為1/rate)
+ * - gamma: shape>0、scale>0(尺度, 平均為shape*scale)
+ * - invgamma: shape>0、scale>0(gamma之倒數)
+ * - kumaraswamy: alpha>0、beta>0
+ * - lognormal: mu任意數、sigma>=0(對數尺度之平均與標準差, sigma為0時回定值)
+ * - normal: mu任意數、sigma>=0(平均與標準差, sigma為0時回定值)
+ * - studentt: dof>0
+ * - weibull: scale>0、shape>0
+ * - uniform: a<b, 不符者'invalid opt.b: must be greater than opt.a'
+ * - poisson: l>0(平均)
+ * - triangular: a<b且a<=c<=b(c為眾數), c不符者'invalid opt.c: must be a number from opt.a to opt.b'
+ * - arcsine: a<b, 同uniform
+ *
+ * 抽樣用jStat之抽樣方法; kumaraswamy無抽樣方法, 以jStat之均勻亂數代入其反函數。
+ * 任一次抽得NaN或±Infinity即reject Error('invalid sample: must be a finite number')而不重抽(重抽會使分布偏掉), 如beta之alpha、beta皆為0.001時約四分之一為NaN。
+ * 已知限制: jStat之亂數源可由jStat.setRandom替換, 但poisson於l>=10時直接用Math.random, 不受其控制。
+ * pareto、tukey、binomial、negbin、hypgeom無抽樣方法, reject'invalid <name>.sample'。
+ *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/sampleRandom.test.js Github}
  * @memberOf w-statistic
  * @param {String} name 輸入統計分布名稱；非支援之名稱reject'invalid name: must be a supported distribution name'(訊息不含傳入值)
- * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，分布參數讀取拋錯視為未給
+ * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，各鍵讀取拋錯時reject該鍵之訊息；分布參數鍵見上列
  * @param {Integer} [opt.num=1] 輸入產生亂數數量正整數(安全整數，可為數字字串)，undefined、null為未給而用1，給了而無效時reject Error('invalid opt.num: must be a positive integer')，預設1
- * @param {Number} [opt.low=null] 輸入亂數之最小限制值數字，給了而非數值時reject Error('invalid opt.low: must be a number')，預設null
- * @param {Number} [opt.up=null] 輸入亂數之最大限制值數字，同low(invalid opt.up)，預設null
- * @returns {Number|Array} 回傳亂數值或亂數值陣列
+ * @param {Number|String} [opt.low=null] 輸入亂數之最小限制值，須為有效數字，或-Infinity代表下側無界；其餘reject Error('invalid opt.low: must be a number')，預設null
+ * @param {Number|String} [opt.up=null] 輸入亂數之最大限制值，須為有效數字，或Infinity代表上側無界；其餘reject Error('invalid opt.up: must be a number')，預設null
+ * @returns {Number|Array} 回傳亂數值或亂數值陣列；low、up皆給而low>=up時reject Error('invalid opt.up: must be greater than opt.low')；任一樣本連抽1,000,000次皆落在範圍外時reject Error('invalid opt.low, opt.up: no sample found within the range')
  * @example
  *
  * async function test() {
@@ -55,243 +129,49 @@ import jt from './jStat.mjs'
  */
 async function sampleRandom(name, opt = {}) {
 
-    //rd, opt之讀取(V4: 只讀自有屬性, 讀取拋錯視為未給); 本函數有嚴格鍵(num、low、up), 不可讀或非一般物件之opt於入口即拒'invalid opt: must be a readable object'
+    //rd, opt之讀取(V4: 只讀自有屬性); 本函數之鍵皆為嚴格鍵, 不可讀或非一般物件之opt於入口即拒'invalid opt: must be a readable object'
     let rd = getOptReader('w-statistic sampleRandom', opt)
     if (rd.opt === 'invalid' || rd.opt === 'unreadable') {
         rd.strictInt('num', 1, { min: 1 }, 'a positive integer') //rd.strictInt遇此即拋
     }
 
-    //fun, sample
-    let fun = null
-    if (name === 'beta') {
-        let alpha = rd.read('alpha')
-        if (!isNumber(alpha)) {
-            return Promise.reject(`opt.alpha is not a number`)
+    //dist
+    let dist = DISTS.get(name)
+    if (dist === undefined) {
+        if (NOSAMPLE.includes(name)) {
+            return Promise.reject(`invalid ${name}.sample`)
         }
-        let beta = rd.read('beta')
-        if (!isNumber(beta)) {
-            return Promise.reject(`opt.beta is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(alpha, beta)
-        }
-    }
-    else if (name === 'centralF') {
-        let df1 = rd.read('df1')
-        if (!isNumber(df1)) {
-            return Promise.reject(`opt.df1 is not a number`)
-        }
-        let df2 = rd.read('df2')
-        if (!isNumber(df2)) {
-            return Promise.reject(`opt.df2 is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(df1, df2)
-        }
-    }
-    else if (name === 'cauchy') {
-        let local = rd.read('local')
-        if (!isNumber(local)) {
-            return Promise.reject(`opt.local is not a number`)
-        }
-        let scale = rd.read('scale')
-        if (!isNumber(scale)) {
-            return Promise.reject(`opt.scale is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(local, scale)
-        }
-    }
-    else if (name === 'chisquare') {
-        let dof = rd.read('dof')
-        if (!isNumber(dof)) {
-            return Promise.reject(`opt.dof is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(dof)
-        }
-    }
-    else if (name === 'exponential') {
-        let rate = rd.read('rate')
-        if (!isNumber(rate)) {
-            return Promise.reject(`opt.rate is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(rate)
-        }
-    }
-    else if (name === 'gamma') {
-        let shape = rd.read('shape')
-        if (!isNumber(shape)) {
-            return Promise.reject(`opt.shape is not a number`)
-        }
-        let scale = rd.read('scale')
-        if (!isNumber(scale)) {
-            return Promise.reject(`opt.scale is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(shape, scale)
-        }
-    }
-    else if (name === 'invgamma') {
-        let shape = rd.read('shape')
-        if (!isNumber(shape)) {
-            return Promise.reject(`opt.shape is not a number`)
-        }
-        let scale = rd.read('scale')
-        if (!isNumber(scale)) {
-            return Promise.reject(`opt.scale is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(shape, scale)
-        }
-    }
-    else if (name === 'kumaraswamy') {
-        let alpha = rd.read('alpha')
-        if (!isNumber(alpha)) {
-            return Promise.reject(`opt.alpha is not a number`)
-        }
-        let beta = rd.read('beta')
-        if (!isNumber(beta)) {
-            return Promise.reject(`opt.beta is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(alpha, beta)
-        }
-    }
-    else if (name === 'lognormal') {
-        let mu = rd.read('mu')
-        if (!isNumber(mu)) {
-            return Promise.reject(`opt.mu is not a number`)
-        }
-        let sigma = rd.read('sigma')
-        if (!isNumber(sigma)) {
-            return Promise.reject(`opt.sigma is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(mu, sigma)
-        }
-    }
-    else if (name === 'normal') {
-        let mu = rd.read('mu')
-        if (!isNumber(mu)) {
-            return Promise.reject(`opt.mu is not a number`)
-        }
-        let sigma = rd.read('sigma')
-        if (!isNumber(sigma)) {
-            return Promise.reject(`opt.sigma is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(mu, sigma)
-        }
-    }
-    else if (name === 'pareto') {
-        return Promise.reject(`invalid pareto.sample`)
-    }
-    else if (name === 'studentt') {
-        let dof = rd.read('dof')
-        if (!isNumber(dof)) {
-            return Promise.reject(`opt.dof is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(dof)
-        }
-    }
-    else if (name === 'tukey') {
-        return Promise.reject(`invalid tukey.sample`)
-    }
-    else if (name === 'weibull') {
-        let scale = rd.read('scale')
-        if (!isNumber(scale)) {
-            return Promise.reject(`opt.scale is not a number`)
-        }
-        let shape = rd.read('shape')
-        if (!isNumber(shape)) {
-            return Promise.reject(`opt.shape is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(scale, shape)
-        }
-    }
-    else if (name === 'uniform') {
-        let a = rd.read('a')
-        if (!isNumber(a)) {
-            return Promise.reject(`opt.a is not a number`)
-        }
-        let b = rd.read('b')
-        if (!isNumber(b)) {
-            return Promise.reject(`opt.b is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(a, b)
-        }
-    }
-    else if (name === 'binomial') {
-        return Promise.reject(`invalid binomial.sample`)
-    }
-    else if (name === 'negbin') {
-        return Promise.reject(`invalid negbin.sample`)
-    }
-    else if (name === 'hypgeom') {
-        return Promise.reject(`invalid hypgeom.sample`)
-    }
-    else if (name === 'poisson') {
-        let l = rd.read('l')
-        if (!isNumber(l)) {
-            return Promise.reject(`opt.l is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(l)
-        }
-    }
-    else if (name === 'triangular') {
-        let a = rd.read('a')
-        if (!isNumber(a)) {
-            return Promise.reject(`opt.a is not a number`)
-        }
-        let b = rd.read('b')
-        if (!isNumber(b)) {
-            return Promise.reject(`opt.b is not a number`)
-        }
-        let c = rd.read('c')
-        if (!isNumber(c)) {
-            return Promise.reject(`opt.c is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(a, b, c)
-        }
-    }
-    else if (name === 'arcsine') {
-        let a = rd.read('a')
-        if (!isNumber(a)) {
-            return Promise.reject(`opt.a is not a number`)
-        }
-        let b = rd.read('b')
-        if (!isNumber(b)) {
-            return Promise.reject(`opt.b is not a number`)
-        }
-        fun = () => {
-            return jt[name].sample(a, b)
-        }
-    }
-    else {
         return Promise.reject('invalid name: must be a supported distribution name')
     }
 
-    //num、low、up, 決定回傳之個數與抽樣範圍(嚴格鍵): 給了而無效即拋錯(±Infinity之界依既有語意夾為±Number.MAX_VALUE, 規則帳本R3 S22)
+    //ps, 分布參數(嚴格鍵): 未給、無效皆拋錯; 檢測之值即使用之值
+    let ps = {}
+    for (let [key, kind] of dist.keys) {
+        let v = rd.strictNum(key, undefined, kind.spec, kind.desc)
+        if (v === undefined) {
+            throw new Error(`invalid opt.${key}: must be ${kind.desc}`)
+        }
+        ps[key] = v
+    }
+    if (dist.rel !== undefined) {
+        dist.rel(ps)
+    }
+    let args = dist.keys.map(([key]) => ps[key])
+    let fun = () => {
+        return jt[name].sample(...args)
+    }
+
     //num
     let num = rd.strictInt('num', 1, { min: 1 }, 'a positive integer')
 
-    //low
-    let low = rd.strict('low', null, isnum, 'a number')
+    //low, up, 抽樣範圍(嚴格鍵): 有效數字, 或low給-Infinity、up給Infinity代表該側無界
+    let low = rd.strict('low', null, (v) => v === -Infinity || isenum(v), 'a number')
     if (low !== null) {
-        low = cdbl(low)
+        low = Number(low)
     }
-
-    //up
-    let up = rd.strict('up', null, isnum, 'a number')
+    let up = rd.strict('up', null, (v) => v === Infinity || isenum(v), 'a number')
     if (up !== null) {
-        up = cdbl(up)
+        up = Number(up)
     }
 
     //check low>=up
@@ -301,20 +181,19 @@ async function sampleRandom(name, opt = {}) {
         }
     }
 
-    //getNum
+    //getNum, 抽一個落在範圍內之樣本(超出任一界即整個重抽), 至多MAX_TRIES次
     let getNum = () => {
-        let r = fun()
-        if (low !== null) {
-            if (r < low) {
-                r = getNum()
+        for (let i = 0; i < MAX_TRIES; i++) {
+            let r = fun()
+            if (!Number.isFinite(r)) {
+                throw new Error('invalid sample: must be a finite number') //不重抽: 重抽會使分布偏掉; NaN亦會通過low、up之比較
             }
-        }
-        if (up !== null) {
-            if (r > up) {
-                r = getNum()
+            if ((low !== null && r < low) || (up !== null && r > up)) {
+                continue
             }
+            return r
         }
-        return r
+        throw new Error('invalid opt.low, opt.up: no sample found within the range')
     }
 
     //rs

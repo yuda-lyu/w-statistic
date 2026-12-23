@@ -1,3 +1,4 @@
+import isfun from 'wsemi/src/isfun.mjs'
 import { fail, readObj, readList, readNum, readOpt } from './core/check.mjs'
 import { uniformOf } from './core/rng.mjs'
 import { readPanel, gaussOf, panelOf } from './core/surrogate.mjs'
@@ -50,7 +51,7 @@ let readModel = (model, nSeries) => {
 function makeSurrogatePanel(model, series, opt) {
     let rd = readOpt('makeSurrogatePanel', opt)
     let seed = rd.strictInt('seed', null, { min: 0, max: 4294967295 }, 'an integer from 0 to 4294967295')
-    let rng = rd.strict('rng', null, (v) => typeof v === 'function', 'a function')
+    let rng = rd.strict('rng', null, isfun, 'a function')
     if (seed !== null && rng !== null) {
         throw fail('opt.rng', 'omitted when opt.seed is given')
     }

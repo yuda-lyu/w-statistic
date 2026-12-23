@@ -1,8 +1,7 @@
 import size from 'lodash-es/size.js'
 import map from 'lodash-es/map.js'
-import filter from 'lodash-es/filter.js'
 import isarr from 'wsemi/src/isarr.mjs'
-import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
+import arrFilterByEPnum from './_arrFilterByEPnum.mjs'
 import arrGammaFit from './arrGammaFit.mjs'
 import histGen from './histGen.mjs'
 import jt from './jStat.mjs'
@@ -20,7 +19,7 @@ import jt from './jStat.mjs'
  * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度正整數(安全整數，可為數字字串)，同opt.n之處置(invalid opt.nCurve)；opt給了而非一般物件時reject Error('invalid opt: must be a readable object')，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)與非數值視為未給，預設null
  * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，非有限值(含±Infinity)與非數值視為未給，預設null
- * @returns {Promise} 回傳Promise，resolve直方圖與Gamma曲線物件{ shape, scale, arr, min, max, barWidth, ratioForCountToPdf, bins, curves }：shape、scale為arrGammaFit之擬合參數，arr為大於0之有效數字陣列，min、max為首末組邊界，barWidth為組寬，ratioForCountToPdf為計數換算密度之比例，bins為各組{ min, max, avg, arr, counts, pdf }，curves為曲線點{ x, pdf }；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
+ * @returns {Promise} 回傳Promise，resolve直方圖與Gamma曲線物件{ shape, scale, arr, min, max, barWidth, ratioForCountToPdf, bins, curves }：shape、scale為arrGammaFit之擬合參數，arr為大於0之有效數字陣列，min、max為首末組邊界，barWidth為組寬，ratioForCountToPdf為計數換算密度之比例，bins為各組{ min, max, avg, arr, counts, pdf }，curves為曲線點{ x, pdf }；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'，無法擬合reject'can not fit gamma distribution'(同arrGammaFit)
  * @example
  *
  * async function test() {
@@ -42,13 +41,8 @@ async function arrGammaHist(arr, opt = {}) {
         return Promise.reject('arr is not an effective array')
     }
 
-    //rs, 只取有限數值, ±Infinity與非數值同樣排除
-    let rs = arrFilterByENum(arr)
-
-    //需大於0
-    rs = filter(rs, (v) => {
-        return v > 0
-    })
+    //rs, 只取大於0之有限數值, ±Infinity與非數值同樣排除
+    let rs = arrFilterByEPnum(arr)
 
     //arrGammaFit
     let rf = await arrGammaFit(arr, opt)

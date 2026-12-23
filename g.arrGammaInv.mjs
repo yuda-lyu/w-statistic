@@ -12,7 +12,7 @@ async function test() {
         max: 70,
     })
     console.log(r.inv)
-    // => 14.297217114904852
+    // => 14.297184125000033
 
 }
 test()

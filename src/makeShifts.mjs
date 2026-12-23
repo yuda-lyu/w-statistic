@@ -1,4 +1,5 @@
 import pseudoRandom from 'wsemi/src/pseudoRandom.mjs'
+import isfun from 'wsemi/src/isfun.mjs'
 import { sample as ssSample } from 'simple-statistics'
 import { fail, readOpt } from './core/check.mjs'
 import readShiftGrid from './core/shiftGrid.mjs'
@@ -53,7 +54,7 @@ function makeShifts(span, opt) {
     let count = rd.strictInt('count', 300, { min: 1, max: 10000000 }, 'an integer from 1 to 10000000')
     let minDistinct = rd.strictInt('minDistinct', 20, { min: 1 }, 'a positive integer')
     let seed = rd.strictInt('seed', null, { min: 0, max: 4294967295 }, 'an integer from 0 to 4294967295')
-    let rng = rd.strict('rng', null, (v) => typeof v === 'function', 'a function')
+    let rng = rd.strict('rng', null, isfun, 'a function')
     if (seed !== null && rng !== null) {
         throw fail('opt.rng', 'omitted when opt.seed is given')
     }

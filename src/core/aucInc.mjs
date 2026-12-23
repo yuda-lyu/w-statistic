@@ -1,4 +1,5 @@
 import { wilcoxonRankSum, linearRegression } from 'simple-statistics'
+import isbol from 'wsemi/src/isbol.mjs'
 import gradeQuantile from '../gradeQuantile.mjs'
 import { fail, readNums, readLabels, readRanks, readInt, readObj, readList, readNonNegInts, allSame, pow2Of } from './check.mjs'
 import { chkSegPhase } from './shift.mjs'
@@ -299,7 +300,7 @@ let readCommonOpt = (rd) => {
     let layers = rd.strictInt('layers', 10, { min: 1, max: 1000000 }, 'an integer from 1 to 1000000')
     let strataBy = rd.strictInt('strataBy', 0, { min: 0 }, 'a non-negative integer')
     let minClass = rd.strictInt('minClass', 30, { min: 1 }, 'a positive integer')
-    let regress = rd.strict('regress', true, (v) => v === true || v === false, 'a boolean')
+    let regress = rd.strict('regress', true, isbol, 'a boolean')
     return { layers, strataBy, minClass, regress }
 }
 

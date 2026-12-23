@@ -18,9 +18,9 @@ describe(`arrGammaHist`, function() {
     }
     kpOut[k] = {
         curves3: [
-            { x: 12, pdf: 0.02302799811211419 },
-            { x: 12.11, pdf: 0.025480278410678812 },
-            { x: 12.219999999999999, pdf: 0.02809880603927179 },
+            { x: 12, pdf: 0.023027755824535697 },
+            { x: 12.11, pdf: 0.025480029049587 },
+            { x: 12.219999999999999, pdf: 0.028098551027869484 },
         ],
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArr[k])}, ${JSON.stringify(kpOpt[k])}`, async function() {
@@ -39,9 +39,9 @@ describe(`arrGammaHist`, function() {
     }
     kpOut[k] = {
         curves3: [
-            { x: 8, pdf: 0.00014332553789385104 },
-            { x: 8.17, pdf: 0.00020224997853443962 },
-            { x: 8.34, pdf: 0.000281507771261562 },
+            { x: 8, pdf: 0.00014332000587058622 },
+            { x: 8.17, pdf: 0.0002022426582371125 },
+            { x: 8.34, pdf: 0.0002814982301063961 },
         ],
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArr[k])}, ${JSON.stringify(kpOpt[k])}`, async function() {
@@ -62,9 +62,9 @@ describe(`arrGammaHist`, function() {
     }
     kpOut[k] = {
         curves3: [
-            { x: 1, pdf: 0.0007282975170685335 },
-            { x: 1.69, pdf: 0.0027234805159131715 },
-            { x: 2.38, pdf: 0.006071766934015465 },
+            { x: 1, pdf: 0.0007282803433437439 },
+            { x: 1.69, pdf: 0.002723441215733746 },
+            { x: 2.38, pdf: 0.006071712709116162 },
         ],
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArr[k])}, ${JSON.stringify(kpOpt[k])}`, async function() {

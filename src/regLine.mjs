@@ -4,7 +4,7 @@ import size from 'lodash-es/size.js'
 import isenum from 'wsemi/src/isenum.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import isearr from 'wsemi/src/isearr.mjs'
+import isarr1 from 'wsemi/src/isarr1.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import ss from './simpleStatistics.mjs'
 
@@ -20,7 +20,7 @@ import ss from './simpleStatistics.mjs'
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
  * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
- * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；arr非有效陣列(含空陣列)丟錯或reject'arr is not an effective array'，無任何有效點丟錯或reject'no effective data'
+ * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；arr非陣列或空陣列丟錯或reject'arr is not an effective array'，無任何有效點(含[null]、[undefined]、[{}])丟錯或reject'no effective data'
  * @example
  *
  * async function test() {
@@ -102,23 +102,14 @@ function regLine(arr, opt = {}) {
     //rd, opt之讀取(V4: 只讀自有屬性; 不可讀或非一般物件之opt, 寬鬆鍵視為未給、嚴格鍵拋'invalid opt: must be a readable object'; 鍵讀取拋錯者寬鬆鍵亦視為未給)
     let rd = getOptReader('w-statistic regLine', opt)
 
-    //interpX
-    let interpX = rd.read('interpX')
-    if (!isenum(interpX)) { //非有限數值(含±Infinity)視為未給
-        interpX = null
-    }
+    //interpX, 非有效數字(含±Infinity)視為未給
+    let interpX = rd.num('interpX', null, {}, 'a number')
 
     //calcR2
-    let calcR2 = rd.read('calcR2')
-    if (!isbol(calcR2)) {
-        calcR2 = false
-    }
+    let calcR2 = rd('calcR2', false, isbol, 'a boolean', 'false')
 
     //useSync
-    let useSync = rd.read('useSync')
-    if (!isbol(useSync)) {
-        useSync = false
-    }
+    let useSync = rd('useSync', false, isbol, 'a boolean', 'false')
 
     //嚴格鍵useRegIntercept於_sync內以rd.strict讀, 失敗依useSync之通道: 丟錯或reject
 
@@ -128,8 +119,8 @@ function regLine(arr, opt = {}) {
         //useRegIntercept, 是否回歸使用截距: 給了而非布林即拋錯
         let useRegIntercept = rd.strict('useRegIntercept', true, isbol, 'a boolean')
 
-        //check arr
-        if (!isearr(arr)) {
+        //check arr, 只檢陣列且非空; 內無有效點者於過濾後報no effective data
+        if (!isarr1(arr)) {
             throw new Error(`arr is not an effective array`)
         }
 
@@ -182,8 +173,7 @@ function regLine(arr, opt = {}) {
         }
 
         //interpX
-        if (isenum(interpX)) {
-            interpX = Number(interpX)
+        if (interpX !== null) {
             let interpY = ss.linearRegressionLine(r)(interpX)
             r.interpY = interpY
         }

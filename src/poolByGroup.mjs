@@ -1,6 +1,5 @@
 import { sum as ssSum } from 'simple-statistics'
 import iseint from 'wsemi/src/iseint.mjs'
-import isenum from 'wsemi/src/isenum.mjs'
 import { fail, readArr, toNum, readNums, readNonNegNums, readInt, readOpt, pow2Of } from './core/check.mjs'
 
 
@@ -79,7 +78,7 @@ function poolByGroup(sum, cnt, labels, K, opt) {
         throw fail('labels', 'an array with the same length as sum')
     }
     let rd = readOpt('poolByGroup', opt)
-    let c = Number(rd.strict('c', 5, (u) => isenum(u, { min: 0 }), 'a non-negative number'))
+    let c = rd.strictNum('c', 5, { min: 0 }, 'a non-negative number')
     let n = s.length
 
     //各群之成員之合計與次數(只取群號 >= 0 且 sum、cnt 皆有效之項)
