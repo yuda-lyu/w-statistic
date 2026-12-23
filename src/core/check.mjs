@@ -97,21 +97,24 @@ let toNum = (x) => {
 let readNums = (v, name) => readArr(v, name, (x) => toNum(x))
 
 
-//readLabels, 目標序列: 有效數字須為 0 或 1, 非有效數字為缺值 NaN
+//is01, 是否恰為 0 或 1(數字字串亦可); 數字先以全等判斷(長序列逐筆判斷, iseint 約慢 10 倍)
+let is01 = (x) => x === 0 || x === 1 || iseint(x, { min: 0, max: 1 })
+
+
+//readLabels, 目標序列: 有效數字須恰為 0 或 1(wsemi iseint; 轉換有精度遺失之數字字串如 '1.00000000000000001' 不算), 非有效數字為缺值 NaN
 let readLabels = (v, name) => readArr(v, name, (x, i) => {
     let u = toNum(x)
-    if (Number.isNaN(u) || u === 0 || u === 1) {
+    if (Number.isNaN(u) || is01(x)) {
         return u
     }
     throw fail(`${name}[${i}]`, '0, 1 or a missing value')
 })
 
 
-//readFlags, 事件旗標或遮罩: 元素須為 0 或 1(數字字串亦可), 其餘拋錯
+//readFlags, 事件旗標或遮罩: 元素須恰為 0 或 1(數字字串亦可; wsemi iseint, 轉換有精度遺失者不算), 其餘拋錯
 let readFlags = (v, name) => readArr(v, name, (x, i) => {
-    let u = toNum(x)
-    if (u === 0 || u === 1) {
-        return u
+    if (is01(x)) {
+        return toNum(x)
     }
     throw fail(`${name}[${i}]`, '0 or 1')
 })
@@ -192,6 +195,10 @@ let readNum = (v, name, spec, desc) => {
 let readObj = (o, name) => {
     let ok
     try {
+        if (o !== null && (typeof o === 'object' || typeof o === 'function')) {
+            //判型即拋錯者(已撤銷之 Proxy、getPrototypeOf 陷阱拋錯)為不可讀(isPlainObj 對其回 false, 須先分辨)
+            Object.getPrototypeOf(o)
+        }
         ok = isPlainObj(o)
     }
     catch (err) {

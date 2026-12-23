@@ -217,6 +217,11 @@ test()
 
 ## Breaking changes
 
+### Event flags, masks and labels must be exactly 0 or 1 (after 1.0.118)
+This applies to `label` and `opt.mask` of `rocAuc`, `select` and `base` of `shiftMeanDiff`, and `label` of `shiftAuc`, `aucIncrement` and `shiftAucIncrement`. A numeric string that only rounds to 0 or 1, such as `'1.00000000000000001'`, used to count as 1 and now throws `invalid <name>[<i>]: must be 0 or 1` (labels: `0, 1 or a missing value`). `'1'`, `'1.0'` and `'1e0'` are accepted as before.
+
+An object argument that cannot be read at all, such as a revoked `Proxy`, now throws `invalid <name>: must be a readable object` instead of `must be an object`.
+
 ### Probability arguments, distribution parameters and inverse functions at 0 and 1 (after 1.0.117)
 `ratio`, `p`, the distribution parameters and the sampling bounds must be finite numbers or decimal numeric strings (`isenum` of wsemi: no hexadecimal, no underflowing text such as `'1e-400'`, no booleans, `BigInt` or wrapper objects).
 
@@ -282,7 +287,7 @@ This applies to `bin`, `histGen`, `arrNormHist`, `arrLogNormHist` and `arrGammaH
 - The ends of the first and last bin are exactly the smallest and largest value (or `opt.min` and `opt.max`). An inner edge can equal a data value, and edges can differ in the last digit from earlier versions.
 - `avg` of a bin is finite also where the sum of its edges overflows (it was `Infinity`). `barWidth` can differ in the last digit.
 - Counts, densities (`pdfs`) and `ratioForCountToPdf` change with the counts. **What you may need to do**: recompute stored histograms and expected values that were produced by earlier versions. No argument changes.
-- Limit: without `opt.dx`, for integers larger than about 1e15, a value on an inner edge can still be off by one bin. Use `opt.dx` there.
+- For integers larger than about 1e15 this also holds without `opt.dx` (after 1.0.118; before, a value on an inner edge could be off by one bin). An edge that has no exact floating-point value, such as 298.9 above 4e15, is rounded to the nearest one, and the returned edge decides.
 
 The fit of `arrGammaFit` does not change.
 

@@ -149,6 +149,28 @@ describe(`直方圖類之分組: 首末端、計數與組界之值(R24)`, functi
         }
     })
 
+    it(`大整數不給 dx: 組寬為整數與半整數(組界皆可精確表示)者, 恰在內部組界之值皆歸左組, 與參考解全同`, function() {
+        let R = refRng(947008)
+        let ri = (a, b) => a + Math.floor(R() * (b - a + 1))
+        let nEdge = 0
+        for (let base of [-4e15, -1.79e15, 1.79e12, 1.79e15, 4e15]) {
+            for (let k = 0; k < 200; k++) {
+                //w2 為組寬之 2 倍: 絕對值小於 2^52 者以 0.5 為最小間隔, 組界恰為 0.5 之倍數方可精確表示; span 須為整數
+                let n = ri(2, 40)
+                let w2 = ri(1, 120)
+                w2 = (w2 * n) % 2 === 0 ? w2 : w2 + 1
+                let span = w2 * n / 2
+                let lo = base + ri(-1000, 1000)
+                let hi = lo + span
+                let edges = Array.from({ length: n - 1 }, (_, i) => (i + 1) * span / n).filter(Number.isInteger)
+                let V = [lo, hi, ...Array.from({ length: 30 }, () => (edges.length > 0 && R() < 0.5 ? lo + edges[ri(0, edges.length - 1)] : lo + ri(0, span)))]
+                nEdge += V.filter((v) => edges.includes(v - lo)).length
+                assert.deepEqual(countsOf(bin(V, n)), refCounts(V, lo, hi, n), `base=${base} k=${k} n=${n} span=${span}`)
+            }
+        }
+        assert.ok(nEdge > 5000, `前提: 恰在內部組界之值 ${nEdge}`)
+    })
+
     it(`資料只差捨入誤差(0.3 與 0.1 + 0.2)時每個值仍恰入一組`, function() {
         let a = [0.3, 0.1 + 0.2, 0.3, 0.3]
         check(bin(a), a, { n: 30, lo: 0.3, hi: 0.1 + 0.2 }, '預設 30 組')

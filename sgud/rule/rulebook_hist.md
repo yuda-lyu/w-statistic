@@ -38,6 +38,6 @@
 
 **破壞性變更**(先前之結果依文件語意為錯值;README〈Breaking changes〉已載):①最大值不再漏計(隨機 30 個值分 30 組,修前 3,000 組中約 47% 漏 1 筆);②恰在內部組界之值固定歸左組(十進位資料且半數之值在組界上時,修前約四成之資料有計數錯置);③組界可等於某一資料值(與修前差末位);④大數值之 `avg` 由 `Infinity` 改為有限值;`barWidth` 末位可不同.`arrGammaFit` 之輸出不變(374 組新舊對拍,計數全同、參數差 0、失敗訊息相同).
 
-**已知限制**:整數大於約 1e15 而不給 `dx` 者,中間組界受 wsemi `rang`(1.9.124)兩端加權之乘積捨入影響,恰在組界之值可差一組;給 `dx` 者不受影響.待 wsemi 修正後補案.
+**界線**:數學上之組界無法以浮點數表示者(例:4e15 附近之最小間隔為 0.5,組界 298.9 只能表示為 299),以回傳之組界為準,與其相等之值歸左組.可精確表示之組界不受數值大小影響(wsemi 1.9.125 起之 `rang`;先前於約 1e15 以上恰在組界之值可差一組).
 
-**測試**:`test/unit-binEndpoints.test.mjs`(隨機資料之計數與首末端、與整數精確運算之參考解對拍五種單位各 1000 組、`dx` 路徑、大整數、相異值極接近、全同、`min`／`max` 顛倒、溢位中點、`barWidth`);`test/arrLogNormHist.test.mjs` 之密度期望值為獨立重算(修前漏計最大值,分母少 1).指令:`npx mocha --no-parallel test/unit-binEndpoints.test.mjs --timeout 180000`.
+**測試**:`test/unit-binEndpoints.test.mjs`(隨機資料之計數與首末端、與整數精確運算之參考解對拍五種單位各 1000 組、`dx` 路徑、大整數(給與不給 `dx`)、相異值極接近、全同、`min`／`max` 顛倒、溢位中點、`barWidth`);`test/arrLogNormHist.test.mjs` 之密度期望值為獨立重算(修前漏計最大值,分母少 1).指令:`npx mocha --no-parallel test/unit-binEndpoints.test.mjs --timeout 180000`.

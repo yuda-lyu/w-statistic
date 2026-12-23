@@ -13,16 +13,16 @@
 | 參數種類 | 有效數字(wsemi `isenum`;數字字串轉數值) | 非有效數字(`null`、`undefined`、標記字串、`NaN`、`±Infinity`、布林、物件、陣列、包裝物件、稀疏陣列之空位) |
 |---|---|---|
 | 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`;`rollingResid` 之 `y`、`x`) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
-| 目標(`label`) | 須為 0 或 1,其餘拋錯 `invalid <名>[i]: must be 0, 1 or a missing value` | 缺值 `NaN` |
+| 目標(`label`) | 須恰為 0 或 1(wsemi `iseint`;數字字串轉換後有精度遺失者如 `'1.00000000000000001'` 不算),其餘拋錯 `invalid <名>[i]: must be 0, 1 or a missing value` | 缺值 `NaN` |
 | 位階(`rank`、`ranks[j]`) | 須在 [0, 1],其餘拋錯 | 缺值 `NaN` |
 | 級(`grade`、`grades[j]`) | 須為 [0, 級數) 之整數,其餘拋錯 | 缺值 `NaN` |
 | 層(`strata`) | 須為非負整數,其餘拋錯 | 缺值 `NaN`(該根不用) |
 | 次數(`cnt`;R22) | 須 >= 0,其餘拋錯 `invalid cnt[i]: must be a non-negative number or a missing value` | 缺值 `NaN`(該項回 `NaN`、不計入群) |
 | 群號(`labels`;R22) | 須為 −1 ~ K − 1 之整數(−1 為不屬任何群),其餘拋錯 | 缺值 `NaN`(同 −1) |
-| 事件旗標與遮罩(`select`、`base`、`opt.mask`) | 須為 0 或 1 | **拋錯**(決定口徑,主控 2026-12-03 定) |
+| 事件旗標與遮罩(`select`、`base`、`opt.mask`) | 須恰為 0 或 1(判法同目標) | **拋錯**(決定口徑,主控 2026-12-03 定) |
 | 位移、相位、轉折點(`shifts`、`phase`、`opt.phase`、`knots`) | 須為非負整數(wsemi `iseint`) | **拋錯** |
 
-- 容器:陣列或型別陣列(不含 `DataView`;物件之清單如 `series`、`cells` 須為陣列);非陣列拋 `invalid <名>: must be an array`;判型或讀長度拋錯(已撤銷之 Proxy)、或長度非非負安全整數(Proxy 可回傳任意之 length;外審第 3 輪:物件之清單之 length 為會拋錯之物件時外洩其訊息、為 NaN 時跳過非空之檢查)拋 `invalid <名>: must be a readable array`;讀第 i 個元素拋錯(拋錯之存取器)拋 `invalid <名>[i]: must be a readable value`(數值陣列與物件之清單皆然;外審第 2 輪:修前物件之清單只報整個欄位).位移重複、相位跳號、轉折點不遞增或越界、`familyMaxZ` 之格之位移與第 0 格不同(等長時報第一個不同之 `cells[j].shifts[k]`)之訊息亦帶索引(外審:修前只報整個欄位).物件元素(`series[j]`、`cells[j]`、`data[j]`、`conds[j]`、`model`、`res`)非一般物件拋 `must be an object`,讀欄位拋錯拋 `must be a readable object`.
+- 容器:陣列或型別陣列(不含 `DataView`;物件之清單如 `series`、`cells` 須為陣列);非陣列拋 `invalid <名>: must be an array`;判型或讀長度拋錯(已撤銷之 Proxy)、或長度非非負安全整數(Proxy 可回傳任意之 length;外審第 3 輪:物件之清單之 length 為會拋錯之物件時外洩其訊息、為 NaN 時跳過非空之檢查)拋 `invalid <名>: must be a readable array`;讀第 i 個元素拋錯(拋錯之存取器)拋 `invalid <名>[i]: must be a readable value`(數值陣列與物件之清單皆然;外審第 2 輪:修前物件之清單只報整個欄位).位移重複、相位跳號、轉折點不遞增或越界、`familyMaxZ` 之格之位移與第 0 格不同(等長時報第一個不同之 `cells[j].shifts[k]`)之訊息亦帶索引(外審:修前只報整個欄位).物件元素(`series[j]`、`cells[j]`、`data[j]`、`conds[j]`、`model`、`res`)非一般物件拋 `must be an object`,判型(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯)或讀欄位拋錯拋 `must be a readable object`.
 - 失敗通道:同步數值計算 throw Error(§5.1),訊息 V19、元素帶索引、不含傳入之值.
 - 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
 - 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs` 可算之根為 0 拋錯).

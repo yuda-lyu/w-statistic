@@ -99,6 +99,55 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         }
     })
 
+    it(`事件旗標、遮罩與目標須恰為 0 或 1(R6): 轉換有精度遺失之數字字串拋帶索引之固定訊息; '1.0'、'1e0'、' 1 ' 等值恰為 0、1 者照收`, function() {
+        //calls: 名稱 → 以 v 為第 1 個元素之呼叫; 其餘元素沿用 y
+        let withFirst = (v) => [v, ...y.slice(1)]
+        let calls = {
+            'series[0].select': [(v) => ws.shiftMeanDiff([{ value: s, select: withFirst(v), lo: 0, hi: n }], shifts), '0 or 1'],
+            'series[0].base': [(v) => ws.shiftMeanDiff([{ value: s, select: y, base: withFirst(v), lo: 0, hi: n }], shifts), '0 or 1'],
+            'opt.mask': [(v) => ws.rocAuc(s, y, { mask: withFirst(v) }), '0 or 1'],
+            'label': [(v) => ws.rocAuc(s, withFirst(v)), '0, 1 or a missing value'],
+            'series[0].label': [(v) => ws.shiftAuc([{ score: s, label: withFirst(v), lo: 0, hi: n }], shifts), '0, 1 or a missing value'],
+        }
+        for (let [name, [f, desc]] of Object.entries(calls)) {
+            for (let bad of ['1.00000000000000001', '0.99999999999999999', '0.99999999999999999999']) {
+                assert.ok(Number(bad) === 1, `前提: ${bad} 轉為數字即為 1`)
+                assert.throws(() => f(bad), { message: `invalid ${name}[0]: must be ${desc}` }, `${name} ${bad}`)
+            }
+            for (let [ok, v] of [['1.0', 1], ['1e0', 1], [' 1 ', 1], ['10e-1', 1], ['0', 0], ['0.0', 0], [-0, 0]]) {
+                assert.deepStrictEqual(f(ok), f(v), `${name} ${JSON.stringify(ok)} 應與 ${v} 同`)
+            }
+        }
+    })
+
+    it(`不可讀之物件(R6): 已撤銷之 Proxy 與判型即拋錯者報 a readable object, 非一般物件報 an object`, function() {
+        let rv = () => {
+            let { proxy, revoke } = Proxy.revocable({}, {})
+            revoke()
+            return proxy
+        }
+        let getPrototypeOf = () => {
+            throw new Error('SECRET-831')
+        }
+        let trap = () => new Proxy({}, { getPrototypeOf })
+        let calls = [
+            ['series[0]', (o) => ws.shiftMeanDiff([o], shifts)],
+            ['series[0]', (o) => ws.shiftAuc([o], shifts)],
+            ['cells[0]', (o) => ws.familyMaxZ([o])],
+            ['conds[0]', (o) => ws.gradeCount([rk], [o])],
+            ['model', (o) => ws.evalGradeProbs(o, gr, y)],
+            ['res', (o) => ws.oneTailP(o, 1)],
+        ]
+        for (let [name, f] of calls) {
+            for (let mk of [rv, trap]) {
+                assert.throws(() => f(mk()), { message: `invalid ${name}: must be a readable object` }, name)
+            }
+            for (let bad of [[1], 5, 'x', null, new Map(), () => 1]) {
+                assert.throws(() => f(bad), { message: `invalid ${name}: must be an object` }, `${name} 非一般物件`)
+            }
+        }
+    })
+
     it(`訊息不含傳入之值(K9): 以特殊字串為無效之旗標、目標、位移、相位、級`, function() {
         let SECRET = 'SECRET-830'
         let calls = [
