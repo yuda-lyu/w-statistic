@@ -2,6 +2,7 @@ import assert from 'assert'
 import jstat from 'jstat'
 import sampleRandom from '../src/sampleRandom.mjs'
 import refRng from './tools/refRng.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R17(分布參數與抽樣範圍):
@@ -118,7 +119,7 @@ let errOf = async (p) => {
         return null
     }
     catch (e) {
-        return typeof e === 'string' ? e : e.message
+        return errText(e)
     }
 }
 

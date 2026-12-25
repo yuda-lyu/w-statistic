@@ -1,5 +1,6 @@
 import arrAverageWithLogNormCI from '../src/arrAverageWithLogNormCI.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`arrAverageWithLogNormCI`, function() {
@@ -64,7 +65,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(arrTest, '')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
@@ -74,7 +75,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(arrTest, [])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
@@ -84,7 +85,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(arrTest, {})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
@@ -94,7 +95,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(arrTest, null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
@@ -104,7 +105,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(arrTest, undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid p: must be a number from 0 to 1'
         assertApprox(r, rr)
@@ -114,7 +115,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -124,7 +125,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -134,7 +135,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -144,7 +145,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -154,7 +155,7 @@ describe(`arrAverageWithLogNormCI`, function() {
         let r
         await arrAverageWithLogNormCI(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)

@@ -32,6 +32,8 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         rollingResid: { call: (o) => ws.rollingResid(s, rk, o), strict: { window: 1, calcFit: 'x' } },
         fitGradeProbs: { call: (o) => ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3, o), strict: { minCount: -1 } },
         segmentKnots: { call: (o) => ws.segmentKnots(s, 3, o), strict: { lambda: -1 } },
+        blockSumTest: { call: (o) => ws.blockSumTest(s, [2, 5], o), strict: { minBlock: 1, minActive: -1 } },
+        signFlipMaxZ: { call: (o) => ws.signFlipMaxZ([s, rk], 5, o), strict: { count: 0, step: 5, seed: -1, rng: 5 } },
     }
 
     it(`嚴格鍵給了而無效即拋 'invalid opt.<鍵>: …'(K3 例外, §11); opt 非一般物件時有嚴格鍵者拋錯`, function() {
@@ -54,7 +56,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
                 }
             }
         }
-        assert.strictEqual(nKey, 26)
+        assert.strictEqual(nKey, 32)
         //null 為未給
         for (let [fn, c] of Object.entries(cases)) {
             for (let k of Object.keys(c.strict || {})) {
@@ -86,6 +88,10 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ['x', () => ws.rollingResid(s, rv())],
             ['y', () => ws.segmentKnots(rv(), 3)],
             ['knots', () => ws.regLinearSpline(s, rv())],
+            ['x', () => ws.blockSumTest(rv(), [2])],
+            ['lens', () => ws.blockSumTest(s, rv())],
+            ['series', () => ws.signFlipMaxZ(rv(), 2)],
+            ['series[1]', () => ws.signFlipMaxZ([[1, 2, 3], rv()], 2)],
         ]
         for (let [name, f] of calls) {
             let msg = null
@@ -160,6 +166,9 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             () => ws.makeShifts(SECRET),
             () => ws.rollingRank(s, { ties: SECRET }),
             () => ws.gradeCount([[0.5]], [{ side: SECRET, thr: 0.5 }]),
+            () => ws.blockSumTest(s, [SECRET]),
+            () => ws.signFlipMaxZ([[1, SECRET]], 1),
+            () => ws.signFlipMaxZ([s], SECRET),
         ]
         for (let f of calls) {
             let msg = null
@@ -194,6 +203,10 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ws.rollingResid(s, rk, { window: 3, calcFit: true }).slope,
             ws.segmentKnots(s, 3).knots,
             ws.regLinearSpline(s, [0, 10, n - 1]),
+            ws.blockSumTest(s, [2, 5]).each,
+            ws.signFlipMaxZ([s, rk], 5).z,
+            ws.signFlipMaxZ([s, rk], 5).p,
+            ws.signFlipMaxZ([s, rk], 5, { step: 2 }).pRaw,
         ]
         for (let o of outs) {
             assert.ok(Array.isArray(o), '須為一般陣列')
@@ -202,10 +215,10 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         assert.deepStrictEqual(y, y0)
     })
 
-    it(`匯出: 19 個新函數與 rollingResid(R19)皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
+    it(`匯出: 19 個新函數與 rollingResid(R19)、blockSumTest(R25)、signFlipMaxZ(R26)皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
         let names = ['rocAuc', 'shiftCapacity', 'makeShifts', 'shiftAuc', 'shiftMeanDiff', 'familyMaxZ', 'oneTailP', 'trimRange',
             'gradeQuantile', 'gradeCount', 'gradeCell', 'fitGradeProbs', 'evalGradeProbs',
-            'rollingRank', 'rollingCorr', 'rollingCorrMean', 'rollingResid', 'segmentKnots', 'segmentKnotsAvg', 'regLinearSpline']
+            'rollingRank', 'rollingCorr', 'rollingCorrMean', 'rollingResid', 'segmentKnots', 'segmentKnotsAvg', 'regLinearSpline', 'blockSumTest', 'signFlipMaxZ']
         for (let k of names) {
             assert.strictEqual(typeof ws[k], 'function', k)
         }

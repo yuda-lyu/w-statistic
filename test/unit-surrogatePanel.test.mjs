@@ -1,4 +1,5 @@
 import assert from 'assert'
+import fs from 'fs'
 import pseudoRandom from 'wsemi/src/pseudoRandom.mjs'
 import jstat from 'jstat'
 import * as ws from '../src/WStatistic.mjs'
@@ -300,6 +301,24 @@ describe(`unit-surrogatePanel 無訊號之合成面板(R14)`, function() {
         assert.throws(() => fitSurrogatePanel(rv()), { message: 'invalid series: must be a readable array' })
         assert.throws(() => fitSurrogatePanel([{ value: rv(), lo: 0, hi: 1 }]), { message: 'invalid series[0].value: must be a readable array' })
         assert.throws(() => makeSurrogatePanel({ ...m, psi: rv() }, S), { message: 'invalid model.psi: must be a readable array' })
+    })
+
+    it(`序列數很多時照算(範圍之聯集以 arrMin、arrMax 取得, 不以展開呼叫 Math.min、Math.max: 引數個數有上限); src 內無該寫法`, function() {
+        let m = 200000
+        let S = Array.from({ length: m }, (_, i) => ({ value: [0.5, 0.5, 0.5], lo: i === m - 1 ? 0 : 1, hi: i === m - 2 ? 3 : 2 }))
+        let U = makeSurrogatePanel({ rho: 0.5, phiC: 0.5, psi: S.map(() => 0) }, S, { seed: 1 })
+        assert.strictEqual(U.length, m)
+        //範圍之聯集為 [0, 3): 首末各由一條序列決定, 其值皆須有
+        assert.deepStrictEqual(U[m - 1].map((v) => Number.isFinite(v)), [true, true, false])
+        assert.deepStrictEqual(U[m - 2].map((v) => Number.isFinite(v)), [false, true, true])
+        assert.deepStrictEqual(U[0].map((v) => Number.isFinite(v)), [false, true, false])
+        //掃描
+        let spread = (text) => (text.match(/Math\.(min|max)\(\s*\.\.\./g) || []).length
+        assert.strictEqual(spread('let a = Math.min(...arr) + Math.max( ...arr)'), 2, '掃描器自測')
+        assert.strictEqual(spread('let a = Math.min(b, c)'), 0, '掃描器自測')
+        let files = fs.readdirSync('./src').filter((f) => f.endsWith('.mjs')).concat(fs.readdirSync('./src/core').map((f) => `core/${f}`))
+        assert.ok(files.length >= 60, '前提: 掃描範圍')
+        assert.deepStrictEqual(files.filter((f) => spread(fs.readFileSync(`./src/${f}`, 'utf8')) > 0), [])
     })
 
     it(`回傳一般陣列; 不改動輸入; 自 WStatistic.mjs 具名匯出, 內部共用不匯出`, function() {

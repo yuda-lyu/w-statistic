@@ -1,5 +1,6 @@
 import arrGammaInv from '../src/arrGammaInv.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`arrGammaInv`, function() {
@@ -17,7 +18,7 @@ describe(`arrGammaInv`, function() {
         let r
         await arrGammaInv('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -27,7 +28,7 @@ describe(`arrGammaInv`, function() {
         let r
         await arrGammaInv([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -37,7 +38,7 @@ describe(`arrGammaInv`, function() {
         let r
         await arrGammaInv({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -47,7 +48,7 @@ describe(`arrGammaInv`, function() {
         let r
         await arrGammaInv(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -57,7 +58,7 @@ describe(`arrGammaInv`, function() {
         let r
         await arrGammaInv(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)

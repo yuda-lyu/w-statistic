@@ -64,11 +64,11 @@ let binByWidth = (rs, dx) => {
  * @param {Function} fun 輸入產生擬合函數
  * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
  * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null
- * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量正整數(安全整數，可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
- * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度正整數(安全整數，可為數字字串)，同opt.n之處置(invalid opt.nCurve)，預設100
+ * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量1至4294967295之整數(可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
+ * @param {Integer} [opt.nCurve=100] 輸入擬合用陣列數據長度1至4294967295之整數(可為數字字串)，同opt.n之處置(invalid opt.nCurve)，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)視為未給，預設null
  * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，非有限值(含±Infinity)視為未給，預設null
- * @returns {Promise} 回傳Promise，若成功則resolve數據分組與統計數據物件，若失敗則reject錯誤訊息；無有效數字時resolve null(不reject)
+ * @returns {Promise} 回傳Promise，若成功則resolve數據分組與統計數據物件，若失敗則reject Error；無有效數字時resolve null(不reject)
  * @example
  *
  * async function test() {
@@ -227,8 +227,8 @@ async function histGen(arr, fun, opt = {}) {
 
     //n、nCurve, 決定分組與曲線之點數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
     let rd = getOptReader('w-statistic histGen', opt)
-    let nBins = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
-    let nCurve = rd.strictInt('nCurve', 100, { min: 1 }, 'a positive integer')
+    let nBins = rd.strictInt('n', 30, { use: 'count', min: 1 }, 'a positive integer')
+    let nCurve = rd.strictInt('nCurve', 100, { use: 'count', min: 1 }, 'a positive integer')
 
     //arrFilterByENum, 只取有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByENum(arr)

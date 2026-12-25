@@ -21,7 +21,7 @@ import rang from 'wsemi/src/rang.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Integer} [n=30] 輸入分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時拋錯invalid n: must be a positive integer，預設30
+ * @param {Integer} [n=30] 輸入分組數量1至4294967295之整數(可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時拋錯invalid n: must be a positive integer，預設30
  * @param {Object} [opt={}] 輸入設定物件，預設{}；只讀自有屬性；不可讀(如已撤銷之Proxy)或非一般物件之opt、讀取拋錯之鍵視為未給
  * @param {Number} [opt.min=null] 輸入分組最小值數字，非有限值(含±Infinity)視為未給，預設null
  * @param {Number} [opt.max=null] 輸入分組最大值數字，非有限值(含±Infinity)視為未給，預設null
@@ -99,7 +99,7 @@ function bin(arr, n = 30, opt = {}) {
     if (n === null) {
         n = 30
     }
-    if (!iseint(n, { min: 1 })) {
+    if (!iseint(n, { use: 'count', min: 1 })) {
         throw new Error('invalid n: must be a positive integer')
     }
     n = cint(n)

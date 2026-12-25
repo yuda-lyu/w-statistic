@@ -5,8 +5,38 @@ import range from 'lodash-es/range.js'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
+import chkValues from 'wsemi/src/chkValues.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import MLR from 'ml-regression-multivariate-linear'
+
+
+//readInterpRow, 一個內插點(各自變數之值): 個數須等於自變數個數nx且皆為有效數字(數字字串轉為數值), 否則回null
+let readInterpRow = (v, nx) => {
+    let r = chkValues(v, 'N2', 'interpX', { nonEmpty: true })
+    if (!r.ok || r.vs.length !== nx) {
+        return null
+    }
+    return r.vs.map((u) => (u === 0 ? 0 : u)) //-0為0
+}
+
+
+//readInterpX, 內插點: 一點[x1,x2,...]或多點[[x1,x2,...],...], 任一元素無效或個數不符者回null(視為未給, 同regLine等之interpX); 回傳為副本
+let readInterpX = (v, nx) => {
+    let one = readInterpRow(v, nx)
+    if (one !== null) {
+        return one
+    }
+    try {
+        if (!isearr(v)) {
+            return null
+        }
+        let rows = Array.from(v, (u) => readInterpRow(u, nx))
+        return rows.includes(null) ? null : rows
+    }
+    catch (err) {
+        return null //讀取拋錯視為未給
+    }
+}
 
 
 /**
@@ -17,10 +47,10 @@ import MLR from 'ml-regression-multivariate-linear'
  * @param {Array} matX 輸入X二維陣列，為[ [x11,x12,x13,...], [x21,x22,x23,...],... ]；元素不過濾、原樣交第三方(本函數不屬統計類例外之略過範圍)：非數值(含數字字串、null、undefined、布林、物件)時由第三方丟錯'Input data contains non-numeric values'，NaN、±Infinity不報錯而回傳之係數全為NaN，需略過缺值者由呼叫端先過濾整列
  * @param {Array} matY 輸入Y二維陣列，為[ [y11,y12,...], [y21,y22,...],... ]；元素之處置同matX
  * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
- * @param {Array} [opt.interpX=null] 輸入經由回歸結果內插指定x陣列，為[x1,x2,x3,...]，預設null
- * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
+ * @param {Array} [opt.interpX=null] 輸入經由回歸結果內插指定x陣列，為一點[x1,x2,x3,...]或多點[[x1,x2,x3,...],...]，每點之個數須等於matX之欄數且皆為有效數字(可為數字字串)，任一元素無效或個數不符者視為未給(不回傳interpX、interpY)，預設null
+ * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該Error)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
- * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject'matX is not an effective array'等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN
+ * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject Error('matX is not an effective array')等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN
  * @example
  *
  * async function test() {
@@ -252,11 +282,8 @@ function regMpLine(matX, matY, opt = {}) {
     //rd, opt之讀取(V4: 只讀自有屬性; 不可讀或非一般物件之opt, 寬鬆鍵視為未給、嚴格鍵拋'invalid opt: must be a readable object'; 鍵讀取拋錯者寬鬆鍵亦視為未給)
     let rd = getOptReader('w-statistic regMpLine', opt)
 
-    //interpX
+    //interpX, 自變數個數於擬合後才知, 於_sync內檢測
     let interpX = rd.read('interpX')
-    if (!isearr(interpX)) {
-        interpX = null
-    }
 
     //useSync
     let useSync = rd('useSync', false, isbol, 'a boolean', 'false')
@@ -339,24 +366,28 @@ function regMpLine(matX, matY, opt = {}) {
                 r['b'] = 0
             }
             else {
-                each(range(regression.inputs + 1), (ir) => {
+                each(range(regression.inputs), (ir) => { //weights沒有截距列
                     each(range(regression.outputs), (ic) => {
-                        let v = regression.weights[ir][ic]
-                        r[`m${ic + 1}${ir + 1}`] = v
-                        if (ir === regression.inputs) {
-                            r[`b${ic + 1}`] = 0
-                        }
+                        r[`m${ic + 1}${ir + 1}`] = regression.weights[ir][ic]
                     })
+                })
+                each(range(regression.outputs), (ic) => {
+                    r[`b${ic + 1}`] = 0
                 })
             }
         }
         // console.log('r', r)
 
-        //interpX
-        if (isearr(interpX)) {
-            let interpY = regression.predict(interpX)
-            r.interpX = interpX
-            r.interpY = interpY
+        //interpX, 無效者視為未給(opt.debug為true時警告)
+        if (interpX !== undefined && interpX !== null) {
+            let xs = readInterpX(interpX, regression.inputs)
+            if (xs !== null) {
+                r.interpX = xs
+                r.interpY = regression.predict(xs)
+            }
+            else {
+                rd.warn('interpX', 'an array of numbers (one per column of matX) or an array of such arrays', 'null')
+            }
         }
 
         return r
@@ -371,11 +402,11 @@ function regMpLine(matX, matY, opt = {}) {
                 return r
             }
             else {
-                return Promise.reject(`no effective data`)
+                return Promise.reject(new Error(`no effective data`))
             }
         }
         catch (err) {
-            return Promise.reject(err.message)
+            return Promise.reject(err)
         }
     }
 

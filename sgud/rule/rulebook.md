@@ -9,7 +9,7 @@
 | `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息、不輸出 console | R1～R5、R15～R18、R21 |
 | `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組、分組之首末端與恰在組界之值 | R20、R24 |
 | `sgud/rule/rulebook_gamma.md` | Gamma 擬合之尺度不變量、起點與失敗、反函數 | R23 |
-| `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板、滾動最小平方直線之殘差、收縮平均與依群匯集) | R6～R14、R19、R22 |
+| `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板、滾動最小平方直線之殘差、收縮平均與依群匯集、相依序列之總和之塊和檢定、整塊翻號之族內校正) | R6～R14、R19、R22、R25、R26 |
 
 ## R1 第三方統計依賴之呼叫與空輸入語意
 
@@ -30,10 +30,13 @@
 - `arrQuartile`:`arr` 非陣列、空陣列、陣列內無有效數字、`ratio` 缺漏或非數字 → 回傳 `null`,不丟錯.
 - `regLine`/`regPoly`/`regPower`:`arr` 非有效陣列 → reject(同步版丟錯)`arr is not an effective array`;陣列內無有效數據點 → `no effective data`;`regPoly` 之 `degree` 非正整數 → `invalid degree: must be a positive integer`(R18).
 
+**失敗之通道**(2026-12-25):回 Promise 之函數,reject 之值一律為 `Error`,`message` 為固定文字(R18);不得以字串 reject,`catch` 得之錯誤原樣交出(`Promise.reject(err)`,不取其 `message`).故同一函數之同步版與非同步版失敗時之 `message` 相同.盤點:Grep `Promise\.reject\(` 於 `src/`(非註解列),引數只可為 `new Error(…)` 或 `err`(由 `test/unit-rejectError.test.mjs` 之掃描自動判定;現況 54 處、15 檔,皆已套;另 `histGen` 為 `async` 函數以 `throw` 失敗).
+
 **測試**(指令:`npx mocha --no-parallel test/<檔>.test.mjs --timeout 180000`,全套 `npm test`):
 
 | 規則內容 | 測試檔 |
 |---|---|
+| Promise 類 16 個函數之各種失敗皆為 `Error`、訊息逐字、同步版與非同步版訊息相同;`src` 之掃描(含掃描器自測) | `test/unit-rejectError.test.mjs`(斷言「失敗之值為 `Error`」之共用:`test/tools/errText.mjs`) |
 | arrQuartile 母體分位數(JSDoc 範例與定義推導值)、空輸入皆回 null | `test/arrQuartile.test.mjs` |
 | regLine 完全直線、x 偏移 1e9、單點、無有效數據 | `test/regLine.test.mjs` |
 | regPoly 完全多項式還原、與獨立解法(正規方程式,`test/tools/polyFitNormalEq.mjs`)一致、無有效數據、點數不足、degree 非法 | `test/regPoly.test.mjs` |
@@ -81,7 +84,8 @@
 | S23 | `arrCount`:65 | `isnum`‖`isestr` 後 `cstr` | 刻意不改 | 類別計次,不做數值計算,`Infinity` 與 `'Infinity'` 為同一類別 |
 | S24 | 整數參數 `n`、`nCurve`、`degree`、`num`、`studentTInv` 之 `n` | `ispint`(`isint`)+`cint` | 已套(2026-12-04,改 `iseint`,R17) | 修前 wsemi 之 `ispint`/`isp0int` 收 `Infinity`、`'Infinity'`、`1e300`、`'0x10'`(本條 2026-11-28 原載「`Infinity` 非安全整數,於判定即被擋」不實);`sampleRandom` 之 `num` 修前直接 `cint`.現全部改嚴格整數判定(見 R17) |
 | S25 | `arrGammaFit`(`opt.shape0`、`opt.scale0`;`arrGammaHist` 經之) | `rd.num(鍵, null, { gt: 0 }, …)` | 已套(2026-12-22,st1036;預設於 2026-12-23,gf1481 改) | 最佳化起點之調校值(寬鬆鍵):大於 0 之有效數字才用(另作一個起點),其餘視為未給而只用資料之動差起點(R23;原預設為固定 1.原收負值而得無意義之擬合,`Infinity`、`'0x10'` 被最佳化器以 `invalid params` 拒絕) |
-| S26 | `regMpLine`、`simpleStatistics`、`jStat` 透傳 | 不經 `cdbl` | 範圍外 | 輸入原樣交第三方,`±Infinity` 之結果為 `NaN`/拋錯,不偽裝成有限值(見 R1) |
+| S26 | `regMpLine`(`matX`、`matY`)、`simpleStatistics`、`jStat` 透傳 | 不經 `cdbl` | 範圍外 | 輸入原樣交第三方,`±Infinity` 之結果為 `NaN`/拋錯,不偽裝成有限值(見 R1) |
+| S26a | `regMpLine` 之 `opt.interpX` | 原樣交第三方 | 已套(2026-12-25) | wsemi `chkValues` 之 `N2`(有效數字或數字字串,轉為數值):一點 `[x1, x2, …]` 或多點 `[[x1, x2, …], …]`,每點之個數須等於 `matX` 之欄數;任一元素無效、個數不符、空、非陣列、讀取拋錯者整個視為未給,不回 `interpX`、`interpY`(同 `regLine`、`regPoly`、`regPower`;`opt.debug: true` 時警告一次,訊息不含值).修前缺值得 `NaN` 或當 0、多出之元素被忽略而照算、數字字串失敗.回傳之 `interpX` 為轉數值後之副本 |
 | S27 | `arrMovingAverage`:199-214(EMA 第 2 點起) | 直接以原值 `v * 2` 遞推(JS 隱式轉型) | 已套(2026-11-28) | 修前中段 `'abc'`、`'-'`、`undefined`、`NaN`、`{}`、`BigInt`(拋 `TypeError`)使其後全為 `NaN`,`±Infinity` 使其後全為 `±Infinity`,`null`、`false`、`''`、`[]`、`'1e-400'` 被當 0,`true` 當 1,`'0x10'` 當 16,`[3]`、數值包裝物件、`Date` 當其數值,皆靜默算錯;現改 `isenum(v)` 判定,無效點不入計算、輸出沿用前一點之 EMA(長度不變、皆為有限數,有效點之 EMA 等於「只取有效點之序列」之遞推) |
 | S28 | `arrMovingAverage`:199-214(EMA 首點與首個有效點之前) | 首點無效取 0 為種子(`isenum(v) ? Number(v) : 0`) | 已套(2026-11-28,第二輪) | 修前首點無效時以 0 為種子,連續首段無效時其後有效點自 0 遞推而偏低(`[bad, 100, 100, 100, 100]` 得 `[0, 66.7, 88.9, 96.3, 98.8]`);現以**第一個有效點為種子**,其前各點尚無有效觀測、EMA 無定義而輸出 `null`(全部無效則全為 `null`,同 PMA/SMA 視窗內無有效值之 `null`),自第一個有效點起皆為有限數 |
 | S29 | `regPower`:140-142(擬合用之 log 座標) | 取未過濾之原陣列 `map(arr, …Math.log(v[0])…)` | 已套(2026-11-28,第二輪) | 修前點之篩選 `rs`(`:121-131`,`isenum` 且 `>0`)只用於「無有效資料」判定與 `calcR2`,擬合另取原陣列,使 `true`、`'0x10'`、`[7]`、數值包裝物件、`Date` 之座標經隱式轉型計入擬合,整列為 `null`/`undefined` 拋 `TypeError`;現改取 `rs`,與 `regLine`、`regPoly` 一致整點不計入(此即 S14 所述「擬合另取原陣列」之根因) |
@@ -234,7 +238,8 @@
 | `rollingCorr`、`rollingCorrMean` | `window` | 整數 >= 2 | 42 | `an integer of at least 2` |
 | `rollingResid`(R19) | `window` | 整數 >= 2 | 180 | `an integer of at least 2` |
 | `rollingResid`(R19) | `calcFit` | 布林(`true`/`false`) | `false` | `a boolean` |
-| `arrMovingAverage` | `mode` | `'PMA'`/`'SMA'`/`'EMA'` | `'PMA'` | `one of 'PMA', 'SMA', 'EMA'` |
+| `arrMovingAverage` | `mode` | `'PMA'`/`'SMA'`/`'EMA'`(`rd.strictEnum`) | `'PMA'` | `one of 'PMA', 'SMA', 'EMA'` |
+| `rollingRank` | `ties` | `'half'`/`'strict'`(`rd.strictEnum`) | `'half'` | `one of 'half', 'strict'` |
 | `arrMovingAverage`(PMA) | `selectCountHalf` | 整數 >= 0 | 2 | `a non-negative integer` |
 | `arrMovingAverage`(SMA、EMA) | `selectCountHalf` | 整數 >= 1 | 2 | `a positive integer` |
 | `arrMovingAverage` | `selectCount` | 整數 >= 1 | 未給 | `a positive integer` |
@@ -242,9 +247,9 @@
 | `fitGradeProbs` | `minCount` | 整數 >= 0 | 30 | `a non-negative integer` |
 | `regLine`、`regPoly`、`regMpLine` | `useRegIntercept` | 布林(`true`/`false`) | `true` | `a boolean` |
 | `regPoly` | `degree`(必須參數) | 整數 >= 1 | — | `invalid degree: must be a positive integer`(R18) |
-| `bin` | `n`(位置參數) | 整數 >= 1 | 30 | `invalid n: must be a positive integer` |
-| `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist` | `n`、`nCurve` | 整數 >= 1 | 30、100 | `a positive integer` |
-| `arrGammaFit`、`arrGammaInv` | `n` | 整數 >= 1 | 30 | `a positive integer` |
+| `bin` | `n`(位置參數) | 整數 1 ~ 4294967295 | 30 | `invalid n: must be a positive integer` |
+| `histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist` | `n`、`nCurve` | 整數 1 ~ 4294967295 | 30、100 | `a positive integer` |
+| `arrGammaFit`、`arrGammaInv` | `n` | 整數 1 ~ 4294967295 | 30 | `a positive integer` |
 | `studentTInv` | `n`(必須參數) | 整數 >= 2 | — | `invalid n: must be an integer of at least 2`(R18) |
 | `studentTInv` | `p`(位置參數) | `isenum` 之 `ratio` | 0.95 | `invalid p: must be a number from 0 to 1` |
 | `arrQuartile`、`arrNormInv`、`arrLogNormInv`、`arrGammaInv`(`ratio`);`arrAverageWithNormCI`、`arrAverageWithLogNormCI`(`p`) | 必須參數 | `isenum` 之 `ratio` | — | `arrQuartile` 回 `null`;其餘 `invalid ratio` / `invalid p: must be a number from 0 to 1` |
@@ -253,7 +258,14 @@
 | `sampleRandom` | 分布參數(必須參數,下表) | `isenum` 且在定義域內 | — | `invalid opt.<鍵>: must be a number` / `a positive number` / `a non-negative number` |
 | `shrinkMean`、`poolByGroup`(R22) | `c` | `isenum` >= 0 | 5 | `a non-negative number` |
 | `poolByGroup`(R22) | `K`(必須參數) | 整數 >= 1 | — | `invalid K: must be a positive integer` |
+| `blockSumTest`(R25) | `lens`(必須參數) | 相異之整數 >= 1,非空 | — | `invalid lens: must be a non-empty array of distinct positive integers`;元素 `invalid lens[i]: must be a positive integer` / `different from the other elements of lens` |
+| `blockSumTest`(R25) | `minBlock`、`minActive` | 整數 >= 2、>= 0 | 2、0 | `an integer not less than 2`、`a non-negative integer` |
+| `signFlipMaxZ`(R26) | `len`(必須參數) | 整數 >= 1 | — | `invalid len: must be a positive integer` |
+| `signFlipMaxZ`(R26) | `count` | 整數 1 ~ 10000000 | 1000 | `an integer from 1 to 10000000` |
+| `signFlipMaxZ`(R26) | `step` | 整數 1 ~ len − 1 | 未給 | `a positive integer less than len` |
 
+- **個數類之上限**(2026-12-25):組數與曲線點數以 `rd.strictInt(…, { use: 'count', min: 1 }, …)`(位置參數為 `iseint(v, { use: 'count', min: 1 })`)判定,上限 4294967295(陣列長度之上限);逾者於配置組或曲線之前即失敗(`arrGammaHist` 之 `nCurve` 於擬合之後才檢查),訊息文字不變.
+- **列舉鍵**一律用 `rd.strictEnum(鍵, 預設, 可用值)`,不以 `rd.strict` 自寫比對與描述(由 `test/unit-strictOpt.test.mjs` 掃描 `src/`).
 - **SMA／EMA 之下限為 1**(第 873 項自定;主控認可):0 點之 SMA 除末點外全為 `null`、期數 0 之 EMA 權重 `alpha = 2` 使序列震盪,皆無意義.PMA 之 0 為只取當前點,有效.
 - **給了就檢測、與 mode 無關**(K3):`selectCount` 於 SMA／EMA、`selectCountHalf` 於給了 `selectCount` 之 PMA、`histGen` 給 `dx` 時之 `n`,雖不使用,給了而無效仍失敗.
 - **檢查順序**:`arrMovingAverage`、`histGen`、`arrGammaFit`、`arrGammaInv` 先檢 opt 再檢資料;`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 先檢 `arr` 再經 `histGen`(`arrGammaFit`)檢 opt;`rolling*` 與 `segmentKnots`、`fitGradeProbs` 沿既有順序先檢資料;`shrinkMean`、`poolByGroup` 先檢位置參數再讀 opt;迴歸三函數於擬合之前讀 `useRegIntercept`,失敗依 `useSync` 之通道.
@@ -283,7 +295,7 @@
 - **讀取之收斂**(2026-12-22,st1036;行為不變,除 `opt.debug: true` 時無效鍵多出警告):寬鬆數值鍵用 `rd.num`、布林用 `rd(鍵, false, isbol, …)`、嚴格非整數用 `rd.strictNum`、函數判定用 `isfun`、布林判定用 `isbol`、資料陣列非空用 `isarr1`;取大於 0 之有限數值用 `_arrFilterByEPnum`.盤點:Grep `rd\.read\(` 於 `src/` 恰 2 列(`src/core/check.mjs` 之共用檢查器、`src/regMpLine.mjs` 之 `interpX` 陣列);`Number\(rd\.strict` 於 `src/` 須 0 列(2026-12-22 實跑 2 列、0 列).wsemi 讀取器之轉值將 `-0` 轉為 `0`,故 `-0` 之輸入於結果回顯處得 `0`,`regPower` 之冪次為負奇數而 `interpX: -0` 者 `interpY` 由 `-Infinity` 變 `Infinity`(其餘計算值不變;README 破壞性變更;是否保留 `-0` 待裁).
 - **破壞性變更**(2026-12-04):上表之無效值由改用預設、忽略或當真值(`Infinity`、`1e300`、`'0x10'`)改為失敗;上列函數(`getOptReader` 讀者)之 opt 非一般物件改為失敗;`arrMovingAverage` 之 `selectCount` 非正整數由沿用 `selectCountHalf` 改為失敗(取代 Gitea #124 建議案之「非正整數視為未給」;遷移:不要給該鍵或給正整數);SMA／EMA 之 `selectCountHalf: 0` 改為失敗;`studentTInv` 之 `p` 無效由用 0.95 改為失敗.README〈Breaking changes〉已載.下游盤點(2026-12-04):各自有套件之呼叫點無一傳入上列之無效值.
 - **測試(分布參數、抽樣範圍、機率類參數、反函數)**:`test/unit-distParams.test.mjs`(每分布每鍵 × 非有效值與定義域界值、跨鍵關係、數字字串、抽取順序、上限恰為 1,000,000)、`test/unit-probParams.test.mjs`(機率類無效值、0/1 極限、單調/對稱/回代、`shape0`/`scale0`、迴歸資料陣列、收斂鍵之 debug 警告;回代用 `test/tools/independentCdf.mjs`,容差 1e-12 絕對機率).
-- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 26 個)、`test/arrMovingAverageSelectCount.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
+- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 32 個)、`test/arrMovingAverageSelectCount.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
 
 ## R18 opt 之讀取與固定訊息(V4、K9;2026-12-04,第 873 項,Gitea #279)
 

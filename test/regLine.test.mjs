@@ -1,5 +1,6 @@
 import regLine from '../src/regLine.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`regLine`, function() {
@@ -100,7 +101,7 @@ describe(`regLine`, function() {
         let r
         await regLine('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -110,7 +111,7 @@ describe(`regLine`, function() {
         let r
         await regLine([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -120,7 +121,7 @@ describe(`regLine`, function() {
         let r
         await regLine({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -130,7 +131,7 @@ describe(`regLine`, function() {
         let r
         await regLine(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -140,7 +141,7 @@ describe(`regLine`, function() {
         let r
         await regLine(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -183,7 +184,7 @@ describe(`regLine`, function() {
         let r
         await regLine([['a', 'b'], [null, 1], [undefined, undefined]])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'no effective data'
         assertApprox(r, rr)

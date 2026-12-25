@@ -1,3 +1,5 @@
+import arrMax from 'wsemi/src/arrMax.mjs'
+import arrMin from 'wsemi/src/arrMin.mjs'
 import { mean as ssMean } from 'simple-statistics'
 import jt from '../jStat.mjs'
 import { fail, readRanks, readInt, readObj, readList } from './check.mjs'
@@ -162,8 +164,8 @@ let ar1Fill = (out, lo, hi, a, gauss) => {
 //值 = Φ(√rho c + √(1 − rho) e)(Φ 為 jStat 之常態分布函數), 只填 [lo, hi) 內實際有值之位置, 其餘 NaN; 回傳一般陣列之陣列
 let panelOf = (P, M, gauss) => {
     let n = P[0].v.length
-    let lo = Math.min(...P.map((p) => p.lo))
-    let hi = Math.max(...P.map((p) => p.hi))
+    let lo = arrMin(P.map((p) => p.lo))
+    let hi = arrMax(P.map((p) => p.hi))
     let c = new Float64Array(n)
     ar1Fill(c, lo, hi, M.phiC, gauss)
     let a = Math.sqrt(M.rho)

@@ -44,7 +44,7 @@ function rollingRank(values, opt) {
     if (phase !== null && phase.length !== n) {
         throw fail('opt.phase', 'an array of non-negative integers with the same length as values')
     }
-    let ties = rd.strict('ties', 'half', (x) => x === 'strict' || x === 'half', `one of 'half', 'strict'`)
+    let ties = rd.strictEnum('ties', 'half', ['half', 'strict'])
     let W = rd.strictInt('window', 180, { min: 1 }, 'a positive integer')
     let half = ties === 'half'
 

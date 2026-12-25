@@ -1,5 +1,6 @@
 import regPower from '../src/regPower.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`regPower`, function() {
@@ -87,7 +88,7 @@ describe(`regPower`, function() {
         let r
         await regPower('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -97,7 +98,7 @@ describe(`regPower`, function() {
         let r
         await regPower([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -107,7 +108,7 @@ describe(`regPower`, function() {
         let r
         await regPower({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -117,7 +118,7 @@ describe(`regPower`, function() {
         let r
         await regPower(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -127,7 +128,7 @@ describe(`regPower`, function() {
         let r
         await regPower(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -148,7 +149,7 @@ describe(`regPower`, function() {
         let r
         await regPower([['a', 'b'], [null, 1], [undefined, undefined]])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'no effective data'
         assertApprox(r, rr)

@@ -65,7 +65,7 @@ let SXY = 8
 let NF = 10
 
 
-//addInto, 把 (h, l) 加入 s[k](高位)、s[k + 1](低位): TwoSum 取回加法之誤差, 併低位後重新正規化
+//addInto, 把 (h, l) 加入 s[k](高位)、s[k + 1](低位): TwoSum 取回加法之誤差, 併低位後重新正規化(blockSumTest 之塊和亦用之)
 let addInto = (s, k, h, l) => {
     let a = s[k]
     let t = a + h
@@ -231,4 +231,4 @@ let corrWindows = (a, b, W) => {
 }
 
 
-export { corrWindows, scanWindows, centered, prodErr, SX, SY, SXX, SXY }
+export { corrWindows, scanWindows, centered, prodErr, addInto, SX, SY, SXX, SXY }

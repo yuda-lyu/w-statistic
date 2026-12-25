@@ -37,12 +37,12 @@ let moments = (vs) => {
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
- * @param {Integer} [opt.n=30] 輸入直方圖分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
+ * @param {Integer} [opt.n=30] 輸入直方圖分組數量1至4294967295之整數(可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
  * @param {Number|String} [opt.min=null] 輸入直方圖分組最小值數字(有效數字)，非有效數字視為未給(用數據最小值)
  * @param {Number|String} [opt.max=null] 輸入直方圖分組最大值數字(有效數字)，非有效數字視為未給(用數據最大值)
  * @param {Number|String} [opt.shape0=null] 輸入最佳化起點之shape(調校值，資料之原座標)，須為大於0之有效數字，其餘視為未給。最佳化一律自資料之動差估計(shape為平均²÷變異，scale為變異÷平均)起；shape0、scale0任一有給者另自該起點擬合一次(未給之一方用動差估計)，取平方差和較小者
  * @param {Number|String} [opt.scale0=null] 輸入最佳化起點之scale(調校值，資料之原座標)，同opt.shape0
- * @returns {Object} 回傳參數物件；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'，範圍內無資料或資料全部相同reject Error('r <= 0')，無法擬合(所得不優於密度全為0者，或shape小於1e-5〔min至max之寬度逾資料平均約1e5倍時可能停在密度幾近0之處〕，或shape逾1e12〔資料之變異係數約小於1e-6，密度已受捨入誤差支配〕，或scale非有限正數)reject'can not fit gamma distribution'
+ * @returns {Object} 回傳參數物件；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或資料全部相同reject Error('r <= 0')，無法擬合(所得不優於密度全為0者，或shape小於1e-5〔min至max之寬度逾資料平均約1e5倍時可能停在密度幾近0之處〕，或shape逾1e12〔資料之變異係數約小於1e-6，密度已受捨入誤差支配〕，或scale非有限正數)reject Error('can not fit gamma distribution')
  * @example
  *
  * async function test() {
@@ -642,14 +642,14 @@ async function arrGammaFit(arr, opt = {}) {
 
     //n, 決定分組數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
     let rd = getOptReader('w-statistic arrGammaFit', opt)
-    let bin_n = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
+    let bin_n = rd.strictInt('n', 30, { use: 'count', min: 1 }, 'a positive integer')
 
     //check arr
     if (!isarr(arr)) {
-        return Promise.reject('arr is not an array')
+        return Promise.reject(new Error('arr is not an array'))
     }
     if (size(arr) === 0) {
-        return Promise.reject('arr is not an effective array')
+        return Promise.reject(new Error('arr is not an effective array'))
     }
 
     //shape0, 最佳化起點(寬鬆鍵, V4): 未給或無效為null(只用動差起點); 下列四鍵經rd讀取
@@ -669,7 +669,7 @@ async function arrGammaFit(arr, opt = {}) {
 
     //check
     if (size(rs) === 0) {
-        return Promise.reject(`no effective data`)
+        return Promise.reject(new Error(`no effective data`))
     }
 
     //rmin, rmax, dx
@@ -679,7 +679,7 @@ async function arrGammaFit(arr, opt = {}) {
 
     //check, 範圍寬度溢位者無從分組
     if (!Number.isFinite(dx)) {
-        return Promise.reject('can not fit gamma distribution')
+        return Promise.reject(new Error('can not fit gamma distribution'))
     }
 
     //bs, 恰在組界之值(差在捨入誤差內)歸左組, 使分組不隨資料之單位改變
@@ -761,7 +761,7 @@ async function arrGammaFit(arr, opt = {}) {
     //shape逾1e12(變異係數約小於1e-6)時密度之捨入誤差逾1%且隨shape倍增, 目標函數已無從比較; 皆視為無法擬合
     let y0 = sumBy(qs, (q) => q.y ** 2)
     if (!(best.y < y0 && shape >= 1e-5 && shape <= 1e12 && scale > 0 && scale < Infinity)) {
-        return Promise.reject('can not fit gamma distribution')
+        return Promise.reject(new Error('can not fit gamma distribution'))
     }
 
     //arrPdf, arrCounts, 原座標之[組中心, 直方圖值, 擬合值]

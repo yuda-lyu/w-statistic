@@ -18,9 +18,9 @@ import ss from './simpleStatistics.mjs'
  * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
  * @param {Number} [opt.interpX=null] 輸入經由回歸結果內插指定x值數字，±Infinity視為未給，預設null
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
- * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該訊息字串)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
+ * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該Error)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
- * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；arr非陣列或空陣列丟錯或reject'arr is not an effective array'，無任何有效點(含[null]、[undefined]、[{}])丟錯或reject'no effective data'
+ * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；arr非陣列或空陣列丟錯或reject Error('arr is not an effective array')，無任何有效點(含[null]、[undefined]、[{}])丟錯或reject Error('no effective data')
  * @example
  *
  * async function test() {
@@ -196,11 +196,11 @@ function regLine(arr, opt = {}) {
                 return r
             }
             else {
-                return Promise.reject(`no effective data`)
+                return Promise.reject(new Error(`no effective data`))
             }
         }
         catch (err) {
-            return Promise.reject(err.message)
+            return Promise.reject(err)
         }
     }
 

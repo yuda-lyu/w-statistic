@@ -7,6 +7,7 @@ import regPoly from '../src/regPoly.mjs'
 import regPower from '../src/regPower.mjs'
 import regMpLine from '../src/regMpLine.mjs'
 import codeOnly from './tools/codeOnly.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R21: 套件之函數於任何路徑(含失敗路徑)不輸出 console(診斷輸出與遮罩規格 D2: 預設不輸出資料值); 失敗只經 reject / throw
@@ -34,7 +35,7 @@ describe(`unit-noConsole 失敗路徑不輸出 console(R21)`, function() {
         return calls
     }
 
-    it(`迴歸之非同步失敗路徑(空陣列、無有效資料、無效選項): reject 之值不變且不輸出 console`, async function() {
+    it(`迴歸之非同步失敗路徑(空陣列、無有效資料、無效選項): reject 為 Error、訊息不變且不輸出 console`, async function() {
         let pts = [[1, 2], [2, 4], [3, 6]]
         let cases = [
             ['regLine 空陣列', () => regLine([]), 'arr is not an effective array'],
@@ -60,7 +61,7 @@ describe(`unit-noConsole 失敗路徑不輸出 console(R21)`, function() {
             })
             assert.ok(got.rejected, `${name}: 應 reject`)
             if (msg !== null) {
-                assert.strictEqual(got.value, msg, `${name}: reject 之值`)
+                assert.strictEqual(errText(got.value), msg, `${name}: reject 之訊息`)
             }
             assert.deepStrictEqual(calls.map((c) => c[0]), [], `${name}: 不得輸出 console`)
         }

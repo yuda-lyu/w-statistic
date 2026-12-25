@@ -23,10 +23,10 @@ let gammaInv = (ratio, shape, scale) => {
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number|String} ratio 輸入指定位置浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
+ * @param {Number|String} ratio 輸入指定位置浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject Error('invalid ratio: must be a number from 0 to 1')(訊息不含傳入值)
  * @param {Object} [opt={}] 輸入設定物件，預設{}(另讀min、max，同arrGammaFit；不轉傳shape0、scale0)；給了而非一般物件時reject
- * @param {Integer} [opt.n=30] 輸入直方圖分組數量正整數(安全整數，可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
- * @returns {Object} 回傳物件，鍵inv為反函數值，其餘鍵同arrGammaFit之回傳；ratio為0、1時inv為0、Infinity；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'，無法擬合reject'can not fit gamma distribution'(同arrGammaFit)，反函數為NaN(ratio約1e-300以下且shape約100以上)reject'can not compute inverse'
+ * @param {Integer} [opt.n=30] 輸入直方圖分組數量1至4294967295之整數(可為數字字串)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')
+ * @returns {Object} 回傳物件，鍵inv為反函數值，其餘鍵同arrGammaFit之回傳；ratio為0、1時inv為0、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，無法擬合reject Error('can not fit gamma distribution')(同arrGammaFit)，反函數為NaN(ratio約1e-300以下且shape約100以上)reject Error('can not compute inverse')
  * @example
  *
  * async function test() {
@@ -54,19 +54,19 @@ async function arrGammaInv(arr, ratio, opt = {}) {
 
     //n, 決定分組數(嚴格鍵): 給了而無效即reject, 先於資料之檢查
     let rd = getOptReader('w-statistic arrGammaInv', opt)
-    let bin_n = rd.strictInt('n', 30, { min: 1 }, 'a positive integer')
+    let bin_n = rd.strictInt('n', 30, { use: 'count', min: 1 }, 'a positive integer')
 
     //check arr
     if (!isarr(arr)) {
-        return Promise.reject('arr is not an array')
+        return Promise.reject(new Error('arr is not an array'))
     }
     if (size(arr) === 0) {
-        return Promise.reject('arr is not an effective array')
+        return Promise.reject(new Error('arr is not an effective array'))
     }
 
     //check ratio, 機率類參數: 有效數字且在0~1
     if (!isenum(ratio, { use: 'ratio' })) {
-        return Promise.reject('invalid ratio: must be a number from 0 to 1')
+        return Promise.reject(new Error('invalid ratio: must be a number from 0 to 1'))
     }
     ratio = Number(ratio)
 
@@ -96,7 +96,7 @@ async function arrGammaInv(arr, ratio, opt = {}) {
 
     //check, jStat於極小之ratio(約1e-300以下)且shape大(約100以上)時得NaN
     if (Number.isNaN(r)) {
-        return Promise.reject('can not compute inverse')
+        return Promise.reject(new Error('can not compute inverse'))
     }
 
     return {

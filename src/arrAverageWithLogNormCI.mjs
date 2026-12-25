@@ -14,9 +14,9 @@ import arrAverageWithNormCI from './arrAverageWithNormCI.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrAverageWithLogNormCI.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number|String} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject'invalid p: must be a number from 0 to 1'(mode無效reject"invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'"；訊息不含傳入值)；單尾之p為0或1時界取exp(±Infinity)即Infinity或0(資料全同亦然)
+ * @param {Number|String} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject Error('invalid p: must be a number from 0 to 1')(mode無效reject Error("invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'")；訊息不含傳入值)；單尾之p為0或1時界取exp(±Infinity)即Infinity或0(資料全同亦然)
  * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，預設'two-tailed'
- * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
+ * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')
  * @example
  *
  * async function test() {
@@ -70,21 +70,21 @@ async function arrAverageWithLogNormCI(arr, p, mode = 'two-tailed') {
 
     //check arr
     if (!isarr(arr)) {
-        return Promise.reject('arr is not an array')
+        return Promise.reject(new Error('arr is not an array'))
     }
     if (size(arr) === 0) {
-        return Promise.reject('arr is not an effective array')
+        return Promise.reject(new Error('arr is not an effective array'))
     }
 
     //check p, 機率類參數: 有效數字且在0~1
     if (!isenum(p, { use: 'ratio' })) {
-        return Promise.reject('invalid p: must be a number from 0 to 1')
+        return Promise.reject(new Error('invalid p: must be a number from 0 to 1'))
     }
     p = Number(p)
 
     //check mode
     if (mode !== 'two-tailed' && mode !== 'upper-tail' && mode !== 'lower-tail') {
-        return Promise.reject(`invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'`)
+        return Promise.reject(new Error(`invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'`))
     }
 
     //取大於0之有限數值並取log, ±Infinity與非數值同樣排除
@@ -96,7 +96,7 @@ async function arrAverageWithLogNormCI(arr, p, mode = 'two-tailed') {
 
     //check
     if (n === 0) {
-        return Promise.reject(`no effective data`)
+        return Promise.reject(new Error(`no effective data`))
     }
 
     //arrAverageWithNormCI

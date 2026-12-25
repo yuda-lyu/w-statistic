@@ -16,6 +16,7 @@ import arrLogNormHist from '../src/arrLogNormHist.mjs'
 import bin from '../src/bin.mjs'
 import histGen from '../src/histGen.mjs'
 import regMpLine from '../src/regMpLine.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R4〈統計類例外〉(跨套件規格〈輸入參數之檢測機制〉〈統計類例外〉): 彙總、分布、擬合函數之資料陣列內不屬有效數字之元素不入個數與計算、不使入口失敗;
@@ -118,7 +119,7 @@ describe(`unit-invalidElem 彙總類函數之逐種類無效元素(R4)`, functio
             ['arrLogNormHist', () => arrLogNormHist(arr)],
         ]
         for (let [name, f] of rejects) {
-            await assert.rejects(f, (e) => e === 'no effective data', `${tag} ${name}`)
+            await assert.rejects(f, (e) => errText(e) === 'no effective data', `${tag} ${name}`)
         }
         assert.deepStrictEqual(bin(arr, 2), [], `${tag} bin`)
         assert.strictEqual(await histGen(arr, () => 0), null, `${tag} histGen`)

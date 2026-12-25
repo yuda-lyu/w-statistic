@@ -82,11 +82,11 @@ let MAX_TRIES = 1000000
  * 抽樣用jStat之抽樣方法; kumaraswamy無抽樣方法, 以jStat之均勻亂數代入其反函數。
  * 任一次抽得NaN或±Infinity即reject Error('invalid sample: must be a finite number')而不重抽(重抽會使分布偏掉), 如beta之alpha、beta皆為0.001時約四分之一為NaN。
  * 已知限制: jStat之亂數源可由jStat.setRandom替換, 但poisson於l>=10時直接用Math.random, 不受其控制。
- * pareto、tukey、binomial、negbin、hypgeom無抽樣方法, reject'invalid <name>.sample'。
+ * pareto、tukey、binomial、negbin、hypgeom無抽樣方法, reject Error('invalid <name>.sample')。
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/sampleRandom.test.js Github}
  * @memberOf w-statistic
- * @param {String} name 輸入統計分布名稱；非支援之名稱reject'invalid name: must be a supported distribution name'(訊息不含傳入值)
+ * @param {String} name 輸入統計分布名稱；非支援之名稱reject Error('invalid name: must be a supported distribution name')(訊息不含傳入值)
  * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，各鍵讀取拋錯時reject該鍵之訊息；分布參數鍵見上列
  * @param {Integer} [opt.num=1] 輸入產生亂數數量正整數(安全整數，可為數字字串)，undefined、null為未給而用1，給了而無效時reject Error('invalid opt.num: must be a positive integer')，預設1
  * @param {Number|String} [opt.low=null] 輸入亂數之最小限制值，須為有效數字，或-Infinity代表下側無界；其餘reject Error('invalid opt.low: must be a number')，預設null
@@ -139,9 +139,9 @@ async function sampleRandom(name, opt = {}) {
     let dist = DISTS.get(name)
     if (dist === undefined) {
         if (NOSAMPLE.includes(name)) {
-            return Promise.reject(`invalid ${name}.sample`)
+            return Promise.reject(new Error(`invalid ${name}.sample`))
         }
-        return Promise.reject('invalid name: must be a supported distribution name')
+        return Promise.reject(new Error('invalid name: must be a supported distribution name'))
     }
 
     //ps, 分布參數(嚴格鍵): 未給、無效皆拋錯; 檢測之值即使用之值

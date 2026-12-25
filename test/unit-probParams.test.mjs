@@ -18,6 +18,7 @@ import segmentKnots from '../src/segmentKnots.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import jt from '../src/jStat.mjs'
 import { normalCdf, gammaP } from './tools/independentCdf.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R17(機率類參數): 以isenum(v, { use: 'ratio' })判定、Number取值; 無效時之通道與訊息沿用現行
@@ -37,7 +38,7 @@ let errOf = async (f) => {
         return null
     }
     catch (e) {
-        return typeof e === 'string' ? e : e.message
+        return errText(e)
     }
 }
 

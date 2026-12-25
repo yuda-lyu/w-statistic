@@ -1,5 +1,6 @@
 import regPoly from '../src/regPoly.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 import polyFitNormalEq from './tools/polyFitNormalEq.mjs'
 
 
@@ -165,7 +166,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -175,7 +176,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -185,7 +186,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -195,7 +196,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -205,7 +206,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -273,7 +274,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly([['a', 'b'], [null, 1], [undefined, undefined]], 2)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'no effective data'
         assertApprox(r, rr)
@@ -297,7 +298,7 @@ describe(`regPoly`, function() {
         let r
         await regPoly([[1, 2], [2, 3]], 2)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         assertApprox(typeof r, 'string')
     })
@@ -308,7 +309,7 @@ describe(`regPoly`, function() {
             let r
             await regPoly([[1, 2], [2, 3], [3, 5]], degree)
                 .catch((err) => {
-                    r = err
+                    r = errText(err)
                 })
             let rr = 'invalid degree: must be a positive integer'
             assertApprox(r, rr)

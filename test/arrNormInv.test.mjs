@@ -1,5 +1,6 @@
 import arrNormInv from '../src/arrNormInv.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`arrNormInv`, function() {
@@ -43,7 +44,7 @@ describe(`arrNormInv`, function() {
         let r
         await arrNormInv('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -53,7 +54,7 @@ describe(`arrNormInv`, function() {
         let r
         await arrNormInv([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an effective array'
         assertApprox(r, rr)
@@ -63,7 +64,7 @@ describe(`arrNormInv`, function() {
         let r
         await arrNormInv({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -73,7 +74,7 @@ describe(`arrNormInv`, function() {
         let r
         await arrNormInv(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)
@@ -83,7 +84,7 @@ describe(`arrNormInv`, function() {
         let r
         await arrNormInv(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'arr is not an array'
         assertApprox(r, rr)

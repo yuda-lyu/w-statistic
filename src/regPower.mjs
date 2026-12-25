@@ -16,12 +16,12 @@ import regLine from './regLine.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/regPower.test.js Github}
  * @memberOf w-statistic
- * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，點(整列)內x或y為±Infinity(含'Infinity'、'1e400'等字串)、非數值(含null、布林、物件、'0x10'等)或不大於0(取log無定義)者，整點不計入，不使入口失敗；無任何可用點時同步版丟錯、非同步版reject'no effective data'
+ * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，點(整列)內x或y為±Infinity(含'Infinity'、'1e400'等字串)、非數值(含null、布林、物件、'0x10'等)或不大於0(取log無定義)者，整點不計入，不使入口失敗；無任何可用點時同步版丟錯、非同步版reject Error('no effective data')
  * @param {Object} [opt={}] 輸入設定物件，預設{}；只讀自有屬性；不可讀(如已撤銷之Proxy)或非一般物件之opt、讀取拋錯之鍵視為未給
  * @param {Number} [opt.interpX=null] 輸入經由回歸結果內插指定x值數字，±Infinity視為未給，預設null
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
- * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject錯誤訊息；arr非陣列或空陣列丟錯或reject'arr is not an effective array'，無任何有效點(含[null]、[undefined]、[{}])丟錯或reject'no effective data'
+ * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；arr非陣列或空陣列丟錯或reject Error('arr is not an effective array')，無任何有效點(含[null]、[undefined]、[{}])丟錯或reject Error('no effective data')
  * @example
  *
  * async function test() {
@@ -182,11 +182,11 @@ function regPower(arr, opt = {}) {
                 return r
             }
             else {
-                return Promise.reject(`no effective data`)
+                return Promise.reject(new Error(`no effective data`))
             }
         }
         catch (err) {
-            return Promise.reject(err.message)
+            return Promise.reject(err)
         }
     }
 

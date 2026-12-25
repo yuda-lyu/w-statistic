@@ -3,6 +3,7 @@ import arrNormHist from '../src/arrNormHist.mjs'
 import arrLogNormHist from '../src/arrLogNormHist.mjs'
 import arrGammaHist from '../src/arrGammaHist.mjs'
 import arrNormInv from '../src/arrNormInv.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本R4(統計類例外): 有效元素不足(0個)時依各函數之無可用數值通道失敗; 本庫以Promise reject固定訊息'no effective data'為通道(arrGammaHist、arrNormInv等同).
@@ -12,14 +13,14 @@ import arrNormInv from '../src/arrNormInv.mjs'
 
 let NO = 'no effective data'
 
-//rejectValue, 取reject之值(非同步拋錯亦收), 未reject則回特殊標記物件
+//rejectValue, 取reject之訊息(須為Error; 非同步拋錯亦收), 未reject則回特殊標記物件
 async function rejectValue(fn) {
     try {
         let v = await fn()
         return { resolved: v }
     }
     catch (err) {
-        return { rejected: err }
+        return { rejected: errText(err) }
     }
 }
 
@@ -50,7 +51,7 @@ describe(`arrNormHist、arrLogNormHist 無有效元素(規則帳本R4)`, functio
                 for (let a of ALLBAD) {
                     let r = await rejectValue(() => fn.call(a, { n: 5 }))
                     assert.ok('rejected' in r, `全無效之輸入不得resolve`)
-                    assert.strictEqual(r.rejected, NO, `reject值須為固定訊息(實際型別${typeof r.rejected})`)
+                    assert.strictEqual(r.rejected, NO, `reject之訊息須為固定訊息`)
                 }
             })
 

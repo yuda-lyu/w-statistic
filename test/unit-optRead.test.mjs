@@ -1,6 +1,7 @@
 import assert from 'assert'
 import fs from 'fs'
 import * as ws from '../src/WStatistic.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R18(opt 之讀取與訊息): 跨套件規格〈輸入參數之檢測機制〉
@@ -28,6 +29,7 @@ let CALLS = {
     arrNormHist: [(o) => ws.arrNormHist(arr, o), ['n', 'nCurve'], ['dx', 'min', 'max']],
     aucIncrement: [(o) => ws.aucIncrement([{ ...ser, covariates: [rank] }], o), ['layers', 'minClass', 'strataBy', 'regress'], []],
     bin: [(o) => ws.bin(arr, 3, o), [], ['min', 'max']],
+    blockSumTest: [(o) => ws.blockSumTest(arr, [1, 2], o), ['minBlock', 'minActive'], []],
     clusterPropCI: [(o) => ws.clusterPropCI([0.1, 0.2, 0.3], o), ['level', 'count', 'seed', 'rng'], []],
     familyMaxZ: [(o) => ws.familyMaxZ([{ v: 1, nul: [0, 1, 2], shifts: [1, 2, 3] }], o), ['level'], []],
     fitGradeProbs: [(o) => ws.fitGradeProbs([{ grade: [0, 1], label: [0, 1], lo: 0, hi: 2 }], 2, o), ['minCount'], []],
@@ -52,6 +54,7 @@ let CALLS = {
     shiftCapacity: [(o) => ws.shiftCapacity(100, o), ['step', 'margin'], []],
     shiftMeanDiff: [(o) => ws.shiftMeanDiff([{ value: ser.score, select: ser.label, lo: 0, hi: 6 }], [1, 2], o), ['step'], []],
     shrinkMean: [(o) => ws.shrinkMean(arr, arr, o), ['c'], []],
+    signFlipMaxZ: [(o) => ws.signFlipMaxZ([arr, rank.concat(rank).slice(0, arr.length)], 2, o), ['count', 'step', 'seed', 'rng'], []],
     trimRange: [(o) => ws.trimRange(0, 12, o), ['step', 'phase'], []],
 }
 
@@ -65,7 +68,7 @@ let settle = async (f) => {
         return { v: await f() }
     }
     catch (e) {
-        return { err: typeof e === 'string' ? e : String(e && e.message) }
+        return { err: errText(e) }
     }
 }
 

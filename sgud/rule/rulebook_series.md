@@ -1,10 +1,10 @@
-# 規則帳本:位置對齊之序列函數(R6～R14、R19、R22)
+# 規則帳本:位置對齊之序列函數(R6～R14、R19、R22、R25、R26)
 
 本檔為 `sgud/rule/rulebook.md` 之分冊(索引見該檔開頭).2026-12-03 收入交易趨勢評估方法庫之原型(Gitea #274)中之一般統計函數 19 個(跨套件規格〈函數歸屬與數值計算來源〉一:同類函數歸同一自有套件;二:成熟外部套件所提供之函數優先).
 
 ## R6 位置對齊之序列函數之類別例外(跨套件規格〈函數歸屬與數值計算來源〉一.5)
 
-**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14)與 `rollingResid`(R19)與 `shrinkMean`、`poolByGroup`(R22;2026-12-07,使用端之需求〔Gitea #317〕:輸入為逐項對應之合計、次數、群號,輸出逐項對應,略過即錯位).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`resid.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
+**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14)與 `rollingResid`(R19)與 `shrinkMean`、`poolByGroup`(R22;2026-12-07,使用端之需求〔Gitea #317〕:輸入為逐項對應之合計、次數、群號,輸出逐項對應,略過即錯位)與 `blockSumTest`(R25)、`signFlipMaxZ`(R26;依位置切塊,略過即使其後各塊錯位).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`resid.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
 
 **為何不適用 R4〈統計類例外〉之「略過」**:這些函數之輸入為逐根對應之序列(分數與目標、值與旗標、各條件之位階、相位),輸出亦逐根對應或以位置計算(位移、視窗、轉折點之索引);略過一個元素即錯位,結果全錯.故以「缺值佔位、保留位置」代替「略過」.
 
@@ -12,7 +12,7 @@
 
 | 參數種類 | 有效數字(wsemi `isenum`;數字字串轉數值) | 非有效數字(`null`、`undefined`、標記字串、`NaN`、`±Infinity`、布林、物件、陣列、包裝物件、稀疏陣列之空位) |
 |---|---|---|
-| 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`;`rollingResid` 之 `y`、`x`) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
+| 數值序列(`score`、`value`、`values`、`x`、`y`、`xs[k]`、`nul`;`rollingResid` 之 `y`、`x`;`blockSumTest` 之 `x`;`signFlipMaxZ` 之 `series[j]` 另不得有缺值,見 R26) | 取其值 | 缺值 `NaN`,保留位置,不使入口失敗 |
 | 目標(`label`) | 須恰為 0 或 1(wsemi `iseint`;數字字串轉換後有精度遺失者如 `'1.00000000000000001'` 不算),其餘拋錯 `invalid <名>[i]: must be 0, 1 or a missing value` | 缺值 `NaN` |
 | 位階(`rank`、`ranks[j]`) | 須在 [0, 1],其餘拋錯 | 缺值 `NaN` |
 | 級(`grade`、`grades[j]`) | 須為 [0, 級數) 之整數,其餘拋錯 | 缺值 `NaN` |
@@ -27,9 +27,9 @@
 - 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
 - 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs` 可算之根為 0 拋錯).
 
-**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`、`shrinkMean.mjs`、`poolByGroup.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
+**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`、`shrinkMean.mjs`、`poolByGroup.mjs`、`blockSumTest.mjs`、`signFlipMaxZ.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
 
-**測試**:`test/unit-seriesInput.test.mjs`(2026-12-03 之 19 個函數之共通契約:嚴格鍵、不可讀之陣列、K9、回傳一般陣列、匯出;R13、R14、R22 之函數之同類案在 `test/unit-aucIncrement.test.mjs`、`test/unit-surrogatePanel.test.mjs`、`test/unit-shrinkMean.test.mjs`);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案;視窗鍵與非視窗鍵之嚴格性另見 R17 之 `test/unit-windowOpt.test.mjs`、`test/unit-strictOpt.test.mjs`.
+**測試**:`test/unit-seriesInput.test.mjs`(2026-12-03 之 19 個函數與 `blockSumTest`、`signFlipMaxZ` 之共通契約:嚴格鍵、不可讀之陣列、K9、回傳一般陣列、匯出;R13、R14、R22 之函數之同類案在 `test/unit-aucIncrement.test.mjs`、`test/unit-surrogatePanel.test.mjs`、`test/unit-shrinkMean.test.mjs`);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案;視窗鍵與非視窗鍵之嚴格性另見 R17 之 `test/unit-windowOpt.test.mjs`、`test/unit-strictOpt.test.mjs`.
 
 ## R7 循環位移檢驗(`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`)
 
@@ -105,7 +105,7 @@
 | `lo`、`hi`、`mask` | `rocAuc` | 嚴格 | 決定樣本集合 |
 | `step` | `shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`trimRange`、`shiftAucIncrement` | 嚴格 | 決定對齊(相位) |
 | `margin`、`count`、`minDistinct` | `shiftCapacity`、`makeShifts` | 嚴格 | 檢驗設計 |
-| `seed`、`rng` | `makeShifts`、`makeSurrogatePanel` | 嚴格 | 決定可重現性(§11) |
+| `seed`、`rng` | `makeShifts`、`makeSurrogatePanel`、`signFlipMaxZ` | 嚴格 | 決定可重現性(§11) |
 | `level` | `familyMaxZ` | 嚴格 | 檢驗設計(門檻) |
 | `phase` | `trimRange`、`rollingRank` | 嚴格 | 決定對齊 |
 | `reverse` | `gradeQuantile` | 嚴格 | 決定級之方向(口徑) |
@@ -116,9 +116,11 @@
 | `lambda` | `segmentKnots` | 嚴格 | 決定切法(口徑;R17) |
 | `layers`、`strataBy`、`minClass`、`regress` | `aucIncrement`、`shiftAucIncrement` | 嚴格 | 決定統計量之口徑(層、迴歸、可計之序列;R13) |
 | `c` | `shrinkMean`、`poolByGroup` | 嚴格 | 決定收縮之量(口徑;R17、R22) |
+| `minBlock`、`minActive` | `blockSumTest` | 嚴格 | 檢驗設計(何時不給結論;R25) |
+| `count`、`step` | `signFlipMaxZ` | 嚴格 | 檢驗設計(翻號次數、起點之步長;R26) |
 
 - 嚴格鍵以 wsemi `getOptReader` 之 `rd.strict`／`rd.strictInt` 讀(給了而無效拋 `invalid opt.<鍵>: must be …`;有嚴格鍵之函數拒非一般物件之 opt:`invalid opt: must be a readable object`,V4);2026-12-04 起上表各鍵皆嚴格(原調校值 `window`、`minCount`、`lambda` 改嚴格,R17),本冊函數已無調校值鍵.數值鍵收數字字串(K7).
-- 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 24 個)、`test/unit-strictOpt.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).
+- 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 32 個)、`test/unit-strictOpt.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).
 
 ## R12 新增或搬入計算函數須先查已依賴之外部套件(〈函數歸屬與數值計算來源〉二)
 
@@ -148,6 +150,8 @@
 | `regLinearSpline` | 無 | `cubic_spline` 為三次內插、`QR`/`cholesky` 為一般矩陣原語,皆非帽形一次樣條之最小平方 | 可解(稠密 SVD,O(n·m²)) | 無 | 自寫(Givens 帶狀 QR;理由見 R10);外部作參考解 |
 | `shrinkMean`(2026-12-07,R22) | 無收縮平均(`mean` 為無先驗之平均;`bayesianClassifier` 為分類器).`combineMeans(sum/cnt, cnt, 0, c)` 與 `weightedMean([sum/cnt, 0], [cnt, c])` 數學上等於本定義,但契約不同:收「平均」而非「合計」,須先除 `sum ÷ cnt`(`cnt` 為 0 即 NaN,本定義得 `sum ÷ c`)、多兩次捨入(隨機 20 萬組有 12539 組與直接除法差,最大相對差 3.5e-16) | 無(`pooledvariance`、`pooledstdev` 為合併變異數) | 無(最小平方,無嶺迴歸之懲罰項) | 無 | 自寫(單一除法 `sum ÷ (cnt + c)`);參考解為直接公式與 BigInt 精確有理數 |
 | `poolByGroup`(2026-12-07,R22) | 無依群號之匯集;群內之合計**外部** `sum`(Kahan–Babuska 補償加總) | `sum`(無補償);`pooledvariance` 收「陣列之陣列」而非群號、求變異數 | 無 | 無 | 群之分組與除法自寫(外部無依群匯集之函數);合計外部 `sum`;參考解為 BigInt 精確加總 |
+| `blockSumTest`(2026-12-25,R25) | 無批次平均、無依塊之標準誤;`tTest` 只回獨立樣本之 t 值而無 p;`sampleVariance`、`mean`、`sum` 為單一陣列之統計量 | `studentt.cdf`:z 很大時內部相消而得 0、自由度很大而 z 近 0 時連分數未收斂(實測見 R25);`beta.cdf` 可用 | 無 | 無 | 塊長 × 切點之結構自寫(外部無);變異數、平均、總和**外部** `sampleVariance`、`mean`、`sum`;p **外部** `beta.cdf`;參考解為 BigInt 定點 |
+| `signFlipMaxZ`(2026-12-25,R26) | `permutationTest` 為打散兩組樣本之平均差(定義不同);無翻號、無 max-T | 無 | 無 | 無 | 翻號、計數、族內最大值自寫(外部無);總和**外部** `sum`;亂數用 `core/rng.mjs`;參考解為 BigInt 有理數之窮舉 |
 
 **盤點指令**:新增 `src/` 之計算函數時,於報告附本表之新列;Grep `from 'simple-statistics'|from 'jstat'|ml-regression` 於 `src/` 得現行採用外部之站點.
 
@@ -268,3 +272,85 @@
 7. **簽章**(2026-12-07 主控裁定;改定時尚未發布):`shrinkMean(sum, cnt, opt)`、`poolByGroup(sum, cnt, labels, K, opt)`——必須參數在位置、可選項在 `opt`(R6 一族之慣例;〈輸入參數之檢測機制〉K2),**不得改回帶預設之位置參數**.`opt` 之判準同本庫有嚴格鍵之函數(R18):`undefined`、`null` 為未給;一般物件(原型為 `Object.prototype` 或 `null`)才讀其自有屬性;其餘(數字、字串、布林、陣列、函數、類別實例、`Map`、不可讀之 Proxy)拒.故收件稿之寫法(第 3 或第 5 個位置引數給數字或數字字串)拋錯,不會被當成未給而靜默用預設 5.
 
 **測試**:`test/unit-shrinkMean.test.mjs`(定義與收縮之單調、隨機資料與直接公式逐位相同、整數資料與 BigInt 精確加總逐位相同〔K = 1、3、17;c = 0、5、12.5〕、單一成員之群 = shrinkMean、補償加總〔[1e16, 1, −1e16] 之和為 1〕與次序無關、缺值保留位置〔11 種無效值〕、分母為 0、空陣列、輸入檢測〔長度、負次數、群號越界、K、不可讀之陣列、訊息不含值〕、型別陣列、回傳一般陣列、匯出;`opt.c`〔未給、`null`、`{}`、`{ c: undefined }`、`{ c: null }` 用預設;數字字串與 -0;無效值拋 `invalid opt.c`;`opt` 非一般物件〔含舊寫法之位置數字〕拋 `invalid opt`;不可讀之 `opt` 與鍵存取器拋錯由 R18 之 `test/unit-optRead.test.mjs` 列舉〕;參考解 `exactRatio`〔BigInt 以 2^-1074 為單位精確加總,先自驗手算值〕與小數、量級混雜資料之相對差 <= 8 ε;極端量級 8 組與「極端之群不影響他群」〔合計或分母中途溢位、c 近上限、單一成員〕、`shrinkMean` 之 `cnt + c` 溢位〔含 cnt 與 c 不相等兩向〕;大值相消之極小餘量逐位等於精確值〔各步不溢位者;中途溢位者之 120 種次序〕;K 至最大安全整數;三個陣列參數之不可讀與不改動輸入;成員次序無關之逐位案〔三層量級相消之 720 種次序得精確值;次數量級懸殊之 120 種次序〕).指令:`npx mocha --no-parallel test/unit-shrinkMean.test.mjs --timeout 180000`.
+
+## R25 相依序列之總和之塊和檢定(`blockSumTest`;2026-12-25)
+
+**三層表**:
+
+| 層 | 內容 |
+|---|---|
+| 定義 | 相鄰各期相依之序列 x(n 個)之總和之標準誤,以連續而等長之塊之和之變異數估計:塊長 L 時 se = √(V × n ÷ L),z = Σx ÷ se,於自由度 floor(n ÷ L) − 1 之 t 分布求單尾 p |
+| 演算法 | 重疊批次平均(overlapping batch means):V 為每個尚有 `minBlock` 個完整塊之切點(0 … min(L, n − minBlock × L + 1) − 1)之完整塊和之樣本變異數之平均;多個塊長取 se 最大者(同值取 `lens` 中較前者).已知缺陷:塊數少時變異數之估計起伏大;相依長於塊長時低估;取最大者之自由度隨資料改變 |
+| 實作 | `src/blockSumTest.mjs`:先以 2 之冪縮放;視窗和 O(n)(區塊後綴 + 前綴,雙倍精度之累加用 `core/corr.mjs` 之 `addInto`);變異數為 simple-statistics `sampleVariance`(各切點先減其首塊之和);p 為 jStat `beta.cdf` |
+
+**規則**:
+1. **p 不用 jStat `studentt.cdf`**:其內部以 −z + √(z² + df) 組引數,z = 1e8 時相消而得 0;自由度 1e6 且 z 近 0 時誤差 3.5%.改用恆等式 P(T >= z) = I_{df ÷ (df + z²)}(df ÷ 2, 1 ÷ 2) ÷ 2(`beta.cdf`),與高精度參考值之相對差 <= 3e-7(p 自 1e-130 至 0.5).p 之下限為 `Number.MIN_VALUE`,不回 0(`oneTailP` 只收 (0, 1]).
+2. **判零只認全同**(同 `shiftMeanDiff`):不設與尺度有關之容差.x 全同者全部統計量 NaN;某塊長之各切點之塊和皆全同者(如週期恰為該塊長),該塊長 NaN 且不參與取最大.**視窗和不得改為前綴和相減**:相距塊長整數倍之視窗須以相同次序運算,內容相同之塊才得位元相同之和,否則捨入之殘差被當成變異.
+3. 缺值:`sum` 與統計量皆 NaN,`nMissing` 為個數;不略過、不當 0.完整塊數 < `opt.minBlock` 之塊長使整體亦 NaN,**不改用較短之塊**(改用短塊即改用較寬鬆之檢驗而不告知).`nActive` 以最短塊長、起點 0 計,末塊不足亦計.
+4. 起點無關:V 對全部切點取平均,結論不取決於自哪一個元素起切;仍隨塊長改變,故回傳 `each`.
+5. 不四捨五入;真值逾 `Number.MAX_VALUE` 者 NaN.
+
+**與原算法之對拍**(塊長 7、14、28;8 種序列各 400 筆,長度 40 ~ 309;有值之時機、總和、標準誤、z、所取之塊長全同):差異只有——原算法四捨五入至 6 位(p 最大差 5e-7)、以 `null` 表示不可算(本函數 NaN)、以相對於尺度 1e-12 之容差判零(本函數只認全同).
+
+**誤判率與檢出率**(模擬;判準與條件先寫定;`lens` [7, 14, 28]、期望值 0、單尾 p <= 0.05;各 20,000 組,標準誤 <= 0.36 個百分點;人造序列):
+
+| 序列 | 182 個元素 | 301 個元素 |
+|---|---|---|
+| 逐元素獨立 | 3.3% | 3.7% |
+| 每 14 個元素換一次狀態 | 5.5% | 5.9% |
+| 狀態長度隨機,平均 14 | 9.5% | 10.2% |
+| 狀態長度隨機,平均 21 | 12.6% | 12.7% |
+| 每 56 個元素換一次狀態(長於最長之塊) | 16.7% | 15.4% |
+| 整塊偏態:每 28 個元素一塊,0.9 之機率 +1/3、0.1 之機率 −3 | 48.6% | 32.2% |
+| 同上而正負號相反 | 1.5% | 1.9% |
+
+檢出率(期望總和為標準差之 2.5 倍、每 14 個元素換一次狀態):56、84、182、301 個元素為 44.6%、60.0%、76.1%、79.8%;標準差已知時約 81%.
+
+**測試**:`test/unit-blockSumTest.test.mjs`(與 `test/tools/exactBlock.mjs` 之 BigInt 定點參考解逐值比對;手算例;同值取較前者;判零;缺值、塊數不足、活躍塊數;極端量級;輸入檢測).指令:`npx mocha --no-parallel test/unit-blockSumTest.test.mjs --timeout 180000`.
+
+## R26 整塊翻號之族內校正(`signFlipMaxZ`;2026-12-25)
+
+**三層表**:
+
+| 層 | 內容 |
+|---|---|
+| 定義 | M 條同一時間軸之序列,零假設為各塊之和以 0 為中心對稱且塊間獨立;統計量 z = Σb ÷ √(Σb²)(b 為塊和);族內單尾 p 為翻號後「全部序列之最大 z」不小於該序列之 z 之比例(Westfall–Young 之 max-T,重抽方式為整塊翻號) |
+| 演算法 | 同一塊之正負號用於全部序列;2^K <= `count` 時窮舉(含實際之一組),p = 個數 ÷ 2^K;否則抽 `count` 次,p = (1 + 個數) ÷ (1 + `count`) |
+| 實作 | `src/signFlipMaxZ.mjs`;各序列與其塊和各以 2 之冪縮放;亂數 `core/rng.mjs`;同值容差 1e-9(同 `familyMaxZ`,算同值,保守) |
+
+**規則**:
+1. 頭尾不足 `len` 之塊**皆保留**:各起點之分子皆為序列之總和.捨去者各起點檢的是不同之量.
+2. K 只計「至少一條序列之塊和不為 0」之塊:全部皆 0 之塊翻號無作用,計入只使 `pMin` 虛低、並使應窮舉者改為抽樣.塊和全為 0 之序列之 z、p、pRaw 為 NaN,不參與最大值.
+3. 缺值、長度不一、空者拋錯(帶索引):缺一個元素即使該塊之和無意義,補值由呼叫端決定.
+4. 不併入 `familyMaxZ`:該函數雙尾、以循環位移為對照,零假設不同.
+5. **起點**:預設塊界自第 0 個元素起算.給 `opt.step` 時另取起點 step、2 × step、…(小於 `len`),各序列之 p 與 pRaw 取**各起點之最大者**;z 取 p 所在之起點者;`nBlock`、`nFlip`、`pMin` 為塊數最少之起點者(塊和全為 0 之起點沒有參與檢定,不計;否則 p 會小於 `pMin`);`exact` 為各起點皆窮舉.不得改為取平均或中位數(下表:誤判率逾名目).
+6. **捨入殘差不判為 0**:理論上為 0 而只剩捨入殘差之序列照常給 p(判零只認全同,同 `blockSumTest`);由呼叫端先歸零,寫於 JSDoc.
+
+**起點合併法之選擇**(判準先寫定再模擬:①每格誤判率 <= 5% + 2 倍標準誤〔5.31%;超過在 2 ~ 3 倍標準誤間者以 4 倍次數重跑,實際無此情形〕;②符合者取平均檢出率最高者,差在 2 倍標準誤內者取對起點最不敏感者,再同者取最簡單者).塊長 28、步長 7、各起點窮舉;每格 20,000 組,誤判率之標準誤 0.154 個百分點;序列互相獨立;效果為一條序列之期望總和為其標準差之 2.5 倍.每格為「誤判率/檢出率」(%):
+
+| 序列 | 元素個數 | 條數 | 只用起點 0 | 取最大 | 取平均 | 取中位數 | 2 × 平均 |
+|---|---|---|---|---|---|---|---|
+| 獨立 | 182 | 1 | 4.92/68.42 | 1.79/53.94 | 3.81/69.30 | 4.12/69.53 | 1.30/46.46 |
+| 獨立 | 182 | 6 | 4.51/29.75 | 0.49/12.32 | 1.66/24.24 | 2.17/26.92 | 0.39/10.35 |
+| 獨立 | 182 | 20 | 4.76/13.11 | 0.20/2.80 | 0.80/7.07 | 1.45/9.24 | 0.14/2.25 |
+| 獨立 | 301 | 1 | 4.80/75.04 | 2.50/66.22 | 4.26/75.42 | 4.46/75.86 | 1.74/60.34 |
+| 獨立 | 301 | 6 | 5.00/39.41 | 1.30/25.46 | 3.15/36.94 | 3.69/38.99 | 1.19/23.71 |
+| 獨立 | 301 | 20 | 4.88/21.98 | 0.60/10.06 | 1.84/17.77 | 2.65/20.04 | 0.58/9.72 |
+| 14 個元素成塊 | 182 | 1 | **6.36**/75.75 | 3.44/65.80 | **5.75**/76.34 | **5.92**/76.53 | 2.40/58.10 |
+| 14 個元素成塊 | 182 | 6 | **7.08**/38.52 | 1.90/23.64 | 4.24/36.33 | 5.03/38.48 | 1.46/20.32 |
+| 14 個元素成塊 | 182 | 20 | **7.17**/19.03 | 0.94/7.51 | 2.71/14.63 | 3.75/16.78 | 0.71/6.25 |
+| 14 個元素成塊 | 301 | 1 | **6.42**/79.80 | 4.33/74.17 | **6.36**/80.44 | **6.51**/80.72 | 3.36/68.28 |
+| 14 個元素成塊 | 301 | 6 | **7.63**/48.70 | 3.37/37.45 | **6.13**/48.16 | **6.71**/49.85 | 2.85/34.91 |
+| 14 個元素成塊 | 301 | 20 | **8.52**/28.87 | 2.46/18.50 | 5.12/27.14 | **6.45**/29.40 | 2.29/17.52 |
+
+| 合計 | 只用起點 0 | 取最大 | 取平均 | 取中位數 | 2 × 平均 |
+|---|---|---|---|---|---|
+| 逾上限之格數(粗體;皆逾 3 倍標準誤) | 6 | 0 | 3 | 4 | 0 |
+| 平均檢出率 | 44.87 | 33.16 | 42.81 | 44.36 | 29.85 |
+| 對起點之敏感度(塊界移動 7 或 4 個元素後結論改變之比例,取較大者,12 格平均) | 13.05 | 5.48 | 3.48 | 4.33 | 3.63 |
+
+結論:符合誤判率上限者為「取最大」與「2 × 平均」,前者之檢出率高 3.31 個百分點(配對差之標準誤 0.04),故採取最大.另列而不參與選擇:6 條序列兩兩相關 0.5、14 個元素成塊者,誤判率依序 6.36/2.13/4.46/5.00/1.56(182)、7.50/3.60/6.43/6.98/2.96(301).
+
+**已知限制**:預設(不移動起點)於塊界切開狀態時誤判率 6.4% ~ 8.5%,逾名目;須嚴守名目者給 `opt.step`.前提不成立時失效(各 20,000 組,不移動起點,名目 5%):整塊偏態(同 R25 之表,塊界對齊)1 條 47.9%(182)、31.0%(301),6 條 98.0%、89.5%;每 42 個元素換一次狀態 1 條 12.3%、12.5%,6 條 21.1%、22.4%.
+
+**測試**:`test/unit-signFlipMaxZ.test.mjs`(與 BigInt 有理數窮舉之參考解比對 z、p、pRaw,含 `opt.step`;手算例;抽樣之計數與亂數次序;全為 0 之塊與序列;同值容差;極端量級;輸入檢測).指令:`npx mocha --no-parallel test/unit-signFlipMaxZ.test.mjs --timeout 180000`.

@@ -5,6 +5,7 @@ import arrGammaHist from '../src/arrGammaHist.mjs'
 import jt from '../src/jStat.mjs'
 import { gammaSample, refHist, refNorm, refSse, refGrid, refLocal } from './tools/gammaRef.mjs'
 import { logGamma } from './tools/independentCdf.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R23(Gamma擬合):
@@ -31,7 +32,7 @@ let errOf = async (p) => {
         return null
     }
     catch (e) {
-        return typeof e === 'string' ? e : e.message
+        return errText(e)
     }
 }
 
@@ -416,7 +417,7 @@ describe(`arrGammaFit 之無法擬合(R23): 固定訊息 '${FAIL}', 不回起點
                     r = await arrGammaFit([1, 2, 3], { n, min: 0, max })
                 }
                 catch (err) {
-                    assert.strictEqual(err, FAIL, `n=${n} max=1e${e}`)
+                    assert.strictEqual(errText(err), FAIL, `n=${n} max=1e${e}`)
                     fails++
                     continue
                 }
@@ -439,7 +440,7 @@ describe(`arrGammaFit 之無法擬合(R23): 固定訊息 '${FAIL}', 不回起點
                 return (await arrGammaFit([1, 2, 3], { n: 1, shape0: K })).shape
             }
             catch (err) {
-                return err
+                return errText(err)
             }
             finally {
                 jt.gamma.pdf = org

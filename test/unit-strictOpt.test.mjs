@@ -1,4 +1,5 @@
 import assert from 'assert'
+import fs from 'fs'
 import segmentKnots from '../src/segmentKnots.mjs'
 import fitGradeProbs from '../src/fitGradeProbs.mjs'
 import arrMovingAverage from '../src/arrMovingAverage.mjs'
@@ -15,7 +16,9 @@ import arrGammaInv from '../src/arrGammaInv.mjs'
 import studentTInv from '../src/studentTInv.mjs'
 import sampleRandom from '../src/sampleRandom.mjs'
 import makeSurrogatePanel from '../src/makeSurrogatePanel.mjs'
+import rollingRank from '../src/rollingRank.mjs'
 import refRng from './tools/refRng.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R17(決定口徑之鍵與整數參數一律嚴格; 輸入參數之檢測機制 K3 之例外):
@@ -33,7 +36,7 @@ describe(`strictOpt 決定口徑之非視窗鍵與整數參數(R17)`, function()
             await f()
         }
         catch (err) {
-            return typeof err === 'string' ? err : err.message
+            return errText(err)
         }
         return null
     }
@@ -116,6 +119,41 @@ describe(`strictOpt 決定口徑之非視窗鍵與整數參數(R17)`, function()
             }
             assert.deepStrictEqual(await f({ n: '8' }), await f({ n: 8 }), fn)
         }
+    })
+
+    it(`組數與曲線點數之上限為 4294967295(陣列長度之上限): 逾者即失敗, 恰為上限者通過檢查`, async function() {
+        //上限之檢查先於資料之檢查: 以空資料驗, 不實際配置
+        for (let v of [4294967296, '4294967296', 2 ** 40, Number.MAX_SAFE_INTEGER]) {
+            assert.throws(() => bin([], v), { message: 'invalid n: must be a positive integer' }, String(v))
+            assert.strictEqual(await msgOf(() => histGen([], () => 0, { n: v })), 'invalid opt.n: must be a positive integer')
+            assert.strictEqual(await msgOf(() => histGen([], () => 0, { nCurve: v })), 'invalid opt.nCurve: must be a positive integer')
+            assert.strictEqual(await msgOf(() => arrGammaFit([], { n: v })), 'invalid opt.n: must be a positive integer')
+            assert.strictEqual(await msgOf(() => arrGammaInv([], 0.5, { n: v })), 'invalid opt.n: must be a positive integer')
+        }
+        for (let v of [4294967295, '4294967295']) {
+            assert.deepStrictEqual(bin([], v), [])
+            assert.strictEqual(await histGen([], () => 0, { n: v, nCurve: v }), null)
+            assert.strictEqual(await msgOf(() => arrGammaFit([], { n: v })), 'arr is not an effective array')
+            assert.strictEqual(await msgOf(() => arrGammaInv([], 0.5, { n: v })), 'arr is not an effective array')
+        }
+    })
+
+    it(`列舉鍵(arrMovingAverage 之 mode、rollingRank 之 ties): 訊息列出全部可用值; 讀法一律為 rd.strictEnum(不自寫比對)`, function() {
+        for (let v of ['HALF', '', 1, true, ['half']]) {
+            assert.throws(() => rollingRank([1, 2, 3], { window: 2, ties: v }), { message: `invalid opt.ties: must be one of 'half', 'strict'` }, String(v))
+        }
+        for (let v of ['half', 'strict']) {
+            //末元素 2 對其前 2 個 [1, 2]: 小於者 1、等於者 1 ⇒ half (1 + 0.5) ÷ 2, strict 1 ÷ 2
+            assert.strictEqual(rollingRank([1, 2, 2], { window: 2, ties: v })[2], v === 'half' ? 0.75 : 0.5)
+        }
+        assert.deepStrictEqual(rollingRank([1, 2, 2], { window: 2, ties: null }), rollingRank([1, 2, 2], { window: 2, ties: 'half' }))
+        //掃描: 以 rd.strict 自寫比對者, 其描述以 one of 起首
+        let hits = (text) => (text.match(/\.strict\([^\n]*one of /g) || []).length
+        assert.strictEqual(hits(`let a = rd.strict('k', 'x', (v) => v === 'x', 'one of x, y')`), 1, '掃描器自測')
+        assert.strictEqual(hits(`let a = rd.strictEnum('k', 'x', ['x', 'y'])`), 0, '掃描器自測')
+        let files = fs.readdirSync('./src').filter((f) => f.endsWith('.mjs'))
+        assert.ok(files.length >= 50, '前提: 掃描範圍')
+        assert.deepStrictEqual(files.filter((f) => hits(fs.readFileSync(`./src/${f}`, 'utf8')) > 0), [])
     })
 
     it(`histGen 給 dx 時組數由 dx 推得(非使用端輸入; R20 之分組); 推得值過大(超出安全整數、Infinity)者照舊回結果, 不經 bin 之檢查`, async function() {

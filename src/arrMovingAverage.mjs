@@ -100,7 +100,7 @@ function arrMovingAverage(arr, opt = {}) {
     let rd = getOptReader('w-statistic arrMovingAverage', opt)
 
     //mode, 決定平均之定義(嚴格鍵): 未給為'PMA', 給了而非三者之一即拋錯
-    let mode = rd.strict('mode', 'PMA', (v) => v === 'PMA' || v === 'SMA' || v === 'EMA', `one of 'PMA', 'SMA', 'EMA'`)
+    let mode = rd.strictEnum('mode', 'PMA', ['PMA', 'SMA', 'EMA'])
 
     //selectCountHalf, PMA為左右各取之點數(0即只取當前點); SMA之取點數與EMA之期數至少為1(0點無平均, alpha=2/(0+1)=2不是平滑係數)
     let isPMA = mode === 'PMA'

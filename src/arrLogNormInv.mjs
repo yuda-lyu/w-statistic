@@ -14,8 +14,8 @@ import arrNormInv from './arrNormInv.mjs'
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrLogNormInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Number|String} ratio 輸入指定位置浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject'invalid ratio: must be a number from 0 to 1'(訊息不含傳入值)
- * @returns {Number} 回傳反函數取指數(exp)值；ratio為0、1時為0、Infinity；arr非陣列reject'arr is not an array'，空陣列reject'arr is not an effective array'，無大於0之有效數字reject'no effective data'
+ * @param {Number|String} ratio 輸入指定位置浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject Error('invalid ratio: must be a number from 0 to 1')(訊息不含傳入值)
+ * @returns {Number} 回傳反函數取指數(exp)值；ratio為0、1時為0、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')
  * @example
  *
  * async function test() {
@@ -59,15 +59,15 @@ async function arrLogNormInv(arr, ratio) {
 
     //check arr
     if (!isarr(arr)) {
-        return Promise.reject('arr is not an array')
+        return Promise.reject(new Error('arr is not an array'))
     }
     if (size(arr) === 0) {
-        return Promise.reject('arr is not an effective array')
+        return Promise.reject(new Error('arr is not an effective array'))
     }
 
     //check ratio, 機率類參數: 有效數字且在0~1
     if (!isenum(ratio, { use: 'ratio' })) {
-        return Promise.reject('invalid ratio: must be a number from 0 to 1')
+        return Promise.reject(new Error('invalid ratio: must be a number from 0 to 1'))
     }
     ratio = Number(ratio)
 
@@ -80,7 +80,7 @@ async function arrLogNormInv(arr, ratio) {
 
     //check
     if (n === 0) {
-        return Promise.reject(`no effective data`)
+        return Promise.reject(new Error(`no effective data`))
     }
 
     //arrNormInv
@@ -92,7 +92,7 @@ async function arrLogNormInv(arr, ratio) {
 
     //check
     if (!isNumber(get(r, 'inv'))) {
-        return Promise.reject(`invalid value from arrNormInv`)
+        return Promise.reject(new Error(`invalid value from arrNormInv`))
     }
 
     //exp

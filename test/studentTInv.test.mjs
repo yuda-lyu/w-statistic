@@ -1,5 +1,6 @@
 import studentTInv from '../src/studentTInv.mjs'
 import assertApprox from './tools/assertApprox.mjs'
+import errText from './tools/errText.mjs'
 
 
 describe(`studentTInv`, function() {
@@ -32,7 +33,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv(1, 0.95)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -42,7 +43,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv(0, 0.95)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -52,7 +53,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv('')
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -62,7 +63,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv([])
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -72,7 +73,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv({})
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -82,7 +83,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv(null)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)
@@ -92,7 +93,7 @@ describe(`studentTInv`, function() {
         let r
         await studentTInv(undefined)
             .catch((err) => {
-                r = err
+                r = errText(err)
             })
         let rr = 'invalid n: must be an integer of at least 2'
         assertApprox(r, rr)

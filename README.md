@@ -16,6 +16,7 @@ A tool for statistical analysis.
 - 適用:直方圖與常態、對數常態、Gamma 配適,反累積分布與信賴界限
 - 適用:線性、多項式、冪次、多變量線性與分段線性迴歸
 - 適用:時間序列之判別力分析(`rocAuc`、環狀位移檢定、滾動排名與相關、分級機率)
+- 適用:相鄰各期相依之序列之總和是否為 0(單一序列用 `blockSumTest`,多條序列挑最好者用 `signFlipMaxZ`)
 - 不適用:分群與主成分分析(PCA),請用 `w-cluster`
 - 不適用:函數求極小與搜尋,請用 `w-optimization`
 - 不適用:空間內插請用 `w-kriging`(僅 Windows),傅立葉轉換與濾波請用 `w-fft`
@@ -44,6 +45,7 @@ A tool for statistical analysis.
 | arrStd | arr | 計算陣列內有效數字之標準差 |
 | aucIncrement | series, [opt], [opt.layers], [opt.strataBy], [opt.minClass], [opt.regress] | 計算扣除共變量之分層AUC增量(分數對目標之區隔力中，超出1 ~ 2個共變量所能解釋者) |
 | bin | arr, [n], [opt], [opt.min], [opt.max] | 針對陣列數據分組 |
+| blockSumTest | x, lens, [opt], [opt.minBlock], [opt.minActive] | 檢定相鄰各期相依之序列之總和是否為0(以塊和之起伏估計總和之標準誤) |
 | clusterPropCI | data, [opt], [opt.level], [opt.count], [opt.seed], [opt.rng] | 計算群集層級之比例之信賴區間(以群為獨立單位：各群之比例之等權平均之t區間與群集自助法區間，判定取兩者之較嚴者) |
 | evalGradeProbs | model, data | 於另一段評估分級之機率函數(涵蓋率、實際比例、級序、校準、Brier分數與其分解) |
 | familyMaxZ | cells, [opt], [opt.level] | 計算多格之循環位移檢驗之族內校正(全族最大\|z\|之對照分佈，Westfall–Young之max-T) |
@@ -75,13 +77,14 @@ A tool for statistical analysis.
 | shiftCapacity | span, [opt], [opt.step], [opt.margin] | 計算循環位移檢驗可用之相異位移數 |
 | shiftMeanDiff | series, shifts, [opt], [opt.step] | 計算平均差之循環位移檢驗(對照為值序列於段內循環位移後之同一統計量) |
 | shrinkMean | sum, cnt, [opt], [opt.c] | 逐項之收縮平均(向0收縮)：第i項 = sum[i] ÷ (cnt[i] + c) |
+| signFlipMaxZ | series, len, [opt], [opt.count], [opt.step], [opt.seed], [opt.rng] | 計算多條同一時間軸之序列之整塊翻號檢定之族內校正(全部序列之最大統計量；單尾，檢總和大於0者) |
 | studentTInv | n, [p] | 基於Student-T累加分布計算指定位置之反函數值 |
 | trimRange | lo, hi, [opt], [opt.phase], [opt.step] | 對齊循環位移檢驗之段之起訖 |
 
 <!-- wpt:api:end -->
 
 ## Numeric handling
-Functions that take a numeric array (or numeric options) only use finite numbers. `±Infinity` (including the strings `'Infinity'`, `'-Infinity'` and `'1e400'`) is treated like any other non-numeric value: it is not counted and not used in the calculation, and an option given as `±Infinity` (for example `opt.min`, `opt.max`, `opt.dx`, `opt.interpX`) is treated as not given (`opt.dx` also when it is not greater than 0; the distribution parameters and the `low` / `up` bounds of `sampleRandom` are checked strictly instead, see Breaking changes). When no usable number is left, each function keeps its usual no-data result (for example `null`, `[]` or a rejected promise). Numeric strings follow `isenum` of wsemi: decimal notation only, so `'0x10'` is not counted.
+Functions that take a numeric array (or numeric options) only use finite numbers. `±Infinity` (including the strings `'Infinity'`, `'-Infinity'` and `'1e400'`) is treated like any other non-numeric value: it is not counted and not used in the calculation, and an option given as `±Infinity` (for example `opt.min`, `opt.max`, `opt.dx`, `opt.interpX`) is treated as not given (`opt.dx` also when it is not greater than 0; the distribution parameters and the `low` / `up` bounds of `sampleRandom` are checked strictly instead, see Breaking changes). `opt.interpX` of `regMpLine` holds one value per column of `matX` (or an array of such rows); when any of them is not a valid number, or a row has another length, the whole option is treated as not given. When no usable number is left, each function keeps its usual no-data result (for example `null`, `[]` or a rejected promise). Numeric strings follow `isenum` of wsemi: decimal notation only, so `'0x10'` is not counted.
 
 ```alias
 arrAverage([1, 2, 3, Infinity, -Infinity]) // => 2
@@ -99,6 +102,8 @@ arrMovingAverage(['x', null, 12, 'z', 11], { mode: 'EMA', selectCountHalf: 2 })
 ```
 
 `arrNormHist` and `arrLogNormHist` reject with `'no effective data'` when no valid number is left (`arrLogNormHist` also when no valid number is greater than 0).
+
+Every function that returns a promise rejects with an `Error`; the fixed texts quoted in this document are its `message`.
 
 ## Quantile (type 7)
 `arrQuantile7(arr, ratio)` returns the type 7 quantile (the default of R `quantile` and numpy `quantile`): the sorted valid numbers are interpolated linearly at position `(n - 1) * ratio`. It differs from `arrQuartile`, which returns the nearest original value (population quantile). Only finite numbers are used; it returns `null` for a non-array, an empty array, no valid number, or a `ratio` that is not a number from 0 to 1.
@@ -138,6 +143,7 @@ These functions take series whose elements line up bar by bar, so an element can
 | Rolling | `rollingRank` (via jStat `percentileOfScore`), `rollingCorr`, `rollingCorrMean` (`O(n)` for `window <= 4096`; longer windows and windows with extreme magnitudes one by one via simple-statistics `sampleCorrelation`), `rollingResid` (residual of the rolling least-squares line; same blocks as `rollingCorr`) |
 | Segmented regression | `segmentKnots`, `segmentKnotsAvg`, `regLinearSpline` |
 | Covariate-adjusted increment | `aucIncrement` (stratified AUC of the residual after 1 or 2 covariates), `shiftAucIncrement` (its circular-shift test) |
+| Sums of dependent series | `blockSumTest` (standard error of a sum from the spread of block sums), `signFlipMaxZ` (max-T over several series by flipping the sign of whole blocks) |
 | No-signal panel | `fitSurrogatePanel` (AR(1) of each rank series and the mean cross-series correlation), `makeSurrogatePanel` (seeded synthetic ranks of the same structure) |
 | Shrunken means | `shrinkMean(sum, cnt, opt)`: `sum[i] / (cnt[i] + c)` per item (a mean pulled towards 0 by `c = opt.c` pseudo-observations of value 0, default 5); `poolByGroup(sum, cnt, labels, K, opt)`: the same on each group (group sum of `sum` / (group sum of `cnt` + `c`), given to every member; label `-1` = no group, `NaN`), the group sums with the compensated `sum` of simple-statistics (when a total overflows near `Number.MAX_VALUE` it is summed again with positive and negative terms alternated, and scaled by a power of two if the total itself is out of range, so overflow does not turn a representable result into `NaN` or 0; terms are summed in a fixed order of magnitude, so the result does not depend on the order of the items; compensated summation is not arbitrary precision, so heavily cancelling terms can still carry rounding error). A zero denominator gives 0. `cnt` must be a non-negative number or missing and `labels` an integer from `-1` to `K - 1` or missing (otherwise the call throws); an item whose `sum` or `cnt` is missing is `NaN` and is not counted in its group. `opt.c` decides what is computed: `undefined`/`null` take 5, any other invalid value throws `invalid opt.c: must be a non-negative number`, and an `opt` that is not a plain object (a bare number included) throws `invalid opt: must be a readable object` |
 
@@ -154,6 +160,38 @@ The null distribution is the same statistic with the target (or value) series ro
 let sh = makeShifts(240, { step: 6 }) // => [6, 12, …, 234] (39 shifts)
 let r = shiftAuc([{ score, label, lo: 0, hi: 240 }], sh, { step: 6 })
 r.pHigh // one-tailed p, r.pMin = 1 / 40
+```
+
+### Sums of dependent series
+`blockSumTest(x, lens, opt)` tests whether the sum of a series is 0 when neighbouring elements depend on each other (for example the daily results of a rule that keeps a position for days), where a standard error from the single elements is too small. For each block length `L` in `lens` it takes the sample variance of the sums of the complete blocks, averages it over every possible cut point (overlapping batch means; the result does not depend on where the blocks start) to get `V`, and uses `se = √(V × n / L)` with `floor(n / L) − 1` degrees of freedom. The block length with the largest `se` decides `z = sum / se` and the one-tailed `pHigh` / `pLow` (Student t; take one with `oneTailP`, the direction fixed in advance); `each` holds the reading of every block length. The longest block should be longer than the dependence and still leave several complete blocks.
+
+- A missing value makes `sum` and every statistic `NaN` (`nMissing` counts them); it is neither skipped nor taken as 0. All-equal data (also all 0) and an empty series give `NaN`. When one of the block lengths leaves fewer than `opt.minBlock` (default 2) complete blocks the overall result is `NaN`; shorter blocks are not used instead. `opt.minActive` asks for at least that many blocks with a nonzero element.
+- Share of simulated series without effect that reach `pHigh <= 0.05` (`lens` [7, 14, 28]; 182 and 301 elements; 20000 series each, standard error at most 0.4 percentage points; artificial series, calibrate on data like yours before relying on a borderline p):
+
+| Series | 182 elements | 301 elements |
+|---|---|---|
+| independent elements | 3.3% | 3.7% |
+| a state that changes every 14 elements | 5.5% | 5.9% |
+| states of random length, 14 elements on average | 9.5% | 10.2% |
+| states of random length, 21 elements on average | 12.6% | 12.7% |
+| a state that changes every 56 elements (longer than the longest block) | 16.7% | 15.4% |
+| skewed blocks of 28 elements: most gain a little, a few lose a lot (+1/3 with probability 0.9, −3 with 0.1) | 48.6% | 32.2% |
+| the same with the signs reversed | 1.5% | 1.9% |
+
+- It is therefore not valid when the gains are skewed at the level of whole blocks, and still too liberal when the dependence is longer than the longest block. With few blocks it detects little: an expected sum of 2.5 standard deviations is found in 44.6%, 60.0%, 76.1% and 79.8% of the series with 56, 84, 182 and 301 elements (about 81% if the standard deviation were known).
+- The chosen `len` depends on the data, and the degrees of freedom change with it, so a small change of the data can move p by a jump: read `each` as well.
+
+`signFlipMaxZ(series, len, opt)` tests several series on one time axis together (for example many variants of a rule, of which the best is reported). The axis is cut into blocks of `len` elements (incomplete blocks at the ends are kept), a block keeps or changes its sign as a whole, and the same signs are used for all series. With `z = Σb / √(Σb²)` over the block sums `b`, the family-wise one-tailed `p` of a series is the share of sign patterns whose largest `z` over all series is at least its own `z`; `pRaw` looks at the series alone. When `2^K <= opt.count` (default 1000; `K` = `nBlock`, the blocks whose sum is not 0 in at least one series) all patterns are enumerated, including the actual one, otherwise `opt.count` patterns are drawn (`opt.seed` or `opt.rng`) and `p = (1 + k) / (1 + count)`. `p` cannot be below `pMin`, which is `1 / 2^K` when enumerated (0.0078 for 7 blocks): more series need more blocks. Missing values and series of different lengths throw.
+
+- It assumes that without effect the block sums are symmetric around 0 and that blocks are independent. Both matter more as the number of series grows. Simulated family-wise error at a nominal 5% (`len` 28, 182 and 301 elements, 20000 runs each): skewed blocks (as in the table above, here aligned with the blocks of the test) 47.9% and 31.0% with 1 series, 98.0% and 89.5% with 6; a state that changes every 42 elements 12.3% and 12.5% with 1 series, 21.1% and 22.4% with 6.
+- By default blocks start at element 0, and another start can change the conclusion. With `opt.step` the starts 0, `step`, 2 × `step`, … below `len` are all computed and each series takes its largest `p`. Simulated with `len` 28, `step` 7, 182 and 301 elements and 1, 6 and 20 independent series: the family-wise error is 4.5% to 5.0% by default and 0.2% to 2.5% with `step` for independent elements, and 6.4% to 8.5% against 0.9% to 4.3% for a state that changes every 14 elements; the detection rate for an expected sum of 2.5 standard deviations is 44.9% against 33.2% on average; moving the blocks by 7 elements changes the conclusion in 13.0% of the data by default and never with `step`. These numbers are for enumerated sign patterns; when the patterns are drawn (for example 301 elements with the default `count`, where `K` is 11) `p` also has a sampling error and the conclusion can still change, so give a `count` of at least `2^K` to rule that out. With `step`, `nBlock`, `nFlip` and `pMin` belong to the start with the fewest blocks and `exact` tells whether every start was enumerated, so `p` may come from another start.
+- It is not a replacement for `familyMaxZ`: that one is two-tailed and compares with circular shifts of paired series.
+
+```alias
+let r = blockSumTest(x, [7, 14, 28]) // x: one value per day
+r.pHigh // one-tailed p of "the sum is greater than 0"; r.each for every block length
+let f = signFlipMaxZ([x1, x2, x3], 28, { step: 7, count: 5000 })
+f.p // family-wise p of each series, f.pMin = the lowest possible p
 ```
 
 ### Rolling and grades
@@ -217,6 +255,29 @@ test()
 
 ## Breaking changes
 
+### Promise functions always reject with an `Error` (after 1.0.119)
+These functions used to reject with a string, or with a string for some failures and an `Error` for others. They now always reject with an `Error` whose `message` is the same text as before:
+
+| Group | Functions |
+|---|---|
+| Regression (without `opt.useSync`) | `regLine`, `regPoly`, `regPower`, `regMpLine` |
+| Mean confidence bounds and inverses | `arrAverageWithNormCI`, `arrAverageWithLogNormCI`, `arrNormInv`, `arrLogNormInv`, `arrGammaInv`, `studentTInv` |
+| Histograms and gamma fit | `arrNormHist`, `arrLogNormHist`, `arrGammaHist`, `arrGammaFit` |
+| Sampling | `sampleRandom` |
+
+**What you need to do**: where the rejected value is compared with or used as a string (`err === 'no effective data'`, `err.includes(…)`), read `err.message`. Text built from the value (`'failed: ' + err`) now starts with `Error: `. The synchronous functions, and the regression functions with `useSync: true`, already threw an `Error`.
+
+### `opt.interpX` of `regMpLine` must be valid as a whole (after 1.0.119)
+As in `regLine`, `regPoly` and `regPower`, an `opt.interpX` with any element that is not a valid number, or whose number of values is not the number of columns of `matX`, is now treated as not given: the result has no `interpX` and no `interpY` (with `opt.debug: true` a warning is written). Before, the call failed with the message of the third-party package (also for numeric strings), or `interpY` was `NaN`, or a value computed as if a missing element were 0 or an extra element were not there.
+
+- One point `[x1, x2, …]` and several points `[[x1, x2, …], …]` are both accepted, numeric strings are converted, and the returned `interpX` is a copy that holds numbers.
+
+### `regMpLine` with several columns in `matY` and `opt.useRegIntercept: false` (after 1.0.119)
+This combination failed with an internal error; it now returns the coefficients of every column and `b1`, `b2`, … as 0.
+
+### Upper limit of the number of bins (after 1.0.119)
+`n` of `bin`, `opt.n` and `opt.nCurve` of `histGen`, `arrNormHist`, `arrLogNormHist` and `arrGammaHist`, and `opt.n` of `arrGammaFit` and `arrGammaInv` accept integers up to 4294967295 (the longest array); a larger value now fails with `must be a positive integer` like any other invalid value, before any bin or curve is built (`arrGammaHist` checks `opt.nCurve` after the gamma fit).
+
 ### Event flags, masks and labels must be exactly 0 or 1 (after 1.0.118)
 This applies to `label` and `opt.mask` of `rocAuc`, `select` and `base` of `shiftMeanDiff`, and `label` of `shiftAuc`, `aucIncrement` and `shiftAucIncrement`. A numeric string that only rounds to 0 or 1, such as `'1.00000000000000001'`, used to count as 1 and now throws `invalid <name>[<i>]: must be 0 or 1` (labels: `0, 1 or a missing value`). `'1'`, `'1.0'` and `'1e0'` are accepted as before.
 
@@ -268,10 +329,10 @@ Known limitation: with extreme parameters inside the domain, jStat can still ret
 | the same functions with other data | — | `shape`, `scale`, `inv` and the fitted curves change in the last digits (relative difference below 1e-4 when the histogram of the fit is the same and the search had converged) | compare with a tolerance |
 | the histogram used by the fit (`bs`, `arrPdf`, `arrCounts`) | edges were added up step by step, so the largest value could be left out, and a value exactly on an edge could fall on either side depending on the unit | every value inside `opt.min`..`opt.max` is counted once, and a value on an inner edge belongs to the bin on its left; where this changes a count, the fit changes too (`1..7`: `shape` 1.953 → 1.710) | recompute stored results |
 | `opt.shape0`, `opt.scale0` of `arrGammaFit` | the only start of the search (default 1); a poor start was returned as the result | an additional start: both are fitted and the one with the smaller sum of squares is returned; a key that is not given is taken from the moments of the data | the keys are no longer needed to get a fit |
-| data that cannot be fitted (for example a coefficient of variation below about 1e-6, some `min`–`max` ranges wider than about 1e5 times the mean, or a range that overflows) | returned the start values or meaningless values | rejects with the string `can not fit gamma distribution` | handle the rejection |
+| data that cannot be fitted (for example a coefficient of variation below about 1e-6, some `min`–`max` ranges wider than about 1e5 times the mean, or a range that overflows) | returned the start values or meaningless values | rejects with `can not fit gamma distribution` | handle the rejection |
 | `sampleRandom` with `poisson` or `kumaraswamy` | rejected with an internal `TypeError` | returns samples | none |
 | `sampleRandom` when jStat draws `NaN` or `±Infinity` (for example `beta` with `alpha = beta = 0.001`, `invgamma` with `shape: 0.001`) | the value was returned; with `low` / `up`, `NaN` was returned and `±Infinity` was drawn again | rejects with `invalid sample: must be a finite number`, with or without `low` / `up`; the sample is not drawn again because that would distort the distribution | use less extreme parameters and handle the rejection |
-| `arrGammaInv` when the inverse is `NaN` (`ratio` of about `1e-300` or below with a fitted shape of about 100 or more) | `inv: NaN` | rejects with the string `can not compute inverse` | handle the rejection |
+| `arrGammaInv` when the inverse is `NaN` (`ratio` of about `1e-300` or below with a fitted shape of about 100 or more) | `inv: NaN` | rejects with `can not compute inverse` | handle the rejection |
 
 When the fitted shape is above 1e7, `arrGammaInv` uses the Wilson–Hilferty approximation (within 1e-7 standard deviations for `ratio` from 1e-6 to 1 − 1e-6), because the time of jStat's inverse grows with the shape. With far fewer values than bins (for example 5 values in 30 bins) the sum of squares has several local minima and the result is the one near the moments of the data; use a smaller `opt.n`.
 
@@ -305,7 +366,7 @@ The fit of `arrGammaFit` does not change.
 `barWidth`, `pdfs` and `ratioForCountToPdf` follow from the bins. Bin edges are now computed by multiplication instead of repeated addition, so edges can differ in the last digit from earlier versions. Results with a whole-number range and a binary-exact `dx` (such as `dx: 1` over data that span integers) are unchanged.
 
 ### No console output on failures
-`regLine`, `regPoly`, `regPower`, `regMpLine`, `arrGammaFit` and `arrGeometricAverage` no longer write to the console when they fail; the rejected values and thrown errors are unchanged.
+`regLine`, `regPoly`, `regPower`, `regMpLine`, `arrGammaFit` and `arrGeometricAverage` no longer write to the console when they fail; the error messages are unchanged.
 
 ### Seeded random sequence (wsemi 1.9.100)
 `makeShifts` draws shifts with wsemi `pseudoRandom`, and this package now requires wsemi 1.9.100, which fixes that generator to the standard MT19937 sequence. For the same `seed` the drawn shifts differ from earlier releases (for example `makeShifts(1000, { count: 5, seed: 7 })` was `[208, 262, 650, 832, 895]` and is now `[160, 203, 279, 565, 697]`), and so do statistics computed from them (`shiftAuc`, `shiftMeanDiff`, `familyMaxZ`). Full enumeration (when `count` is at least the number of usable shifts) is unchanged. To reproduce an earlier run, keep its shift array and pass it again, or give your own generator in `opt.rng`.
@@ -314,7 +375,7 @@ The fit of `arrGammaFit` does not change.
 `arrAverageWithNormCI` and `arrAverageWithLogNormCI` in `'two-tailed'` mode (the default) now treat `p` as the confidence level and return `[lower, upper]` (see Mean confidence bounds above). Migration: a call that passed `α` (for example 0.05) should pass `1 − α` and read `[lower, upper]`. One-sided modes are unchanged.
 
 ### Options that decide what is computed are strict
-Besides the window and period options below, these now fail with a fixed message instead of using a default, ignoring the value or taking it literally. `undefined` and `null` still mean "not given"; numeric strings are accepted. Synchronous functions throw, promise functions reject (the regression functions reject with the message string).
+Besides the window and period options below, these now fail with a fixed message instead of using a default, ignoring the value or taking it literally. `undefined` and `null` still mean "not given"; numeric strings are accepted. Synchronous functions throw, promise functions reject.
 
 | Function | Parameter | Valid values |
 |---|---|---|
@@ -329,7 +390,7 @@ Besides the window and period options below, these now fail with a fixed message
 | `studentTInv` | `n`, `p` | integer `>= 2`; a number for `p` (before: a non-number `p` was 0.95) |
 | `sampleRandom` | `opt.num`, `opt.low`, `opt.up` | integer `>= 1`; numbers for the bounds, `low` also `-Infinity`, `up` also `Infinity` (before: ignored); the distribution parameters are covered above |
 
-"Integer" means a safe integer given as a number or a decimal numeric string: `Infinity`, `1e300` and `'0x10'`, which several of these accepted before, are rejected. The functions that read these options also reject an `opt` that is not a plain object (`invalid opt: must be a readable object`); see also Unreadable options below. `arrNormHist`, `arrLogNormHist` and `arrGammaHist` check `arr` before the options.
+"Integer" means a safe integer given as a number or a decimal numeric string: `Infinity`, `1e300` and `'0x10'`, which several of these accepted before, are rejected (the numbers of bins have an upper limit, see above). The functions that read these options also reject an `opt` that is not a plain object (`invalid opt: must be a readable object`); see also Unreadable options below. `arrNormHist`, `arrLogNormHist` and `arrGammaHist` check `arr` before the options.
 
 Migration for `arrMovingAverage` `selectCount`: a value that is not a positive integer used to fall back to `selectCountHalf`; leave the key out (or pass `null`) to get that behaviour.
 
