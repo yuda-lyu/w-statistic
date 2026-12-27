@@ -1,6 +1,6 @@
 {
   "name": "w-statistic",
-  "version": "1.0.120",
+  "version": "1.0.121",
   "description": "統計分析與迴歸計算之工具套件",
   "main": "dist/w-statistic.umd.js",
   "dependencies": {
@@ -8,11 +8,11 @@
     "ml-regression-multivariate-linear": "^2.0.4",
     "ml-regression-polynomial": "^4.0.0",
     "simple-statistics": "^8.0.0",
-    "w-optimization": "^1.0.113",
-    "wsemi": "^1.9.127"
+    "w-optimization": "^1.0.114",
+    "wsemi": "^1.9.128"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.42"
+    "w-package-tools": "^1.1.43"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
