@@ -94,4 +94,18 @@ describe(`unit-averageCI 平均之 t 信賴界之雙尾模式(R16)`, function() 
         assert.strictEqual(await arrAverageWithLogNormCI(ARR, 0.95, 'lower-tail'), 17.782212338746568)
     })
 
+    //帶預設之位置參數: undefined、null 為未給而用預設(跨套件規格〈輸入參數之檢測機制〉K2、K3)
+    it(`mode 為 undefined、null 時同未給(雙尾); 其餘非三種字串者仍失敗`, async function() {
+        for (let f of [arrAverageWithNormCI, arrAverageWithLogNormCI]) {
+            let want = await f(ARR, 0.95, 'two-tailed')
+            assert.ok(Array.isArray(want) && want[0] < want[1])
+            for (let mode of [undefined, null]) {
+                assert.deepStrictEqual(await f(ARR, 0.95, mode), want, `${f.name} ${mode}`)
+            }
+            for (let mode of ['', 'null', 'Two-tailed', 0, false, NaN, {}, ['two-tailed']]) {
+                await assert.rejects(f(ARR, 0.95, mode), { message: `invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'` }, `${f.name} ${String(mode)}`)
+            }
+        }
+    })
+
 })

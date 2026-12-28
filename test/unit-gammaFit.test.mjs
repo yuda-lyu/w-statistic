@@ -274,6 +274,14 @@ describe(`arrGammaFit 之對抗輸入(R23)`, function() {
             assert.ok(rel(r.shape * r.scale, 5) < 0.05, `平均 ${r.shape * r.scale}`)
             chk(r, a, { min: 0, max: 10, kind: 'local' }, JSON.stringify(a))
         }
+        //只給一端: 寬度大於 0 者可擬合, 給了該值本身者寬度仍為 0
+        for (let o of [{ min: 0 }, { max: 10 }]) {
+            let r = await arrGammaFit([5, 5, 5], o)
+            assert.ok(r.shape > 0 && r.scale > 0 && r.bs.reduce((s, v) => s + v.counts, 0) === 3, JSON.stringify(o))
+        }
+        for (let o of [{ min: 5 }, { max: 5 }]) {
+            await assert.rejects(arrGammaFit([5, 5, 5], o), { message: 'r <= 0' }, JSON.stringify(o))
+        }
     })
 
     it(`含字串數字與無效值: 只取大於0之有效數字, 與純數值逐位相同`, async function() {

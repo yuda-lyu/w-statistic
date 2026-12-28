@@ -18,7 +18,7 @@ import studentTInv from './studentTInv.mjs'
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Number|String} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject Error('invalid p: must be a number from 0 to 1')(mode無效reject Error("invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'")；訊息不含傳入值)
- * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，預設'two-tailed'
+ * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，undefined、null為未給而用預設，預設'two-tailed'
  * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')
  * @example
  *
@@ -89,7 +89,10 @@ async function arrAverageWithNormCI(arr, p, mode = 'two-tailed') {
     }
     p = Number(p)
 
-    //check mode
+    //check mode, 決定信賴界之模式(帶預設之位置參數): 未給(含null)用預設'two-tailed', 給了而無效即拋錯
+    if (mode === null) {
+        mode = 'two-tailed'
+    }
     if (mode !== 'two-tailed' && mode !== 'upper-tail' && mode !== 'lower-tail') {
         return Promise.reject(new Error(`invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'`))
     }

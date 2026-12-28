@@ -8,7 +8,7 @@
 1. **擬合法**為「直方圖密度對 Gamma 密度之最小平方」,不改為最大概似.
 2. **換單位不變量**:`fit(c × arr)` 與 `fit(arr)` 之 `shape` 相同、`scale` 為 c 倍(相對誤差 1e-6 內),c 自 1e-150 至 1e150,`opt.min`、`opt.max` 給了者一併乘 c.故起點、最佳化之變數、收斂門檻與分組之歸屬皆不得隨資料之單位改變;函數內不得有帶單位之固定值.
 3. **起點**由資料之動差估計(`shape` = 平均² ÷ 變異,`scale` = 變異 ÷ 平均).`opt.shape0`、`opt.scale0`(寬鬆鍵,R3 S25;以原座標解讀)任一有給者另作一個起點,未給之一方取動差值;兩個起點各擬合一次,取目標函數較小者.
-4. **失敗**:所得不優於「密度全為 0」、`scale` 非有限正數、`shape` 小於 1e-5 或逾 1e12 者 reject 固定字串 `can not fit gamma distribution`,不得回起點值充數.全部相同之資料維持 `Error('r <= 0')`.
+4. **失敗**:所得不優於「密度全為 0」、`scale` 非有限正數、`shape` 小於 1e-5 或逾 1e12 者 reject 固定字串 `can not fit gamma distribution`,不得回起點值充數.範圍之寬度不大於 0(如資料全同而未給 `opt.min`、`opt.max`,或只給一端而與資料同值)或範圍內無資料者拒 `Error('r <= 0')`;資料全同而給了有寬度之範圍者照常擬合(`shape` 甚大之尖峰,平均為該值),不拒收(2026-12-28,st1721 更正文字:先前寫為「全部相同之資料」一律拒).
 5. **輸出**之 `arrPdf`、`arrCounts`、`bs`、`dx` 為原座標之值;範圍內之值恰計入一組.
 6. **`arrGammaInv`** 之反函數為 `NaN` 者 reject 固定字串 `can not compute inverse`;`ratio` 0、1 仍為 `0`、`Infinity`(R17).
 

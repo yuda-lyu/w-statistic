@@ -1,4 +1,4 @@
-# 規則帳本:直方圖分組(R20、R24)
+# 規則帳本:直方圖之分組、密度與曲線(R20、R24、R27)
 
 本檔為 `sgud/rule/rulebook.md` 之分冊(索引見該檔開頭).
 
@@ -41,3 +41,26 @@
 **界線**:數學上之組界無法以浮點數表示者(例:4e15 附近之最小間隔為 0.5,組界 298.9 只能表示為 299),以回傳之組界為準,與其相等之值歸左組.可精確表示之組界不受數值大小影響(wsemi 1.9.125 起之 `rang`;先前於約 1e15 以上恰在組界之值可差一組).
 
 **測試**:`test/unit-binEndpoints.test.mjs`(隨機資料之計數與首末端、與整數精確運算之參考解對拍五種單位各 1000 組、`dx` 路徑、大整數(給與不給 `dx`)、相異值極接近、全同、`min`／`max` 顛倒、溢位中點、`barWidth`);`test/arrLogNormHist.test.mjs` 之密度期望值為獨立重算(修前漏計最大值,分母少 1).指令:`npx mocha --no-parallel test/unit-binEndpoints.test.mjs --timeout 180000`.
+
+## R27 直方圖之密度與曲線(`histGen`、`arrNormHist`、`arrLogNormHist`、`arrGammaHist`;2026-12-28,st1721)
+
+**規則**:
+1. **對數常態曲線**之 `pdf` = 對數常態密度 exp(−((ln x − μ) ÷ σ)² ÷ 2) ÷ (x × σ × √(2π)) × (大於 0 者之個數 ÷ 有效數字之個數);μ、σ 為回傳之 `avg_log`、`std_log`(樣本標準差).不隨 `opt.dx`、`n`、`min`、`max` 改變.全部大於 0 者全域面積為 1;回傳之曲線只及於大於 0 者之最小至最大,兩端以外之尾部不在內.
+2. **曲線點數**為 `opt.nCurve` + 1:`nCurve` 為切分數量(同 wsemi `rang` 之 `num`),四個函數皆同.
+3. **密度無從計算者取 0**:個數合計 × 組寬不大於 0(資料全同而未給 `dx`、範圍內無資料)時,`pdfs`、`ratioForCountToPdf` 為 0,不得為 `Infinity`、`NaN`;組、個數、`barWidth` 照舊.
+4. **資料全同者之曲線 `pdf` 為 0**(常態與對數常態;只有 1 個值者同).以「最小 = 最大」判定,不以標準差是否為 0 判定:全同之非二進位分數之標準差為捨入之殘值.
+
+**寫法**:
+- `src/arrLogNormHist.mjs`:密度取 jStat `lognormal.pdf(x, μ, σ)`(以其原始碼核對為同一定義),不自寫;點於對數座標等距(`rang` 後取 exp).
+- `src/histGen.mjs` 之 `hasPdf`;`src/arrNormHist.mjs` 之 `ry`.
+
+**盤點指令**(Grep 工具,於 `src/`):`jt\.lognormal\.pdf\(` 恰 1 列(`arrLogNormHist.mjs`);`hasPdf \?` 恰 2 列(`histGen.mjs`,即除以密度分母之全部站點);`rang\(.*nCurve\)` 恰 2 列(`histGen.mjs`、`arrLogNormHist.mjs`).
+
+**破壞性變更**(晚於 1.0.122;README〈Breaking changes〉已載):先前之對數常態曲線為 ln x 之常態密度乘以固定之組寬比值,隨組寬改變而形狀亦不對,已存之曲線須重算;`arrLogNormHist` 之 `opt.nCurve` 先前只檢查而不使用.
+
+**界線**:
+- 資料範圍為次正規數等級者,真實之密度逾 `Number.MAX_VALUE`,仍為 `Infinity`.
+- 資料範圍之寬度溢位(約 ±1.7e308)者,分組與 `barWidth` 屬既有行為,不在本條內;對數常態曲線不受影響.
+- Gamma 曲線不經第 3、4 點:該情形由 `arrGammaFit` 拒 `r <= 0`(R23).
+
+**測試**:`test/unit-histCurve.test.mjs`(各種 `dx`、`n`、`min`、`max` 之梯形積分面積;與累積分布之數值微分逐點比對;多種 μ、σ 與量級;教科書值;含 0 與負數之占比;四函數之點數;密度無從計算者;全同資料);`test/arrLogNormHist.test.mjs` 之曲線期望值依定義式獨立重算.指令:`npx mocha --no-parallel test/unit-histCurve.test.mjs --timeout 180000`.

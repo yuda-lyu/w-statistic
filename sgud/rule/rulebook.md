@@ -6,9 +6,9 @@
 
 | 檔 | 內容 | 條號 |
 |---|---|---|
-| `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息、不輸出 console | R1～R5、R15～R18、R21〔2026-12-26 續拆:本檔現留 R1、R5、R15、R16、R21;其餘見下列各列〕 |
+| `sgud/rule/rulebook.md`(本檔) | 第三方依賴、有限數值、統計類例外、第 7 型分位數、群集層級之比例信賴區間、平均之 t 信賴界之雙尾模式、決定口徑之鍵之嚴格性、opt 之讀取與固定訊息、不輸出 console、輸入於呼叫當下讀畢 | R1～R5、R15～R18、R21、R28〔2026-12-26 續拆:本檔現留 R1、R5、R15、R16、R21、R28;其餘見下列各列〕 |
 | `sgud/rule/rulebook_input.md` | 統計量只取有限數值、資料陣列內之無效元素(統計類例外)、決定口徑之鍵與整數參數之嚴格性、opt 之讀取與固定訊息 | R3、R4、R17、R18 |
-| `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組、分組之首末端與恰在組界之值 | R20、R24 |
+| `sgud/rule/rulebook_hist.md` | 直方圖給 `opt.dx` 時之分組、分組之首末端與恰在組界之值、密度與曲線 | R20、R24、R27 |
 | `sgud/rule/rulebook_gamma.md` | Gamma 擬合之尺度不變量、起點與失敗、反函數 | R23 |
 | `sgud/rule/rulebook_series.md` | 位置對齊之序列函數(類別例外、循環位移檢驗、分級、滾動、分段回歸、opt 之逐鍵分類、外部套件查核、扣除共變量之分層 AUC 增量、無訊號之合成面板、滾動最小平方直線之殘差、收縮平均與依群匯集、相依序列之總和之塊和檢定、整塊翻號之族內校正) | R6～R14、R19、R22、R25、R26〔2026-12-26 續拆:本檔現留 R6、R8、R11、R12、R22;其餘見下列各列〕 |
 | `sgud/rule/rulebook_series_shift.md` | 循環位移檢驗、扣除共變量之分層 AUC 增量、無訊號之合成面板、塊和檢定、整塊翻號之族內校正 | R7、R13、R14、R25、R26 |
@@ -102,7 +102,7 @@
 
 ## R16 平均之 t 信賴界之雙尾模式之 p(`arrAverageWithNormCI`、`arrAverageWithLogNormCI`)
 
-**規則**:三種模式之 `p` 皆為信賴水準.`'two-tailed'` 回傳 `[下界, 上界]` = 平均 ∓ t((1 + p) ÷ 2, n − 1) × s ÷ √n(s 為樣本標準差 n − 1;t 經 `studentTInv`);`'upper-tail'`、`'lower-tail'` 回傳 平均 ± t(p, n − 1) × s ÷ √n(不變).故雙尾之信賴水準 p 之兩界逐位等於單尾之信賴水準 (1 + p) ÷ 2 之下界與上界;p 為 0 時兩界皆為平均,p 為 1 時為 [-Infinity, Infinity](對數常態版為 [0, Infinity]).`arrAverageWithLogNormCI` 取 log 後交 `arrAverageWithNormCI` 再取 exp,隨之修正,本身之程式不改.
+**規則**:三種模式之 `p` 皆為信賴水準.`'two-tailed'` 回傳 `[下界, 上界]` = 平均 ∓ t((1 + p) ÷ 2, n − 1) × s ÷ √n(s 為樣本標準差 n − 1;t 經 `studentTInv`);`'upper-tail'`、`'lower-tail'` 回傳 平均 ± t(p, n − 1) × s ÷ √n(不變).故雙尾之信賴水準 p 之兩界逐位等於單尾之信賴水準 (1 + p) ÷ 2 之下界與上界;p 為 0 時兩界皆為平均,p 為 1 時為 [-Infinity, Infinity](對數常態版為 [0, Infinity]).`arrAverageWithLogNormCI` 取 log 後交 `arrAverageWithNormCI` 再取 exp,隨之修正,本身之程式不改.`mode` 為 `undefined`、`null` 時用預設 `'two-tailed'`(K2、K3;`null` 自晚於 1.0.122 起,先前拒收),其餘非列舉值拒收.
 
 **緣由**:修前雙尾以 `studentTInv(n, p ÷ 2)` 取分位:JSDoc 所稱之信賴水準 p = 0.95 得 t(0.475) ≈ −0.06,回傳約 5% 之窄區間且 `[上界, 下界]`(JSDoc 之範例 `[33.49, 32.87]`;同資料之 95% 區間為 [22.52, 43.85]);只有給 p = α(0.05)才得 95% 區間,而單尾模式之 p 為信賴水準,同一參數兩種語意.2026-12-04 主控裁定另案修正.
 
@@ -131,3 +131,26 @@
 **盤點指令**(Grep 工具):`console` 於 `src/`,命中須全在註解(JSDoc 範例與被註解掉之行);由測試之掃描器自動判定.
 
 **測試**:`test/unit-noConsole.test.mjs`(迴歸四函數之非同步失敗路徑不輸出且 reject 值不變;`src` 之掃描〔`test/tools/codeOnly.mjs` 去註解與字串後比對識別字,含別名、中括號、解構、字串中含 `//` 之自測;盲點寫在該檔檔頭〕).指令:`npx mocha --no-parallel test/unit-noConsole.test.mjs --timeout 180000`.
+
+## R28 輸入於呼叫當下讀畢(回 Promise 之函數;2026-12-28,st1721)
+
+**規則**:回 Promise 之匯出函數於第一次 `await` 之前讀畢資料陣列與 `opt`;其後只用自己之副本.呼叫端於 Promise 完成前改動兩者,不影響該次結果.`opt` 每鍵只讀一次(V11):檢查之值即使用之值.
+
+**寫法**:
+- 資料:取第一個被呼叫函數回傳之有效數字(`r.arr`),不重讀 `arr`.
+- `opt` 須交給一個以上之函數,或於 `await` 之後才用到者:先以 `let o = getOptReader(…).assertOpt().rest()` 取快照,其後一律讀 `o`.不得於 `await` 之後再用原讀取器(`rd.strictInt` 等):讀取器只記得已讀過之鍵,呼叫當下未給而其後才加上之鍵會被讀到.快照只含可列舉之自有鍵,不可列舉者視為未給.
+
+**全集**(12 個 `async` 匯出函數;由測試之盤點案列舉):
+
+| 函數 | 現況 |
+|---|---|
+| `arrLogNormHist` | 已套:先前於 `await` 後重讀 `arr`,2026-12-28 修正 |
+| `arrGammaHist` | 已套:先前於擬合之後才由 `histGen` 再讀 `opt`,2026-12-28 修正 |
+| `arrAverageWithNormCI`、`arrAverageWithLogNormCI`、`arrGammaFit`、`arrGammaInv`、`arrLogNormInv`、`arrNormHist`、`histGen` | 原已合:`await` 之後不讀輸入 |
+| `arrNormInv`、`sampleRandom`、`studentTInv` | 原已合:函數內無 `await` |
+
+`regLine`、`regPoly`、`regPower`、`regMpLine` 不在上表:其內部之非同步包裝無 `await`,於呼叫當下即算畢.
+
+**盤點指令**(Grep 工具):`\bawait\b` 於 `src/*.mjs`(略去註解列),逐一看其後有無 `arr`、`opt`.
+
+**測試**:`test/unit-inputSnapshot.test.mjs`(`async` 函數之盤點、呼叫後改動資料與 `opt`、呼叫當下未給而其後才加上之鍵、每鍵只讀一次、檢查次序與訊息不變).指令:`npx mocha --no-parallel test/unit-inputSnapshot.test.mjs --timeout 180000`.

@@ -145,7 +145,7 @@
 | `signFlipMaxZ`(R26) | `count` | 整數 1 ~ 10000000 | 1000 | `an integer from 1 to 10000000` |
 | `signFlipMaxZ`(R26) | `step` | 整數 1 ~ len − 1 | 未給 | `a positive integer less than len` |
 
-- **個數類之上限**(2026-12-25):組數與曲線點數以 `rd.strictInt(…, { use: 'count', min: 1 }, …)`(位置參數為 `iseint(v, { use: 'count', min: 1 })`)判定,上限 4294967295(陣列長度之上限);逾者於配置組或曲線之前即失敗(`arrGammaHist` 之 `nCurve` 於擬合之後才檢查),訊息文字不變.
+- **個數類之上限**(2026-12-25):組數與曲線之切分數量(點數為其值 + 1,R27)以 `rd.strictInt(…, { use: 'count', min: 1 }, …)`(位置參數為 `iseint(v, { use: 'count', min: 1 })`)判定,上限 4294967295(陣列長度之上限);逾者於配置組或曲線之前即失敗(`arrGammaHist` 之 `nCurve` 於擬合之後才檢查),訊息文字不變.
 - **列舉鍵**一律用 `rd.strictEnum(鍵, 預設, 可用值)`,不以 `rd.strict` 自寫比對與描述(由 `test/unit-strictOpt.test.mjs` 掃描 `src/`).
 - **SMA／EMA 之下限為 1**(第 873 項自定;主控認可):0 點之 SMA 除末點外全為 `null`、期數 0 之 EMA 權重 `alpha = 2` 使序列震盪,皆無意義.PMA 之 0 為只取當前點,有效.
 - **給了就檢測、與 mode 無關**(K3):`selectCount` 於 SMA／EMA、`selectCountHalf` 於給了 `selectCount` 之 PMA、`histGen` 給 `dx` 時之 `n`,雖不使用,給了而無效仍失敗.

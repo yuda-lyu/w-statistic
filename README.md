@@ -255,6 +255,19 @@ test()
 
 ## Breaking changes
 
+### Log-normal curve and histogram density (after 1.0.122)
+
+| call | before | now | migration |
+|---|---|---|---|
+| `curves` of `arrLogNormHist` | `pdf` was the normal density of `ln x` times a ratio of bar widths: it changed with `opt.dx`, `opt.n`, `opt.min` and `opt.max`, and its shape was not that of a log-normal distribution (for one data set the area under the curve was 0.32 without `opt`, 1.57 with `dx: 0.5` and 0.39 with `dx: 2`) | `pdf` is the log-normal density with `avg_log` and `std_log`, times the share of the values that are above 0 (1 when all of them are), so it can be drawn over the histogram; it does not depend on how the bins are made. The `x` of the points is unchanged | recompute stored curves, and remove any rescaling you added |
+| `opt.nCurve` of `arrLogNormHist` | checked but not used: always 101 points | used: `nCurve + 1` points, as in the other histogram functions | none, unless you relied on 101 points while passing another `nCurve` |
+| `histGen`, `arrNormHist`, `arrLogNormHist` when no density can be calculated: all values equal and no `opt.dx`, or no value inside `opt.min`..`opt.max` | `pdfs` (the `pdf` of `bins`) and `ratioForCountToPdf` were `Infinity` or `NaN` | 0; the bins, the counts and `barWidth` are unchanged | test `ratioForCountToPdf === 0` instead of `Number.isFinite` |
+| `curves` when all values are equal: `arrLogNormHist`, and `arrNormHist` with values such as `[0.1, 0.1, 0.1]`, whose standard deviation is only a rounding remainder | `pdf` was `NaN` (`arrLogNormHist`) or a very large number (about 1e16) | 0, as `arrNormHist` already gave for `[5, 5, 5]` | none |
+| `arrLogNormHist` and `arrGammaHist` when `arr` or `opt` is changed after the call and before the promise settles | old and new values could be mixed, or a valid call was rejected | both are read during the call; later changes have no effect | none |
+| `mode` of `arrAverageWithNormCI` and `arrAverageWithLogNormCI` given as `null` | rejected with `invalid mode…` | the default `'two-tailed'`, as for `undefined` | none |
+
+`opt.nCurve` of all histogram functions is the number of segments of the curve, so the curve has `nCurve + 1` points (101 by default). The documentation used to call it the number of points; only the text was corrected.
+
 ### Promise functions always reject with an `Error` (after 1.0.119)
 These functions used to reject with a string, or with a string for some failures and an `Error` for others. They now always reject with an `Error` whose `message` is the same text as before:
 
