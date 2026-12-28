@@ -1,5 +1,6 @@
 import assert from 'assert/strict'
 import fs from 'fs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import * as ws from '../src/WStatistic.mjs'
 import codeOnly from './tools/codeOnly.mjs'
 
@@ -147,6 +148,141 @@ describe(`unit-inputSnapshot 輸入於呼叫當下讀畢(R28)`, function() {
             let r = await ws.arrGammaHist(a, o)
             assert.deepEqual([r.shape, r.scale], [rf.shape, rf.scale])
         }
+    })
+
+})
+
+
+describe(`unit-inputSnapshot opt 之快照逐鍵讀取(R28)`, function() {
+
+    let base = [12, 36, 9, 13, 6, 17, 7, 12, 31, 57, 44, 32]
+
+    //KEYS, 各函數文件所載之 opt 鍵; VALS, 各鍵之有效值(單獨給時皆使結果不同於未給, 由下列案之前提斷言)
+    let HIST = ['n', 'nCurve', 'dx', 'min', 'max']
+    let KEYS = { arrLogNormHist: HIST, arrGammaHist: [...HIST, 'shape0', 'scale0'] }
+    let VALS = { n: 6, nCurve: 5, dx: 7, min: 1, max: 60, shape0: 0.5, scale0: 0.5 }
+
+    //dataOf, shape0、scale0 之起點只在部分資料改變擬合結果
+    let dataOf = (k) => (k === 'shape0' || k === 'scale0' ? [3, 3.2, 9, 9.1, 9.3] : base)
+
+    //hidden, 各鍵為不可列舉之自有鍵
+    let hidden = (o) => {
+        let r = {}
+        for (let k of Object.keys(o)) {
+            Object.defineProperty(r, k, { value: o[k], enumerable: false })
+        }
+        return r
+    }
+
+    //noList, 鍵不能列舉而能逐一讀取之 opt
+    let noList = (o) => new Proxy(o, {
+        ownKeys() {
+            throw new Error('no list')
+        },
+    })
+
+    //outOf, 結果或失敗之訊息
+    let outOf = async (f) => {
+        try {
+            return { v: await f() }
+        }
+        catch (e) {
+            assert.ok(e instanceof Error)
+            return { m: e.message }
+        }
+    }
+
+    it(`不可列舉之自有鍵、鍵不能列舉之 opt: 每個鍵皆照讀, 結果同一般物件`, async function() {
+        for (let [name, keys] of Object.entries(KEYS)) {
+            for (let k of keys) {
+                let a = dataOf(k)
+                let o = { [k]: VALS[k] }
+                let want = await ws[name](a, { ...o })
+                assert.notDeepEqual(want, await ws[name](a, {}), `前提: ${name} 之 ${k} 使結果不同於未給`)
+                assert.deepEqual(await ws[name](a, hidden(o)), want, `${name} 不可列舉之 ${k}`)
+                assert.deepEqual(await ws[name](a, noList(o)), want, `${name} 不能列舉之 ${k}`)
+            }
+        }
+    })
+
+    it(`不可列舉之自有鍵、鍵不能列舉之 opt: 無效之嚴格鍵照拒, 與 arrNormHist 相同`, async function() {
+        for (let name of ['arrNormHist', ...Object.keys(KEYS)]) {
+            for (let k of ['n', 'nCurve']) {
+                for (let wrap of [hidden, noList]) {
+                    let r = await outOf(() => ws[name](base, wrap({ [k]: 0 })))
+                    assert.deepEqual(r, { m: `invalid opt.${k}: must be a positive integer` }, `${name} ${k}`)
+                }
+            }
+        }
+    })
+
+    it(`讀取拋錯之鍵: 嚴格鍵(n、nCurve)照拒, 其餘視為未給, 與 arrNormHist 相同`, async function() {
+        let bad = (k) => Object.defineProperty({}, k, {
+            enumerable: true,
+            get() {
+                throw new Error('secret')
+            },
+        })
+        for (let [name, keys] of Object.entries({ arrNormHist: HIST, ...KEYS })) {
+            let plain = await ws[name](base, {})
+            for (let k of keys) {
+                let r = await outOf(() => ws[name](base, bad(k)))
+                if (k === 'n' || k === 'nCurve') {
+                    assert.deepEqual(r, { m: `invalid opt.${k}: must be a positive integer` }, `${name} ${k}`)
+                }
+                else {
+                    assert.deepEqual(r, { v: plain }, `${name} ${k}`)
+                }
+            }
+        }
+    })
+
+    it(`opt 為 null、undefined 視為未給`, async function() {
+        for (let name of Object.keys(KEYS)) {
+            let plain = await ws[name](base, {})
+            assert.deepEqual(await ws[name](base, null), plain, `${name} null`)
+            assert.deepEqual(await ws[name](base, undefined), plain, `${name} undefined`)
+        }
+    })
+
+    it(`debug、funLog 照轉交: 無效之寬鬆鍵警告一次, 出口為 opt.funLog(不可列舉者亦同)`, async function() {
+        for (let [name, tag] of [['arrLogNormHist', 'histGen'], ['arrGammaHist', 'arrGammaFit']]) {
+            for (let wrap of [(o) => o, hidden, noList]) {
+                getOptReader.resetWarned()
+                let msgs = []
+                await ws[name](base, wrap({ min: 'SECRET', debug: true, funLog: (m) => msgs.push(String(m)) }))
+                assert.equal(msgs.filter((m) => m.includes(`w-statistic ${tag}`) && m.includes('opt.min')).length, 1, `${name}: ${msgs.join(' | ')}`)
+                assert.ok(!msgs.join('').includes('SECRET'))
+                msgs.length = 0
+                getOptReader.resetWarned()
+                await ws[name](base, wrap({ min: 'SECRET', debug: 1, funLog: (m) => msgs.push(String(m)) }))
+                assert.deepEqual(msgs, [], `${name}: debug 非 true 不警告`)
+            }
+        }
+        getOptReader.resetWarned()
+    })
+
+    it(`守門: 快照之鍵表 = 下層函數所讀之鍵全集; src 內不以 rest() 取快照`, function() {
+        //codeOf, 去除註解列之原始碼(保留字串內容, 供取鍵名)
+        let codeOf = (f) => fs.readFileSync(`./src/${f}`, 'utf8').split(/\r?\n/).filter((s) => !/^\s*(\/\/|\/?\*)/.test(s)).join('\n')
+        //下層以讀取器讀之鍵: rd('鍵'…)、rd.<型>('鍵'…)
+        let readsOf = (f) => [...codeOf(f).matchAll(/\brd(?:\.\w+)?\('(\w+)'/g)].map((m) => m[1])
+        let hist = readsOf('histGen.mjs')
+        let fit = readsOf('arrGammaFit.mjs')
+        assert.deepEqual([...hist].sort(), [...HIST].sort())
+        assert.deepEqual([...fit].sort(), ['max', 'min', 'n', 'scale0', 'shape0'])
+        let listOf = (f) => {
+            let m = /snapOpt\(opt, \[([^\]]*)\]\)/.exec(codeOf(f))
+            assert.ok(m, `${f} 應以 snapOpt 取快照`)
+            return m[1].split(',').map((s) => s.trim().replace(/'/g, ''))
+        }
+        assert.deepEqual(listOf('arrLogNormHist.mjs').sort(), [...new Set(hist)].sort())
+        assert.deepEqual(listOf('arrGammaHist.mjs').sort(), [...new Set([...hist, ...fit])].sort())
+        let files = fs.readdirSync('./src').filter((n) => n.endsWith('.mjs')).concat(fs.readdirSync('./src/core').map((n) => `core/${n}`))
+        assert.ok(files.length >= 60, `前提: 掃 ${files.length} 檔`)
+        let useRest = (text) => /\brest\s*\(/.test(codeOnly(text))
+        assert.ok(useRest('let o = rd.rest()') && useRest('let o = getOptReader(tag, opt).assertOpt().rest([])') && !useRest('//以 rest() 取'), '掃描樣式自測')
+        assert.deepEqual(files.filter((f) => useRest(fs.readFileSync(`./src/${f}`, 'utf8'))), [])
     })
 
 })

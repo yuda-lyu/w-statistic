@@ -4,6 +4,7 @@ import size from 'lodash-es/size.js'
 import isenum from 'wsemi/src/isenum.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
+import isarr from 'wsemi/src/isarr.mjs'
 import isarr1 from 'wsemi/src/isarr1.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import ss from './simpleStatistics.mjs'
@@ -14,7 +15,7 @@ import ss from './simpleStatistics.mjs'
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/regLine.test.js Github}
  * @memberOf w-statistic
- * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入
+ * @param {Array} arr 輸入點陣列，每列須為陣列[x, y]，非陣列之列(字串、物件、型別陣列等)整點不計入；只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入
  * @param {Object} [opt={}] 輸入設定物件，預設{}；不可讀(如已撤銷之Proxy)或非一般物件之opt失敗'invalid opt: must be a readable object'；只讀自有屬性，其餘寬鬆鍵讀取拋錯視為未給
  * @param {Number} [opt.interpX=null] 輸入經由回歸結果內插指定x值數字，±Infinity視為未給，預設null
  * @param {Boolean} [opt.calcR2=false] 輸入是否計算r2值布林值，預設false
@@ -127,6 +128,9 @@ function regLine(arr, opt = {}) {
         //rs
         let rs = []
         each(arr, (v) => {
+            if (!isarr(v)) { //列須為陣列, 字串等可用索引取得內容者亦不得當成點
+                return
+            }
             let x = get(v, 0)
             let y = get(v, 1)
             if (isenum(x) && isenum(y)) { //只取有限數值, 任一為±Infinity或非數值則該點不計入

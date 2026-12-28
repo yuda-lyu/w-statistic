@@ -11,6 +11,7 @@ import arrGeometricAverage from './arrGeometricAverage.mjs'
 import arrNormHist from './arrNormHist.mjs'
 import arrStd from './arrStd.mjs'
 import jt from './jStat.mjs'
+import snapOpt from './core/snapOpt.mjs'
 
 
 /**
@@ -22,7 +23,7 @@ import jt from './jStat.mjs'
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入，取log之部分另只取大於0者；非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無任何有效數字或無任何大於0之有效數字reject Error('no effective data')
  * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null
+ * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')，預設null
  * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量1至4294967295之整數(可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
  * @param {Integer} [opt.nCurve=100] 輸入擬合曲線之切分數量1至4294967295之整數(可為數字字串)，曲線點數為opt.nCurve + 1(含兩端)，同opt.n之處置(invalid opt.nCurve)；opt給了而非一般物件時reject Error('invalid opt: must be a readable object')，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)視為未給，預設null
@@ -1002,7 +1003,7 @@ async function arrLogNormHist(arr, opt = {}) {
     }
 
     //o, opt於呼叫當下之快照(每鍵只讀一次): 其後一律讀o而不讀opt, 呼叫後才改動或加上之鍵不影響結果
-    let o = getOptReader('w-statistic arrLogNormHist', opt).assertOpt().rest()
+    let o = snapOpt(opt, ['n', 'nCurve', 'dx', 'min', 'max'])
 
     //r, 原座標之直方圖; opt各鍵之檢查亦於此
     let r = await arrNormHist(arr, o)

@@ -35,11 +35,21 @@
 
 **失敗之通道**(2026-12-25):回 Promise 之函數,reject 之值一律為 `Error`,`message` 為固定文字(R18);不得以字串 reject,`catch` 得之錯誤原樣交出(`Promise.reject(err)`,不取其 `message`).故同一函數之同步版與非同步版失敗時之 `message` 相同.盤點:Grep `Promise\.reject\(` 於 `src/`(非註解列),引數只可為 `new Error(…)` 或 `err`(由 `test/unit-rejectError.test.mjs` 之掃描自動判定;現況 54 處、15 檔,皆已套;另 `histGen` 為 `async` 函數以 `throw` 失敗).
 
+**使用端回呼之失敗**(晚於 1.0.123,st1855):使用端所給之函數拋出或拒絕之值,不得原樣成為本套件之失敗值,除非它就是 `Error`.
+
+| 回呼 | 處置 |
+|---|---|
+| `histGen` 之 `fun`(`src/histGen.mjs` 之 `toErr`) | 為 `Error`(`instanceof`)者原樣交出(同一物件);其餘以 wsemi `cvErr(v).err` 之文字成為 `Error`(`cvErr` 回傳一般物件而非 `Error`,故另以 `new Error` 包之;永不拋錯、文字已遮罩憑證) |
+| `opt.rng`(`src/core/rng.mjs`、`src/makeShifts.mjs`) | 拋錯與回傳值無效同為固定訊息 `invalid opt.rng: must be a function that returns numbers within [0, 1)`(嚴格鍵之值域契約,R17;不取其文字) |
+| `opt.funLog` | wsemi 忽略其拋錯與拒絕 |
+
+盤點:Grep `isfun\.mjs` 於 `src/`(5 檔:`histGen`、`makeShifts`、`makeSurrogatePanel`、`clusterPropCI`、`signFlipMaxZ`;後三者之 `opt.rng` 經 `core/rng.mjs`).
+
 **測試**(指令:`npx mocha --no-parallel test/<檔>.test.mjs --timeout 180000`,全套 `npm test`):
 
 | 規則內容 | 測試檔 |
 |---|---|
-| Promise 類 16 個函數之各種失敗皆為 `Error`、訊息逐字、同步版與非同步版訊息相同;`src` 之掃描(含掃描器自測) | `test/unit-rejectError.test.mjs`(斷言「失敗之值為 `Error`」之共用:`test/tools/errText.mjs`) |
+| Promise 類 16 個函數之各種失敗皆為 `Error`、訊息逐字、同步版與非同步版訊息相同;`src` 之掃描(含掃描器自測);`histGen` 之 `fun` 拋出、拒絕 `Error` 與非 `Error` 之值 | `test/unit-rejectError.test.mjs`(斷言「失敗之值為 `Error`」之共用:`test/tools/errText.mjs`) |
 | arrQuartile 母體分位數(JSDoc 範例與定義推導值)、空輸入皆回 null | `test/arrQuartile.test.mjs` |
 | regLine 完全直線、x 偏移 1e9、單點、無有效數據 | `test/regLine.test.mjs` |
 | regPoly 完全多項式還原、與獨立解法(正規方程式,`test/tools/polyFitNormalEq.mjs`)一致、無有效數據、點數不足、degree 非法 | `test/regPoly.test.mjs` |
@@ -138,19 +148,20 @@
 
 **寫法**:
 - 資料:取第一個被呼叫函數回傳之有效數字(`r.arr`),不重讀 `arr`.
-- `opt` 須交給一個以上之函數,或於 `await` 之後才用到者:先以 `let o = getOptReader(…).assertOpt().rest()` 取快照,其後一律讀 `o`.不得於 `await` 之後再用原讀取器(`rd.strictInt` 等):讀取器只記得已讀過之鍵,呼叫當下未給而其後才加上之鍵會被讀到.快照只含可列舉之自有鍵,不可列舉者視為未給.
+- `opt` 須交給一個以上之函數,或於 `await` 之後才用到者:先以 `let o = snapOpt(opt, [<鍵>, …])`(`src/core/snapOpt.mjs`)取快照,其後一律讀 `o`;鍵表須為各下層函數所讀之鍵之聯集(測試以掃描核對).不得於 `await` 之後再用原讀取器(`rd.strictInt` 等):讀取器只記得已讀過之鍵,呼叫當下未給而其後才加上之鍵會被讀到.
+- 不以讀取器之 `rest()` 取快照:它靠列舉 `opt` 之鍵,不可列舉之自有鍵被略過,鍵不能列舉之 `opt` 則得空物件,兩者皆使選項無訊息地失效,連無效之嚴格鍵也不拒(1.0.123 之 `arrLogNormHist`、`arrGammaHist`;晚於 1.0.123 改正).`snapOpt` 逐鍵讀取,不列舉;讀取即拋錯之鍵於快照中亦為讀取即拋錯,使下層照原規則處置(嚴格鍵拒收,寬鬆鍵視為未給),檢查之次序、訊息、警告與直接交 `opt` 者相同.
 
 **全集**(12 個 `async` 匯出函數;由測試之盤點案列舉):
 
 | 函數 | 現況 |
 |---|---|
 | `arrLogNormHist` | 已套:先前於 `await` 後重讀 `arr`,2026-12-28 修正 |
-| `arrGammaHist` | 已套:先前於擬合之後才由 `histGen` 再讀 `opt`,2026-12-28 修正 |
+| `arrGammaHist` | 已套:先前於擬合之後才由 `histGen` 再讀 `opt`,2026-12-28 修正;與 `arrLogNormHist` 皆以 `snapOpt` 取快照(全部站點,2 處) |
 | `arrAverageWithNormCI`、`arrAverageWithLogNormCI`、`arrGammaFit`、`arrGammaInv`、`arrLogNormInv`、`arrNormHist`、`histGen` | 原已合:`await` 之後不讀輸入 |
 | `arrNormInv`、`sampleRandom`、`studentTInv` | 原已合:函數內無 `await` |
 
 `regLine`、`regPoly`、`regPower`、`regMpLine` 不在上表:其內部之非同步包裝無 `await`,於呼叫當下即算畢.
 
-**盤點指令**(Grep 工具):`\bawait\b` 於 `src/*.mjs`(略去註解列),逐一看其後有無 `arr`、`opt`.
+**盤點指令**(Grep 工具):`\bawait\b` 於 `src/*.mjs`(略去註解列),逐一看其後有無 `arr`、`opt`;`snapOpt\(` 於 `src/*.mjs` 恰 2 列,`\brest\(` 於 `src/` 之程式碼為 0 列.
 
-**測試**:`test/unit-inputSnapshot.test.mjs`(`async` 函數之盤點、呼叫後改動資料與 `opt`、呼叫當下未給而其後才加上之鍵、每鍵只讀一次、檢查次序與訊息不變).指令:`npx mocha --no-parallel test/unit-inputSnapshot.test.mjs --timeout 180000`.
+**測試**:`test/unit-inputSnapshot.test.mjs`(`async` 函數之盤點、呼叫後改動資料與 `opt`、呼叫當下未給而其後才加上之鍵、每鍵只讀一次、檢查次序與訊息不變;不可列舉之鍵與鍵不能列舉之 `opt` 逐鍵生效、無效嚴格鍵照拒、讀取拋錯之鍵、警告之出口;鍵表與下層所讀之鍵一致、`src` 不用 `rest()` 之掃描).指令:`npx mocha --no-parallel test/unit-inputSnapshot.test.mjs --timeout 180000`.

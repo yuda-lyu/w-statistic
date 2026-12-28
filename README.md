@@ -90,7 +90,7 @@ Functions that take a numeric array (or numeric options) only use finite numbers
 arrAverage([1, 2, 3, Infinity, -Infinity]) // => 2
 ```
 
-An element that is not a valid number (a marker string such as `'-'`, `null`, a boolean, an object, `NaN`, `±Infinity`) never makes a call fail: it is left out of the calculation. For regression (`regLine`, `regPoly`, `regPower`) a point is left out as a whole when either coordinate is not a valid number (`regPower` also needs both coordinates greater than 0). `regMpLine` hands its matrices to a third-party package as they are and does not skip elements.
+An element that is not a valid number (a marker string such as `'-'`, `null`, a boolean, an object, `NaN`, `±Infinity`) never makes a call fail: it is left out of the calculation. For regression (`regLine`, `regPoly`, `regPower`) every point is an array `[x, y]`; a row that is not an array (a string, an object, a typed array) is left out, and a point is left out as a whole when either coordinate is not a valid number (`regPower` also needs both coordinates greater than 0). `regMpLine` hands its matrices to a third-party package as they are and does not skip elements.
 
 For the exponential moving average (`arrMovingAverage` with `mode: 'EMA'`), a point that is not a valid number is left out of the recursion and its output repeats the previous EMA. The first valid point is the seed; the points before it have no EMA yet and their output is `null` (all `null` when no point is valid, like the other two modes). The output always keeps the length of the input and is finite from the first valid point on.
 
@@ -103,7 +103,9 @@ arrMovingAverage(['x', null, 12, 'z', 11], { mode: 'EMA', selectCountHalf: 2 })
 
 `arrNormHist` and `arrLogNormHist` reject with `'no effective data'` when no valid number is left (`arrLogNormHist` also when no valid number is greater than 0).
 
-Every function that returns a promise rejects with an `Error`; the fixed texts quoted in this document are its `message`.
+Every function that returns a promise rejects with an `Error`; the fixed texts quoted in this document are its `message`. This includes a failure of your own `fun` in `histGen`: an `Error` is passed on as it is, and any other value it throws or rejects with becomes the text of an `Error`.
+
+With `opt.debug: true`, an invalid option that is replaced by its default writes a warning (to `opt.funLog` when it is a function, otherwise to the console). The same option of the same function warns once per process, not at every call, and no more than 256 different warnings are written; use it to find a wrong option during development, not to count how often it happens.
 
 ## Quantile (type 7)
 `arrQuantile7(arr, ratio)` returns the type 7 quantile (the default of R `quantile` and numpy `quantile`): the sorted valid numbers are interpolated linearly at position `(n - 1) * ratio`. It differs from `arrQuartile`, which returns the nearest original value (population quantile). Only finite numbers are used; it returns `null` for a non-array, an empty array, no valid number, or a `ratio` that is not a number from 0 to 1.
@@ -165,7 +167,7 @@ r.pHigh // one-tailed p, r.pMin = 1 / 40
 ### Sums of dependent series
 `blockSumTest(x, lens, opt)` tests whether the sum of a series is 0 when neighbouring elements depend on each other (for example the daily results of a rule that keeps a position for days), where a standard error from the single elements is too small. For each block length `L` in `lens` it takes the sample variance of the sums of the complete blocks, averages it over every possible cut point (overlapping batch means; the result does not depend on where the blocks start) to get `V`, and uses `se = √(V × n / L)` with `floor(n / L) − 1` degrees of freedom. The block length with the largest `se` decides `z = sum / se` and the one-tailed `pHigh` / `pLow` (Student t; take one with `oneTailP`, the direction fixed in advance); `each` holds the reading of every block length. The longest block should be longer than the dependence and still leave several complete blocks.
 
-- A missing value makes `sum` and every statistic `NaN` (`nMissing` counts them); it is neither skipped nor taken as 0. All-equal data (also all 0) and an empty series give `NaN`. When one of the block lengths leaves fewer than `opt.minBlock` (default 2) complete blocks the overall result is `NaN`; shorter blocks are not used instead. `opt.minActive` asks for at least that many blocks with a nonzero element.
+- A missing value makes `sum` and every statistic `NaN` (`nMissing` counts them); it is neither skipped nor taken as 0. All-equal data (also all 0) and an empty series give `NaN`. Data that are constant except for rounding (for example `0.1` mixed with `0.3 - 0.2`) are not all equal: `se` is tiny but not 0, so `z` is huge and `p` close to 0 although only rounding varies; round such values first. When one of the block lengths leaves fewer than `opt.minBlock` (default 2) complete blocks the overall result is `NaN`; shorter blocks are not used instead. `opt.minActive` asks for at least that many blocks with a nonzero element.
 - Share of simulated series without effect that reach `pHigh <= 0.05` (`lens` [7, 14, 28]; 182 and 301 elements; 20000 series each, standard error at most 0.4 percentage points; artificial series, calibrate on data like yours before relying on a borderline p):
 
 | Series | 182 elements | 301 elements |
@@ -185,6 +187,7 @@ r.pHigh // one-tailed p, r.pMin = 1 / 40
 
 - It assumes that without effect the block sums are symmetric around 0 and that blocks are independent. Both matter more as the number of series grows. Simulated family-wise error at a nominal 5% (`len` 28, 182 and 301 elements, 20000 runs each): skewed blocks (as in the table above, here aligned with the blocks of the test) 47.9% and 31.0% with 1 series, 98.0% and 89.5% with 6; a state that changes every 42 elements 12.3% and 12.5% with 1 series, 21.1% and 22.4% with 6.
 - By default blocks start at element 0, and another start can change the conclusion. With `opt.step` the starts 0, `step`, 2 × `step`, … below `len` are all computed and each series takes its largest `p`. Simulated with `len` 28, `step` 7, 182 and 301 elements and 1, 6 and 20 independent series: the family-wise error is 4.5% to 5.0% by default and 0.2% to 2.5% with `step` for independent elements, and 6.4% to 8.5% against 0.9% to 4.3% for a state that changes every 14 elements; the detection rate for an expected sum of 2.5 standard deviations is 44.9% against 33.2% on average; moving the blocks by 7 elements changes the conclusion in 13.0% of the data by default and never with `step`. These numbers are for enumerated sign patterns; when the patterns are drawn (for example 301 elements with the default `count`, where `K` is 11) `p` also has a sampling error and the conclusion can still change, so give a `count` of at least `2^K` to rule that out. With `step`, `nBlock`, `nFlip` and `pMin` belong to the start with the fewest blocks and `exact` tells whether every start was enumerated, so `p` may come from another start.
+- A series that is constant, or constant except for rounding, and not 0 is not a special case (`blockSumTest` gives `NaN` for all-equal data): `z` is ±√K or close to it, and with enumerated patterns `p` is `pMin` when the values are positive and 1 when they are negative.
 - It is not a replacement for `familyMaxZ`: that one is two-tailed and compares with circular shifts of paired series.
 
 ```alias
@@ -205,7 +208,7 @@ f.p // family-wise p of each series, f.pMin = the lowest possible p
 ### Covariate-adjusted AUC increment
 `aucIncrement(series, opt)` measures how much a score separates the target beyond what 1 or 2 covariates already explain. For each series the score is regressed on the covariates (least squares with an intercept, via simple-statistics `linearRegression`; with two covariates the residual is obtained through the Frisch–Waugh–Lovell theorem from three one-covariate regressions, so the condition number is not squared as with normal equations), the residual is compared with the target inside each of the `layers` (default 10) equal parts of the ranks of `covariates[strataBy]` (the same layers as `gradeQuantile`), and the layer values AUC − 0.5 are averaged with the weights (positives × negatives). The statistic is the equal-weight mean over the series that have at least `minClass` (default 30) positives and negatives. Two covariates whose correlation satisfies 1 − r² <= 1e-12 are treated as collinear and only the stratifying one is used; a residual sum of squares at most 1e-16 of the score's (the score is fully explained, the rest is rounding) counts as no increment, so a residual smaller than 1e-8 of the score's spread is treated as 0.
 
-`shiftAucIncrement(series, shifts, opt)` tests it by rotating the score inside each series' segment while the target, the covariates and the layers stay; the regression and the layers are recomputed for every shift, and the series that qualify are fixed by the actual alignment. The p values follow `shiftAuc` (with `regress: false`, `layers: 1` and all series qualifying, both give the same readings). Unlike `strata` of `shiftAuc` (which rotates the target across the layers), it tests the increment within the layers. With the default `margin` 0 of `makeShifts` the test uses the whole cyclic group; slow (persistent) scores still leave few independent alignments and make it liberal, which no margin fixes: calibrate with no-signal data of the same structure.
+`shiftAucIncrement(series, shifts, opt)` tests it by rotating the score inside each series' segment while the target, the covariates and the layers stay; the regression and the layers are recomputed for every shift, and the series that qualify are fixed by the actual alignment. The p values follow `shiftAuc` (with `regress: false`, `layers: 1`, all series qualifying, no missing value in the covariates and the stratifying covariate within 0 to 1, both give the same readings; an element with a missing covariate is left out whatever `regress` is, so that both settings use the same samples). Unlike `strata` of `shiftAuc` (which rotates the target across the layers), it tests the increment within the layers. With the default `margin` 0 of `makeShifts` the test uses the whole cyclic group; slow (persistent) scores still leave few independent alignments and make it liberal, which no margin fixes: calibrate with no-signal data of the same structure.
 
 
 ### No-signal panel
@@ -255,6 +258,15 @@ test()
 
 ## Breaking changes
 
+### Bin edges, regression points, callbacks and options read by name (after 1.0.123)
+
+| call | before | now | migration |
+|---|---|---|---|
+| `regLine`, `regPoly`, `regPower` with a row that is not an array: a string such as `'12'`, an object with the keys 0 and 1, a typed array | its first two characters or elements were used as a point | the row is left out, like any invalid point; when no point is left the call fails with `no effective data` | give each point as an array `[x, y]`; convert a typed array with `Array.from(row)` |
+| `histGen`, `arrNormHist`, `arrLogNormHist`, `arrGammaHist` with an `opt.dx` so large that a bin edge (a multiple of `opt.dx`) exceeds the largest number | rejected with a message about an internal argument | rejected with `invalid opt.dx: must be small enough to keep the bin edges finite` | none, unless you compare the message |
+| `histGen` when `fun` throws or rejects with a value that is not an `Error` | rejected with that value | rejected with an `Error` whose `message` is the text of the value | read `err.message`; throw an `Error` from `fun` to get it back unchanged |
+| `arrLogNormHist` and `arrGammaHist` with options that are not enumerable, or an `opt` whose keys cannot be listed | 1.0.123 ignored these options, including an invalid `opt.n` or `opt.nCurve` | each option is read by its name, as in 1.0.122 and in the other histogram functions | none |
+
 ### Log-normal curve and histogram density (after 1.0.122)
 
 | call | before | now | migration |
@@ -281,7 +293,7 @@ These functions used to reject with a string, or with a string for some failures
 **What you need to do**: where the rejected value is compared with or used as a string (`err === 'no effective data'`, `err.includes(…)`), read `err.message`. Text built from the value (`'failed: ' + err`) now starts with `Error: `. The synchronous functions, and the regression functions with `useSync: true`, already threw an `Error`.
 
 ### `opt.interpX` of `regMpLine` must be valid as a whole (after 1.0.119)
-As in `regLine`, `regPoly` and `regPower`, an `opt.interpX` with any element that is not a valid number, or whose number of values is not the number of columns of `matX`, is now treated as not given: the result has no `interpX` and no `interpY` (with `opt.debug: true` a warning is written). Before, the call failed with the message of the third-party package (also for numeric strings), or `interpY` was `NaN`, or a value computed as if a missing element were 0 or an extra element were not there.
+As in `regLine`, `regPoly` and `regPower`, an `opt.interpX` with any element that is not a valid number, or whose number of values is not the number of columns of `matX`, is now treated as not given: the result has no `interpX` and no `interpY` (with `opt.debug: true` a warning is written, once per process). Before, the call failed with the message of the third-party package (also for numeric strings), or `interpY` was `NaN`, or a value computed as if a missing element were 0 or an extra element were not there.
 
 - One point `[x1, x2, …]` and several points `[[x1, x2, …], …]` are both accepted, numeric strings are converted, and the returned `interpX` is a copy that holds numbers.
 

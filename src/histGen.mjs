@@ -12,6 +12,7 @@ import ispint from 'wsemi/src/ispint.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
 import cint from 'wsemi/src/cint.mjs'
+import cvErr from 'wsemi/src/cvErr.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByENum from 'wsemi/src/arrFilterByENum.mjs'
 import rang from 'wsemi/src/rang.mjs'
@@ -42,6 +43,9 @@ let binByWidth = (rs, dx) => {
         let edges = Array.from({ length: n + 1 }, (_, i) => (kLo + i) * dx)
         edges[0] = Math.min(edges[0], dataMin)
         edges[n] = Math.max(edges[n], dataMax)
+        if (!Number.isFinite(edges[0]) || !Number.isFinite(edges[n])) { //dx之整數倍超出有限數值, 首末邊界溢位即無從分組
+            throw new Error('invalid opt.dx: must be small enough to keep the bin edges finite')
+        }
         return binByEdges(rs, edges)
     }
     //組數超出上限(含商溢位為Infinity): 沿用既有之行為, 推得之組數非使用端輸入, 非正整數時用30組, 經binBy不檢查
@@ -53,6 +57,17 @@ let binByWidth = (rs, dx) => {
 }
 
 
+//toErr, 使用端回呼所拋之值: 為Error者原樣回傳, 其餘(含無從判定者, 如已撤銷之Proxy)以其文字成為Error(cvErr永不拋錯, 其文字已遮罩憑證)
+let toErr = (v) => {
+    let b = false
+    try {
+        b = v instanceof Error
+    }
+    catch (err) {}
+    return b ? v : new Error(cvErr(v).err)
+}
+
+
 /**
  * 數據陣列進行直方圖分組，並基於外部提供函數產生擬合數據
  *
@@ -61,9 +76,9 @@ let binByWidth = (rs, dx) => {
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/arrGammaInv.test.js Github}
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
- * @param {Function} fun 輸入產生擬合函數
+ * @param {Function} fun 輸入產生擬合函數，收到{ arr, min, max, barWidth, bins, counts, pdfs, curveX }，回傳曲線之值(可為Promise)；其拋出或拒絕之值為Error者原樣reject，非Error者reject以該值之文字(遮罩憑證)為訊息之Error
  * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時reject
- * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null
+ * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')，預設null
  * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量1至4294967295之整數(可為數字字串；給dx時不使用)，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
  * @param {Integer} [opt.nCurve=100] 輸入擬合曲線之切分數量1至4294967295之整數(可為數字字串)，曲線點數為opt.nCurve + 1(含兩端)，同opt.n之處置(invalid opt.nCurve)，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)視為未給，預設null
@@ -305,19 +320,25 @@ async function histGen(arr, fun, opt = {}) {
     let curveX = rang(barMin, barMax, nCurve)
     // console.log('curveX', curveX)
 
-    //curveY
-    let curveY = fun({
-        arr: rs,
-        min: barMin,
-        max: barMax,
-        barWidth: dx,
-        bins: bs,
-        counts,
-        pdfs,
-        curveX,
-    })
-    if (ispm(curveY)) {
-        curveY = await curveY
+    //curveY, 使用端之fun拋出或拒絕之值非Error者轉為Error(規則帳本R1)
+    let curveY
+    try {
+        curveY = fun({
+            arr: rs,
+            min: barMin,
+            max: barMax,
+            barWidth: dx,
+            bins: bs,
+            counts,
+            pdfs,
+            curveX,
+        })
+        if (ispm(curveY)) {
+            curveY = await curveY
+        }
+    }
+    catch (err) {
+        throw toErr(err)
     }
     // console.log('curveY', curveY)
 

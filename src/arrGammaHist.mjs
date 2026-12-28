@@ -1,11 +1,11 @@
 import size from 'lodash-es/size.js'
 import map from 'lodash-es/map.js'
 import isarr from 'wsemi/src/isarr.mjs'
-import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByEPnum from './_arrFilterByEPnum.mjs'
 import arrGammaFit from './arrGammaFit.mjs'
 import histGen from './histGen.mjs'
 import jt from './jStat.mjs'
+import snapOpt from './core/snapOpt.mjs'
 
 
 /**
@@ -15,7 +15,7 @@ import jt from './jStat.mjs'
  * @memberOf w-statistic
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；非有限值(含±Infinity)、非數值與非正數視為未給；給定時直方圖之分組不使用opt.min、opt.max與opt.n(Gamma擬合仍使用，同arrGammaFit)，預設null
+ * @param {Number} [opt.dx=null] 輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')；給定時直方圖之分組不使用opt.min、opt.max與opt.n(Gamma擬合仍使用，同arrGammaFit)，預設null
  * @param {Integer} [opt.n=30] 輸入直方圖分組(x軸)數量1至4294967295之整數(可為數字字串)，Gamma擬合(arrGammaFit)之分組亦用之，undefined、null為未給而用預設30，其餘給了而無效時reject Error('invalid opt.n: must be a positive integer')，預設30
  * @param {Integer} [opt.nCurve=100] 輸入擬合曲線之切分數量1至4294967295之整數(可為數字字串)，曲線點數為opt.nCurve + 1(含兩端)，同opt.n之處置(invalid opt.nCurve)；opt給了而非一般物件時reject Error('invalid opt: must be a readable object')，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)與非數值視為未給，預設null
@@ -43,7 +43,7 @@ async function arrGammaHist(arr, opt = {}) {
     }
 
     //o, opt於呼叫當下之快照(每鍵只讀一次): 擬合期間呼叫端改動opt不影響結果, 擬合與直方圖用同一組值
-    let o = getOptReader('w-statistic arrGammaHist', opt).assertOpt().rest()
+    let o = snapOpt(opt, ['n', 'nCurve', 'dx', 'min', 'max', 'shape0', 'scale0'])
 
     //rs, 只取大於0之有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByEPnum(arr)

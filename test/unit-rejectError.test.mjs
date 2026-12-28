@@ -77,6 +77,83 @@ describe(`unit-rejectError Promise 類函數之 reject 一律為 Error(R1)`, fun
         }
     })
 
+    //failOf, 失敗之值; 成功者斷言失敗
+    let failOf = async (p) => {
+        let r = null
+        try {
+            await p
+        }
+        catch (err) {
+            r = { err }
+        }
+        assert.ok(r !== null, '應失敗')
+        return r.err
+    }
+
+    //thrown, 使用端回呼 fun 之兩種失敗: 同步拋出、回傳之 Promise 被拒絕
+    let thrown = (v) => [
+        ['拋出', () => {
+            throw v
+        }],
+        ['拒絕', () => Promise.reject(v)],
+    ]
+
+    it(`histGen: 使用端之 fun 拋出或拒絕非 Error 者, 失敗之值為 Error, 訊息為該值之文字`, async function() {
+        for (let [v, msg] of [
+            ['boom', 'boom'],
+            [404, '404'],
+            [undefined, 'undefined'],
+            [null, 'null'],
+            [{ a: 1 }, '{"a":1}'],
+            [{ code: 5, message: 'm' }, 'm'],
+        ]) {
+            for (let [kind, fun] of thrown(v)) {
+                let err = await failOf(ws.histGen(ok, fun))
+                assert.ok(err instanceof Error, `${kind} ${msg}: 得 ${typeof err}`)
+                assert.equal(err.message, msg, kind)
+            }
+        }
+    })
+
+    it(`histGen: 使用端之 fun 拋出或拒絕 Error 者(含其子類別)原樣交出, 不另包一層`, async function() {
+        class MyError extends Error {}
+        for (let e of [new Error('a'), new TypeError('b'), Object.assign(new MyError('c'), { code: 'E_C' })]) {
+            for (let [kind, fun] of thrown(e)) {
+                assert.ok(await failOf(ws.histGen(ok, fun)) === e, `${kind} ${e.message}`)
+            }
+        }
+    })
+
+    it(`histGen: 使用端之 fun 拋出無法判讀之值, 失敗之值仍為 Error 而有訊息`, async function() {
+        let p = Proxy.revocable({}, {})
+        p.revoke()
+        let noText = {
+            toString() {
+                throw new Error('x')
+            },
+            toJSON() {
+                throw new Error('x')
+            },
+        }
+        for (let v of [p.proxy, noText, Symbol('s'), () => 1]) {
+            for (let [kind, fun] of thrown(v)) {
+                let err = await failOf(ws.histGen(ok, fun))
+                assert.ok(err instanceof Error && typeof err.message === 'string' && err.message !== '', kind)
+            }
+        }
+    })
+
+    it(`histGen: fun 之回傳值照舊(非 Promise 者原樣, Promise 者取其值)`, async function() {
+        let thenable = {
+            then: 'x',
+            a: 1,
+        }
+        for (let v of [0, null, undefined, 'x', thenable]) {
+            assert.ok((await ws.histGen(ok, () => v)).curveY === v)
+            assert.ok((await ws.histGen(ok, async () => v)).curveY === v)
+        }
+    })
+
     //掃描: Promise.reject 之引數只可為 new Error(…) 或 catch 所得之 err
     let badRejects = (text) => {
         let out = []

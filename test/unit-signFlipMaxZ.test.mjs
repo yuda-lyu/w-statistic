@@ -241,6 +241,23 @@ describe(`unit-signFlipMaxZ 整塊翻號之族內單尾 p(R26)`, function() {
         assert.equal(signFlipMaxZ([[1, 2, -3]], 1).p[0], 5 / 8, '整數之同一例')
     })
 
+    it(`全同之非 0 序列與幾乎為常數者不屬退化: z 趨近 ±√K, 正者 p 為可得之最小值, 負者為 1`, function() {
+        let n = 84
+        for (let [k, x] of [
+            ['全同', new Array(n).fill(0.1)],
+            ['只差捨入殘差', Array.from({ length: n }, (_, i) => (i % 3 === 0 ? 0.3 - 0.2 : 0.1))],
+            ['微小起伏', Array.from({ length: n }, (_, i) => 1 + 1e-6 * Math.sin(i * i))],
+        ]) {
+            let r = signFlipMaxZ([x], 7, { count: 5000 })
+            assert.deepEqual([r.nBlock, r.exact, r.pMin], [12, true, 1 / 4096], k)
+            assert.ok(Math.abs(r.z[0] - Math.sqrt(12)) < 1e-9, `${k} z ${r.z[0]}`)
+            assert.deepEqual([r.p[0], r.pRaw[0]], [r.pMin, r.pMin], k)
+            let m = signFlipMaxZ([x.map((v) => -v)], 7, { count: 5000 })
+            assert.ok(Math.abs(m.z[0] + Math.sqrt(12)) < 1e-9, `${k} 負 z ${m.z[0]}`)
+            assert.deepEqual([m.p[0], m.pRaw[0]], [1, 1], `${k} 負`)
+        }
+    })
+
     it(`數字字串與型別陣列; 不改寫輸入`, function() {
         let s = [[1, 2, 3, -1], [0, 1, -2, 5]]
         let ref = signFlipMaxZ(s, 2)

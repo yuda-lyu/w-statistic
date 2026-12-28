@@ -1662,7 +1662,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；非有限值(含±Infinity)、非數值與非正數視為未給；給定時直方圖之分組不使用opt.min、opt.max與opt.n(Gamma擬合仍使用，同arrGammaFit)，預設null</p></td>
+            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')；給定時直方圖之分組不使用opt.min、opt.max與opt.n(Gamma擬合仍使用，同arrGammaFit)，預設null</p></td>
         </tr>
 
     
@@ -2557,7 +2557,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="arrLogNormHist.mjs.html">arrLogNormHist.mjs</a>, <a href="arrLogNormHist.mjs.html#line994">line 994</a>
+        <a href="arrLogNormHist.mjs.html">arrLogNormHist.mjs</a>, <a href="arrLogNormHist.mjs.html#line995">line 995</a>
     </li></ul></dd>
     
 
@@ -2770,7 +2770,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null</p></td>
+            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')，預設null</p></td>
         </tr>
 
     
@@ -3779,7 +3779,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null</p></td>
+            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，分組規則同histGen之opt.dx(組邊界為dx之整數倍)；給定時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')，預設null</p></td>
         </tr>
 
     
@@ -5605,6 +5605,7 @@ se = √(V × n ÷ L)、df = floor(n ÷ L) − 1、z = sum ÷ se，p由自由度
 </ul>
 <p>缺值與退化：x含缺值時sum與全部統計量為NaN(不略過也不當0；nMissing為個數)；全同值(含全零)與空陣列之統計量為NaN(判零只認全同)；某塊長之各塊之和於每個切點皆相同者，該塊長之統計量為NaN且不參與取最大；
 任一塊長之完整塊數 &lt; opt.minBlock時，該塊長與整體之統計量皆為NaN(不改用較短之塊)；非零塊數nActive &lt; opt.minActive時全部統計量為NaN。整體沒有可取之塊長時len、df、nBlock、nCut亦為NaN。
+幾乎為常數之序列不屬全同，照常計算：非0之常數而只差捨入殘差者(如0.1與0.3 - 0.2混用)se極小而不為0、|z|極大、單尾p極小(84個元素、lens為[7, 14, 28]者實測|z|逾1e17、p小於1e-35)，看似極顯著而只反映捨入；理論上應為常數者，須由呼叫端先四捨五入。值皆在0附近而只剩捨入殘差者亦照常計算，不視為0。
 計算前先以2之冪縮放，極大或極小之量級不溢位或下溢；sum、se、z不四捨五入，其真值逾Number.MAX_VALUE者為NaN；p之相對誤差約3e-7(jStat之連分數；自由度1000以內、|z|小於1e154者，自由度一千萬時約7e-6)，下限為Number.MIN_VALUE，不回0。
 本函數屬位置對齊之序列函數(規則帳本R6)：x之無效元素視為缺值並保留位置。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-blockSumTest.test.mjs">Github</a></p></li></ul></dd>
@@ -5613,7 +5614,7 @@ se = √(V × n ÷ L)、df = floor(n ÷ L) − 1、z = sum ÷ se，p由自由度
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="blockSumTest.mjs.html">blockSumTest.mjs</a>, <a href="blockSumTest.mjs.html#line141">line 141</a>
+        <a href="blockSumTest.mjs.html">blockSumTest.mjs</a>, <a href="blockSumTest.mjs.html#line142">line 142</a>
     </li></ul></dd>
     
 
@@ -8130,7 +8131,7 @@ console.log(gradeQuantile([0, 0.5, 1], 2, { reverse: true }))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="histGen.mjs.html">histGen.mjs</a>, <a href="histGen.mjs.html#line221">line 221</a>
+        <a href="histGen.mjs.html">histGen.mjs</a>, <a href="histGen.mjs.html#line236">line 236</a>
     </li></ul></dd>
     
 
@@ -8276,7 +8277,7 @@ console.log(gradeQuantile([0, 0.5, 1], 2, { reverse: true }))
                 </td>
             
 
-            <td class="description last"><p>輸入產生擬合函數</p></td>
+            <td class="description last"><p>輸入產生擬合函數，收到{ arr, min, max, barWidth, bins, counts, pdfs, curveX }，回傳曲線之值(可為Promise)；其拋出或拒絕之值為Error者原樣reject，非Error者reject以該值之文字(遮罩憑證)為訊息之Error</p></td>
         </tr>
 
     
@@ -8379,7 +8380,7 @@ console.log(gradeQuantile([0, 0.5, 1], 2, { reverse: true }))
                 </td>
             
 
-            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給，預設null</p></td>
+            <td class="description last"><p>輸入直方圖分組(x軸)寬度正數，給定時組邊界為dx之整數倍(商與整數差數個ulp內視為整數)、組寬dx、組數 = ⌈資料最大值 ÷ dx⌉ − ⌊資料最小值 ÷ dx⌋(資料全同且為dx之倍數時1組)，各有效值恰入一組((min, max]，首組含左端)，此時opt.min、opt.max與opt.n不使用；非有限值(含±Infinity)、非數值與非正數視為未給；組邊界超出有限數值者reject Error('invalid opt.dx: must be small enough to keep the bin edges finite')，預設null</p></td>
         </tr>
 
     
@@ -10100,7 +10101,7 @@ console.log(poolByGroup([10, 2], [5, 1], [0, 0], 1, { c: 0 }))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="regLine.mjs.html">regLine.mjs</a>, <a href="regLine.mjs.html#line100">line 100</a>
+        <a href="regLine.mjs.html">regLine.mjs</a>, <a href="regLine.mjs.html#line101">line 101</a>
     </li></ul></dd>
     
 
@@ -10210,7 +10211,7 @@ console.log(poolByGroup([10, 2], [5, 1], [0, 0], 1, { c: 0 }))
                 </td>
             
 
-            <td class="description last"><p>輸入陣列，只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入</p></td>
+            <td class="description last"><p>輸入點陣列，每列須為陣列[x, y]，非陣列之列(字串、物件、型別陣列等)整點不計入；只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入</p></td>
         </tr>
 
     
@@ -10959,7 +10960,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
                 </td>
             
 
-            <td class="description last"><p>輸入經由回歸結果內插指定x陣列，為一點[x1,x2,x3,...]或多點[[x1,x2,x3,...],...]，每點之個數須等於matX之欄數且皆為有效數字(可為數字字串)，任一元素無效或個數不符者視為未給(不回傳interpX、interpY)，預設null</p></td>
+            <td class="description last"><p>輸入經由回歸結果內插指定x陣列，為一點[x1,x2,x3,...]或多點[[x1,x2,x3,...],...]，每點之個數須等於matX之欄數且皆為有效數字(可為數字字串)，任一元素無效或個數不符者視為未給(不回傳interpX、interpY；opt.debug為true時警告，每個行程只警告一次)，預設null</p></td>
         </tr>
 
     
@@ -11119,7 +11120,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="regPoly.mjs.html">regPoly.mjs</a>, <a href="regPoly.mjs.html#line160">line 160</a>
+        <a href="regPoly.mjs.html">regPoly.mjs</a>, <a href="regPoly.mjs.html#line161">line 161</a>
     </li></ul></dd>
     
 
@@ -11229,7 +11230,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
                 </td>
             
 
-            <td class="description last"><p>輸入陣列，只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入</p></td>
+            <td class="description last"><p>輸入點陣列，每列須為陣列[x, y]，非陣列之列(字串、物件、型別陣列等)整點不計入；只提取有效數字(或為字串的數字)進行計算，點內x或y為±Infinity(含'Infinity'、'1e400'等字串)或非數值者，該點不計入</p></td>
         </tr>
 
     
@@ -11568,7 +11569,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="regPower.mjs.html">regPower.mjs</a>, <a href="regPower.mjs.html#line92">line 92</a>
+        <a href="regPower.mjs.html">regPower.mjs</a>, <a href="regPower.mjs.html#line93">line 93</a>
     </li></ul></dd>
     
 
@@ -11678,7 +11679,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
                 </td>
             
 
-            <td class="description last"><p>輸入陣列，只提取有效數字(或為字串的數字)進行計算，點(整列)內x或y為±Infinity(含'Infinity'、'1e400'等字串)、非數值(含null、布林、物件、'0x10'等)或不大於0(取log無定義)者，整點不計入，不使入口失敗；無任何可用點時同步版丟錯、非同步版reject Error('no effective data')</p></td>
+            <td class="description last"><p>輸入點陣列，每列須為陣列[x, y]，非陣列之列(字串、物件、型別陣列等)整點不計入；只提取有效數字(或為字串的數字)進行計算，點(整列)內x或y為±Infinity(含'Infinity'、'1e400'等字串)、非數值(含null、布林、物件、'0x10'等)或不大於0(取log無定義)者，整點不計入，不使入口失敗；無任何可用點時同步版丟錯、非同步版reject Error('no effective data')</p></td>
         </tr>
 
     
@@ -15093,7 +15094,7 @@ console.log(r.v, r.pHigh, r.nShift)
     <dd class="tag-description"><ul class="dummy"><li><p>計算扣除共變量之分層AUC增量之循環位移檢驗(對照為分數於各序列之段內循環位移後之同一統計量)</p>
 <p>統計量v同aucIncrement(各序列以分數對共變量迴歸取殘差、依分層之共變量之位階分層、層內AUC − 0.5以P×N加權、可計之序列等權平均)；可計之序列以實際之對齊判定，各位移沿用同一組序列。
 位移sh時，第i根(目標、共變量與層之位置)所配之分數取score[lo + ((i − lo) − (sh mod span)) mod span](span = hi − lo)：分數相對於「目標 + 共變量 + 層」整段循環平移，目標、共變量、層不動，迴歸與分層於每個位移重算；同一組位移用於全部序列(各序列於自身之段內取模)。
-與shiftAuc之配對相同(位移sh時，分數score[i]與目標label[i + sh]成對)：opt.regress為false且opt.layers為1、各序列皆可計時，v、nul與shiftAuc之v、nul逐值相同(至捨入)，pHigh、pLow相同。shiftAuc之strata移動的是目標而層不動，檢的是整段之無關；本函數之層隨目標不動、分數移動，檢的是「扣除共變量並於層內比較後之增量」。
+與shiftAuc之配對相同(位移sh時，分數score[i]與目標label[i + sh]成對)：opt.regress為false且opt.layers為1、各序列皆可計、共變量沒有缺值且用於分層者皆在[0, 1]時，v、nul與shiftAuc之v、nul逐值相同(至捨入)，pHigh、pLow相同(任一共變量缺值之根不論opt.regress皆不計入，使兩種設定用同一批樣本；用於分層者超出[0, 1]即拋錯，只有1層時亦然)。shiftAuc之strata移動的是目標而層不動，檢的是整段之無關；本函數之層隨目標不動、分數移動，檢的是「扣除共變量並於層內比較後之增量」。
 單尾p = (對照 &gt;= / &lt;= v之個數 + 不可算之對照之個數 + 1) ÷ (S + 1)(同shiftAuc：S為位移之個數，pMin = 1 ÷ (S + 1)，不可算之對照兩尾皆算為不利於實際值，比較含1e-13之相對同值容差)；z = (v − 對照之平均) ÷ 對照之母體標準差。
 位移之要求同shiftAuc：非負整數、對各段長取模後非0且相異；位移之產生用makeShifts，margin預設0(完整循環群)。零假設為「分數相對於目標 + 共變量於段內循環位移下可互換」；分數與目標皆持續(如位階化之慢分數)時，完整循環群亦可偏寬鬆(對照之獨立對齊少，p易偏低)，margin &gt; 0更寬鬆；須以同結構之無訊號資料(如fitSurrogatePanel之合成)模擬校準。
 本函數屬位置對齊之序列函數(規則帳本R6)：輸入之處置同aucIncrement；序列給phase時須給opt.step，且段內相位須連續，否則拋錯。</p>
@@ -16620,7 +16621,7 @@ z取p所在之起點者(同值取較前之起點)；nBlock、nFlip、pMin為塊�
 <li>相依長於塊長者(每42個元素換一次狀態)：1條12.3%與12.5%，6條21.1%與22.4%。
 本函數以翻號為對照而檢單尾之總和，familyMaxZ以循環位移為對照而檢雙尾之配對關係，兩者之零假設不同，不可互代。
 亂數：預設以種子opt.seed之偽亂數(wsemi之pseudoRandom，同種子得同結果)；或以opt.rng自給[0, 1)之亂數函數(與opt.seed擇一)；每次翻號依塊之次序各取一數，小於0.5者為正。窮舉者不用亂數。
-本函數屬位置對齊之序列函數(規則帳本R6)：各序列等長且不得有缺值(有缺值即拋錯；缺一根即使該塊之和無意義，由呼叫端決定補值)。塊和全為0之序列(含全零)之z、p、pRaw為NaN，不參與最大值；理論上為0而只剩捨入殘差者(如0.1 + 0.2 - 0.3)不視為0，照常給p，須由呼叫端先歸零。各序列先以2之冪縮放，尺度不影響結果。</li>
+本函數屬位置對齊之序列函數(規則帳本R6)：各序列等長且不得有缺值(有缺值即拋錯；缺一根即使該塊之和無意義，由呼叫端決定補值)。塊和全為0之序列(含全零)之z、p、pRaw為NaN，不參與最大值；理論上為0而只剩捨入殘差者(如0.1 + 0.2 - 0.3)不視為0，照常給p，須由呼叫端先歸零。全同之非0序列與幾乎為常數者不屬退化，照常給值：z等於或趨近±√K，窮舉時正者p為可得之最小值1 ÷ 2^K(K為12者0.00024)、負者p為1；blockSumTest對全同值則為NaN。各序列先以2之冪縮放，尺度不影響結果。</li>
 </ul>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-signFlipMaxZ.test.mjs">Github</a></p></li></ul></dd>
     
@@ -17669,7 +17670,7 @@ console.log(trimRange(0, 17, { phase, step: 6 }))
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 28 2026 14:36:38 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 06:07:42 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

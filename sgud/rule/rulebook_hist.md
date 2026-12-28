@@ -11,6 +11,7 @@
 - 邊界以乘法 `(kLo + i)·dx` 求得,**不累加**;首、末界再夾住資料之最小、最大(乘積捨入不得使端點落在組外).
 - 分組經 `src/bin.mjs` 之內部函數 `binByEdges`(與 `binBy` 共用;不匯出);恰在內部組界之值歸左組之處置見 R24.
 - 組數超出 4294967295(`rang` 之個數上限,含商溢位為 `Infinity`)者沿用原路徑(`binBy` → `rang` 改以 2 組),屬既有行為,不在本規則內.
+- 首、末界非有限值(`dx` 之整數倍超出 `Number.MAX_VALUE`)者拒 `invalid opt.dx: must be small enough to keep the bin edges finite`(晚於 1.0.123,st1855;先前外露內部分組函數之訊息).只看首、末界即可:中間各界在兩者之間.邊界恰為 `Number.MAX_VALUE` 者照常分組.同形站點之盤點:Grep `\* dx\b` 於 `src/`(去註解列 6 列;`core/corr.mjs` 之 `dx` 為離差,無關):其餘為組數超出上限之路徑(溢位之界經 `binBy` 視為未給)、`個數 × dx`(R27 第 3 點)與 `arrGammaFit` 之密度分母(R23),皆不成為組邊界.
 
 **盤點指令**(Grep 工具):`binByEdges|binByWidth` 於 `src/`,邊界之組法僅限 `src/bin.mjs`、`src/histGen.mjs`(2 檔).
 
@@ -20,7 +21,7 @@
 
 不給 `dx` 之分組見 R24.
 
-**測試**:`test/unit-histGenDx.test.mjs`(9 案:缺陷案、範圍非整數、全同、商偏下、整數與大偏移、千分位資料之整數運算參考解 400 案、`dx` 遠大於資料、非正數 `dx`、直方圖系同一分組;修前紅 7/8,綠者為原本即正確之整數範圍);`test/unit-strictOpt.test.mjs` 之 `dx` 0.3 案改為 3 組.變異 9 項(不吸附、不夾首、不夾末、累加、不擋非正數、不保底 1、回到修前公式、下界取四捨五入、容差改 `max(1, |q|)`)皆殺.指令:`npx mocha --no-parallel test/unit-histGenDx.test.mjs --timeout 180000`.
+**測試**:`test/unit-histGenDx.test.mjs`(12 案,含晚於 1.0.123 之組邊界溢位、恰為最大值者與交予 `fun` 之物件之欄位 3 案;原 9 案:缺陷案、範圍非整數、全同、商偏下、整數與大偏移、千分位資料之整數運算參考解 400 案、`dx` 遠大於資料、非正數 `dx`、直方圖系同一分組;修前紅 7/8,綠者為原本即正確之整數範圍);`test/unit-strictOpt.test.mjs` 之 `dx` 0.3 案改為 3 組.變異 9 項(不吸附、不夾首、不夾末、累加、不擋非正數、不保底 1、回到修前公式、下界取四捨五入、容差改 `max(1, |q|)`)皆殺.指令:`npx mocha --no-parallel test/unit-histGenDx.test.mjs --timeout 180000`.
 
 ## R24 直方圖類分組之共同規則:首末端、計數、恰在組界之值(`bin`、`histGen` 系、`arrGammaFit`;2026-12-23,第 947 項)
 

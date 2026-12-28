@@ -87,9 +87,9 @@
 | `bin` | 略過 | `[]` | `[]` | `[]` |
 | `histGen` | 略過 | `null` | `null` | `null` |
 | `arrCount`(類別計次,非數值計算) | 數字、數字字串與標記字串(含 `±Infinity`、`'0x10'`)各為一類別(R3 S23);`null`、`undefined`、布林、`NaN`、物件、陣列略過 | 僅含被略過者(如 `[null, true, NaN, {}]`)回 `[]`;含字串或 `±Infinity` 者為類別而非空 | `[]` | `[]` |
-| `regLine`、`regPoly` | 整列為無效、任一座標無效皆略過該點(含只有一個空值元素如 `[null]`、`[undefined]`、`['']`、`[{}]`、`[[]]`) | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
-| `regPower` | 略過整點(第二輪修正,R3 S29;修前擬合之 log 陣列取自未過濾之原陣列,`true`、`'0x10'`、`[7]`、包裝物件之座標被當 `1`、`16`、`7` 計入擬合,`b` 由 0.993 變 0.35~0.69,整列為 `null`/`undefined` 拋 `TypeError`) | throw/reject `no effective data` | 同 `regLine` | 同左 |
-| `regMpLine` | 不過濾(透傳第三方):`null`、`'abc'`、`'-'`、布林、數字字串 `'3'` 拋 `Input data contains non-numeric values`;`NaN`、`±Infinity` 靜默得全 `NaN` 係數(R3 S26) | 第三方之錯誤訊息或 `NaN` 係數 | throw/reject `matX is not an effective array` | 同左 |
+| `regLine`、`regPoly` | 列須為陣列(wsemi `isarr`):非陣列之列(字串、包裝字串、以索引為鍵之物件、類陣列、型別陣列、函數、已撤銷之 `Proxy`)不論能否以索引取得數字皆略過(晚於 1.0.123,st1855;先前 `'12'` 被當成點 (1, 2),型別陣列之列計入);整列為無效、任一座標無效皆略過該點(含只有一個空值元素如 `[null]`、`[undefined]`、`['']`、`[{}]`、`[[]]`) | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
+| `regPower` | 列須為陣列,同 `regLine`;略過整點(第二輪修正,R3 S29;修前擬合之 log 陣列取自未過濾之原陣列,`true`、`'0x10'`、`[7]`、包裝物件之座標被當 `1`、`16`、`7` 計入擬合,`b` 由 0.993 變 0.35~0.69,整列為 `null`/`undefined` 拋 `TypeError`) | throw/reject `no effective data` | 同 `regLine` | 同左 |
+| `regMpLine` | 不過濾(透傳第三方);字串之列一律失敗、不算出係數(首列由入口拒,其餘由第三方拒),故無須另檢:`null`、`'abc'`、`'-'`、布林、數字字串 `'3'` 拋 `Input data contains non-numeric values`;`NaN`、`±Infinity` 靜默得全 `NaN` 係數(R3 S26) | 第三方之錯誤訊息或 `NaN` 係數 | throw/reject `matX is not an effective array` | 同左 |
 | `arrMovingAverage`(PMA、SMA) | 視窗內略過;視窗內無有效值時該點為 `null`(`arrAverage` 之結果) | 全為 `null` | `[]` | `[]` |
 | `arrMovingAverage`(EMA) | 無效點不入遞推:已有種子則沿用前一點;第一個有效點為種子,其前之點(含首點無效者)為 `null`(R3 S27、S28) | 全為 `null` | `[]` | `[]` |
 | `clusterPropCI`(R15) | 略過(缺值之群,計入 `nSkip`);有效數字不在 [0, 1] 與不合之 `{ hit, n }` 拋錯 | 界皆 NaN(`k` 0) | 界皆 NaN | throw `invalid data: must be an array` |
@@ -102,6 +102,7 @@
 |---|---|
 | `regPower` 點對任一座標非有效(24 種無效值 × x/y/整列/雙座標/缺 y × 3 個位置,同步與非同步)則整點不計入,結果與只含有效點者逐位相同(含 `calcR2`、`interpX`);獨立期望值(log 空間最小平方,不呼叫 `regPower`/`regLine`);鑑別前提斷言(無效座標被計入時 `b` 之差大於 0.01);數字字串座標為有效;不大於 0 之座標不計入(含 `calcR2`);全無效之通道不變;整列 `null`/`undefined` 不拋 `TypeError` | `test/regPowerInvalidPoint.test.mjs` |
 | `arrNormHist`、`arrLogNormHist` 全部元素無效(7 組)與有給 `opt` 時 reject 固定字串 `no effective data`、與 `arrGammaHist`/`arrNormInv` 通道一致、非陣列/空陣列處置不變、有效元素充足時不受影響;`arrLogNormHist` 有有效數字但皆不大於 0 時 reject `no effective data`,只有 1 個正數時不被誤擋 | `test/arrNormHistNoData.test.mjs` |
+| 迴歸之列須為陣列:12 種非陣列之列 × 3 個位置 × 同步與非同步,結果與只含有效點者逐位相同;全部皆非陣列者 `no effective data`;陣列之列(數字字串、多於兩個元素、`Proxy` 包住者)照舊;`regMpLine` 之字串列失敗 | `test/unit-regRow.test.mjs` |
 | EMA(R3 S27、S28) | `test/arrMovingAverageEma.test.mjs` |
 | `±Infinity` 與非數值同處置(R3) | `test/nonFinite.test.mjs` |
 

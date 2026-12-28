@@ -4,6 +4,7 @@ import arrNormHist from '../src/arrNormHist.mjs'
 import arrGammaHist from '../src/arrGammaHist.mjs'
 import arrLogNormHist from '../src/arrLogNormHist.mjs'
 import refRng from './tools/refRng.mjs'
+import errText from './tools/errText.mjs'
 
 
 //規則帳本 R20: histGen 給 opt.dx(正之有效數字)時之分組——組之邊界為 dx 之整數倍, 組寬 dx, 組數 = ⌈最大值 ÷ dx⌉ − ⌊最小值 ÷ dx⌋(兩者相等時 1 組),
@@ -123,6 +124,54 @@ describe(`histGen 給 opt.dx 之分組(R20)`, function() {
             assert.strictEqual(r.bins.reduce((u, b) => u + b.counts, 0), a.length, `${name} 每值入組`)
             assert.ok(near(r.barWidth, 0.1, 0), name)
         }
+    })
+
+    it(`交予 fun 之物件含 arr、min、max、barWidth、bins、counts、pdfs、curveX, 皆同回傳之同名欄位(給與不給 dx)`, async function() {
+        let a = [0.1, 0.2, 0.3, 'x', 0.45, 0.9]
+        for (let opt of [{ dx: 0.3 }, { n: 4, nCurve: 6 }]) {
+            let got = null
+            let r = await histGen(a, (p) => {
+                got = p
+                return p.curveX
+            }, opt)
+            let keys = ['arr', 'min', 'max', 'barWidth', 'bins', 'counts', 'pdfs', 'curveX']
+            assert.deepStrictEqual(Object.keys(got), keys)
+            for (let k of keys) {
+                assert.ok(got[k] !== undefined, k)
+                assert.deepStrictEqual(got[k], r[k], k)
+            }
+            assert.deepStrictEqual(r.curveY, r.curveX)
+        }
+    })
+
+    it(`組邊界(dx 之整數倍)超出有限數值, 以 opt.dx 之固定訊息失敗, 直方圖系相同, 不外露內部函數之訊息`, async function() {
+        let MSG = 'invalid opt.dx: must be small enough to keep the bin edges finite'
+        let MAX = Number.MAX_VALUE
+        let failOf = (p) => p.then(() => 'resolved', errText)
+        for (let [name, arr, dx] of [
+            ['上界溢位, 資料全同', [1.5e308, 1.5e308], 1e308],
+            ['下界溢位, 資料全同', [-1.5e308, -1.5e308], 1e308],
+            ['上界溢位, 資料為 dx 之倍數', [1e308, 1e308], 1e308],
+            ['上界溢位, 多組', [1, 1.5e308], 1e308],
+            ['下界溢位, 多組', [-1.5e308, 1], 1e308],
+            ['兩側皆溢位', [-MAX, MAX], 1e308],
+            ['數字字串之 dx', [1.5e308, 1.5e308], '1e308'],
+        ]) {
+            for (let [fn, f] of [['histGen', run], ['arrNormHist', arrNormHist], ['arrLogNormHist', arrLogNormHist]]) {
+                assert.strictEqual(await failOf(f(arr, { dx })), MSG, `${fn} ${name}`)
+            }
+        }
+        //arrGammaHist 先以資料擬合再分組, 用可擬合之資料
+        let a = [1e307, 2e307, 3e307, 5e307, 9e307, 1.2e308, 1.5e308]
+        assert.strictEqual(await failOf(arrGammaHist(a, { dx: 1e308 })), MSG)
+    })
+
+    it(`組邊界恰為最大之有限數值者照常分組(不多拒)`, async function() {
+        let MAX = Number.MAX_VALUE
+        let r = await run([MAX / 2, MAX], { dx: MAX / 2 })
+        assert.deepStrictEqual([r.min, r.max, r.counts], [MAX / 2, MAX, [2]])
+        let s = await run([-MAX, MAX], { dx: MAX })
+        assert.deepStrictEqual([s.min, s.max, s.counts], [-MAX, MAX, [1, 1]])
     })
 
 })

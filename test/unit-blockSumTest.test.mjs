@@ -214,6 +214,26 @@ describe(`unit-blockSumTest 以塊和之起伏檢定總和(R25)`, function() {
         assert.deepEqual([r2.each[0].df, r2.each[0].nBlock, r2.each[0].nCut], [9, 10, 7])
     })
 
+    it(`幾乎為常數(非 0 之常數只差捨入殘差): 不屬全同, 照常計算而 se 極小、|z| 極大、p 極小; 0 附近之捨入殘差亦照常計算`, function() {
+        let n = 84
+        let L = [7, 14, 28]
+        let one = new Array(n).fill(0.1)
+        one[40] = 0.1 + Math.pow(2, -56)
+        let mix = Array.from({ length: n }, (_, i) => (i % 3 === 0 ? 0.3 - 0.2 : 0.1))
+        assert.ok(one[40] !== 0.1 && 0.3 - 0.2 !== 0.1, '前提: 與 0.1 只差捨入')
+        for (let [k, x] of [['一個元素不同', one], ['兩種寫法混用', mix]]) {
+            let r = blockSumTest(x, L)
+            assert.ok(r.se > 0 && r.se < 1e-14, `${k} se ${r.se}`)
+            assert.ok(r.z > 1e14 && r.pHigh > 0 && r.pHigh < 1e-30 && r.pLow === 1, `${k} z ${r.z} pHigh ${r.pHigh} pLow ${r.pLow}`)
+            let m = blockSumTest(x.map((v) => -v), L)
+            assert.deepEqual([m.z, m.pHigh, m.pLow], [-r.z, r.pLow, r.pHigh], `${k} 負值者兩側互換`)
+            //呼叫端先歸平後即為全同
+            allNaN(blockSumTest(x.map((v) => Number(v.toFixed(12))), L), STAT, `${k} 歸平`)
+        }
+        let r0 = blockSumTest(Array.from({ length: n }, (_, i) => 1e-17 * Math.sin(i * i)), L)
+        assert.ok(Math.abs(r0.z) < 5 && r0.pHigh > 0.01 && r0.pLow > 0.01, `0 附近 z ${r0.z}`)
+    })
+
     it(`缺值: sum 與全部統計量 NaN, 不略過也不當 0, nMissing 為個數; 數字字串有效; 型別陣列`, function() {
         let x = [1, 3, 2, 5, 4, 7, 6, 9]
         for (let bad of [null, undefined, NaN, Infinity, 'abc', '', true, {}, []]) {

@@ -460,6 +460,30 @@ describe(`unit-aucIncrement 循環位移檢驗(shiftAucIncrement; R13)`, functio
         assert.deepStrictEqual(a.shifts, b.shifts)
     })
 
+    it(`單層、無迴歸時與 shiftAuc 相同之前提: 共變量有缺值之根不計入(等同該根之目標為缺值); 用於分層之共變量須在 [0, 1]`, function() {
+        let sr = seriesOf(720, 104, { lo: 60, hi: 660 })
+        sr = { ...sr, covariates: [sr.covariates[0]] }
+        let shifts = makeShifts(600, { count: 40, seed: 5 })
+        let opt = { layers: 1, regress: false, minClass: 1 }
+        let gap = (a, bad) => a.map((v, i) => (i % 9 === 4 ? bad : v))
+        let same = (a, b) => {
+            assert.ok(Math.abs(a.v - b.v) <= Math.pow(2, -52), `v ${a.v} ${b.v}`)
+            a.nul.forEach((v, k) => assert.ok(Math.abs(v - b.nul[k]) <= Math.pow(2, -52), `位移 ${shifts[k]}`))
+            assert.strictEqual(a.pHigh, b.pHigh)
+        }
+        let full = shiftAuc([{ score: sr.score, label: sr.label, lo: sr.lo, hi: sr.hi }], shifts)
+        let miss = shiftAucIncrement([{ ...sr, covariates: [gap(sr.covariates[0], null)] }], shifts, opt)
+        same(miss, shiftAuc([{ score: sr.score, label: gap(sr.label, null), lo: sr.lo, hi: sr.hi }], shifts))
+        assert.ok(Math.abs(miss.v - full.v) > 1e-6, `前提: 剔除之根改變讀數`)
+        //不用於分層之共變量只須為有限數值, 其缺值同樣剔除該根
+        let wide = sr.covariates[0].map((v) => v * 100 - 50)
+        same(shiftAucIncrement([{ ...sr, covariates: [sr.covariates[0], wide] }], shifts, opt), full)
+        same(shiftAucIncrement([{ ...sr, covariates: [sr.covariates[0], gap(wide, NaN)] }], shifts, opt), miss)
+        //用於分層者超出 [0, 1] 即拋錯(只有 1 層時亦然)
+        assert.throws(() => shiftAucIncrement([{ ...sr, covariates: [wide] }], shifts, opt), /^Error: invalid series\[0\]\.covariates\[0\]\[\d+\]: must be /)
+        assert.throws(() => shiftAucIncrement([{ ...sr, covariates: [sr.covariates[0], wide] }], shifts, { ...opt, strataBy: 1 }), /^Error: invalid series\[0\]\.covariates\[1\]\[\d+\]: must be /)
+    })
+
     it(`定義: 第 k 個對照 = 分數相對於目標 + 共變量 + 層循環位移 −shifts[k] 後之統計量(參考解); 反向之位移不同`, function() {
         let list = [seriesOf(400, 111, { lo: 10, hi: 370 }), seriesOf(400, 112, { lo: 40, hi: 400 })]
         let shifts = [7, 50, 123, 200, 333]
