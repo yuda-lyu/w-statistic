@@ -29,7 +29,7 @@
 - 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
 - 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs`、`fitGradeMeans` 可算之根為 0 拋錯).
 
-**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`、`shrinkMean.mjs`、`poolByGroup.mjs`、`blockSumTest.mjs`、`signFlipMaxZ.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
+**盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`、`shrinkMean.mjs`、`poolByGroup.mjs`、`blockSumTest.mjs`、`signFlipMaxZ.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數)、`firstPassage.mjs`(R29;輸入皆為單一數值,同上);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
 
 **測試**:`test/unit-seriesInput.test.mjs`(2026-12-03 之 19 個函數與 `blockSumTest`、`signFlipMaxZ` 之共通契約:嚴格鍵、不可讀之陣列、K9、回傳一般陣列、匯出;R13、R14、R22 之函數之同類案在 `test/unit-aucIncrement.test.mjs`、`test/unit-surrogatePanel.test.mjs`、`test/unit-shrinkMean.test.mjs`);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案;視窗鍵與非視窗鍵之嚴格性另見 R17 之 `test/unit-windowOpt.test.mjs`、`test/unit-strictOpt.test.mjs`.
 
@@ -66,6 +66,7 @@
 | `c` | `shrinkMean`、`poolByGroup` | 嚴格 | 決定收縮之量(口徑;R17、R22) |
 | `minBlock`、`minActive` | `blockSumTest` | 嚴格 | 檢驗設計(何時不給結論;R25) |
 | `count`、`step` | `signFlipMaxZ` | 嚴格 | 檢驗設計(翻號次數、起點之步長;R26) |
+| `decay` | `firstPassage` | 嚴格 | 決定平均是否消退與其快慢(口徑;R17、R29) |
 
 - 嚴格鍵以 wsemi `getOptReader` 之 `rd.strict`／`rd.strictInt` 讀(給了而無效拋 `invalid opt.<鍵>: must be …`;有嚴格鍵之函數拒非一般物件之 opt:`invalid opt: must be a readable object`,V4);2026-12-04 起上表各鍵皆嚴格(原調校值 `window`、`minCount`、`lambda` 改嚴格,R17),本冊函數已無調校值鍵.數值鍵收數字字串(K7).
 - 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 33 個)、`test/unit-strictOpt.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).
@@ -101,6 +102,7 @@
 | `poolByGroup`(2026-12-07,R22) | 無依群號之匯集;群內之合計**外部** `sum`(Kahan–Babuska 補償加總) | `sum`(無補償);`pooledvariance` 收「陣列之陣列」而非群號、求變異數 | 無 | 無 | 群之分組與除法自寫(外部無依群匯集之函數);合計外部 `sum`;參考解為 BigInt 精確加總 |
 | `blockSumTest`(2026-12-25,R25) | 無批次平均、無依塊之標準誤;`tTest` 只回獨立樣本之 t 值而無 p;`sampleVariance`、`mean`、`sum` 為單一陣列之統計量 | `studentt.cdf`:z 很大時內部相消而得 0、自由度很大而 z 近 0 時連分數未收斂(實測見 R25);`beta.cdf` 可用 | 無 | 無 | 塊長 × 切點之結構自寫(外部無);變異數、平均、總和**外部** `sampleVariance`、`mean`、`sum`;p **外部** `beta.cdf`;參考解為 BigInt 定點 |
 | `signFlipMaxZ`(2026-12-25,R26) | `permutationTest` 為打散兩組樣本之平均差(定義不同);無翻號、無 max-T | 無 | 無 | 無 | 翻號、計數、族內最大值自寫(外部無);總和**外部** `sum`;亂數用 `core/rng.mjs`;參考解為 BigInt 有理數之窮舉 |
+| `firstPassage`(2026-12-29,R29;simple-statistics 8.0.1) | 無(以 first-passage、hitting、absorb、gambler、ruin、wiener、brownian、inverse gauss、drift 搜尋原始碼皆 0 列) | 無(同左) | 無(同左) | 無(同左) | 自寫(外部無此函數);參考解為 BigInt 定點之公式、格點機率分佈逐步推進、賭徒破產之差分方程 |
 
 **盤點指令**:新增 `src/` 之計算函數時,於報告附本表之新列;Grep `from 'simple-statistics'|from 'jstat'|ml-regression` 於 `src/` 得現行採用外部之站點.
 

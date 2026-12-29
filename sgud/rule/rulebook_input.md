@@ -87,7 +87,7 @@
 | `bin` | 略過 | `[]` | `[]` | `[]` |
 | `histGen` | 略過 | `null` | `null` | `null` |
 | `arrCount`(類別計次,非數值計算) | 數字、數字字串與標記字串(含 `±Infinity`、`'0x10'`)各為一類別(R3 S23);`null`、`undefined`、布林、`NaN`、物件、陣列略過 | 僅含被略過者(如 `[null, true, NaN, {}]`)回 `[]`;含字串或 `±Infinity` 者為類別而非空 | `[]` | `[]` |
-| `regLine`、`regPoly` | 列須為陣列(wsemi `isarr`):非陣列之列(字串、包裝字串、以索引為鍵之物件、類陣列、型別陣列、函數、已撤銷之 `Proxy`)不論能否以索引取得數字皆略過(晚於 1.0.123,st1855;先前 `'12'` 被當成點 (1, 2),型別陣列之列計入);整列為無效、任一座標無效皆略過該點(含只有一個空值元素如 `[null]`、`[undefined]`、`['']`、`[{}]`、`[[]]`) | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
+| `regLine`、`regPoly` | 列須為陣列(`core/check.mjs` 之 `isArr`,以 `Array.isArray` 判定而不看內部標籤;帶自訂標籤之真陣列亦計入;不直接用 `Array.isArray`:它對已撤銷之 `Proxy` 拋錯.2026-12-29.外層之輸入陣列仍依 wsemi `isarr`、`arrFilterByENum` 之判定:帶自訂標籤者視為非陣列,整體不計算而不會少算幾列):非陣列之列(字串、包裝字串、以索引為鍵之物件、類陣列、型別陣列、函數、已撤銷之 `Proxy`)不論能否以索引取得數字皆略過(晚於 1.0.123,st1855;先前 `'12'` 被當成點 (1, 2),型別陣列之列計入);整列為無效、任一座標無效皆略過該點(含只有一個空值元素如 `[null]`、`[undefined]`、`['']`、`[{}]`、`[[]]`) | throw/reject `no effective data` | throw/reject `arr is not an effective array` | 同左 |
 | `regPower` | 列須為陣列,同 `regLine`;略過整點(第二輪修正,R3 S29;修前擬合之 log 陣列取自未過濾之原陣列,`true`、`'0x10'`、`[7]`、包裝物件之座標被當 `1`、`16`、`7` 計入擬合,`b` 由 0.993 變 0.35~0.69,整列為 `null`/`undefined` 拋 `TypeError`) | throw/reject `no effective data` | 同 `regLine` | 同左 |
 | `regMpLine` | 不過濾(透傳第三方);字串之列一律失敗、不算出係數(首列由入口拒,其餘由第三方拒),故無須另檢:`null`、`'abc'`、`'-'`、布林、數字字串 `'3'` 拋 `Input data contains non-numeric values`;`NaN`、`±Infinity` 靜默得全 `NaN` 係數(R3 S26) | 第三方之錯誤訊息或 `NaN` 係數 | throw/reject `matX is not an effective array` | 同左 |
 | `arrMovingAverage`(PMA、SMA) | 視窗內略過;視窗內無有效值時該點為 `null`(`arrAverage` 之結果) | 全為 `null` | `[]` | `[]` |
@@ -145,12 +145,15 @@
 | `signFlipMaxZ`(R26) | `len`(必須參數) | 整數 >= 1 | — | `invalid len: must be a positive integer` |
 | `signFlipMaxZ`(R26) | `count` | 整數 1 ~ 10000000 | 1000 | `an integer from 1 to 10000000` |
 | `signFlipMaxZ`(R26) | `step` | 整數 1 ~ len − 1 | 未給 | `a positive integer less than len` |
+| `firstPassage`(R29) | `mean`(必須參數) | `isenum` | — | `invalid mean: must be a number` |
+| `firstPassage`(R29) | `sd`、`upper`、`lower`(必須參數) | `isenum` > 0 | — | `invalid <名>: must be a positive number` |
+| `firstPassage`(R29) | `decay` | `isenum` > 0 | 未給(不消退) | `a positive number` |
 
 - **個數類之上限**(2026-12-25):組數與曲線之切分數量(點數為其值 + 1,R27)以 `rd.strictInt(…, { use: 'count', min: 1 }, …)`(位置參數為 `iseint(v, { use: 'count', min: 1 })`)判定,上限 4294967295(陣列長度之上限);逾者於配置組或曲線之前即失敗(`arrGammaHist` 之 `nCurve` 於擬合之後才檢查),訊息文字不變.
 - **列舉鍵**一律用 `rd.strictEnum(鍵, 預設, 可用值)`,不以 `rd.strict` 自寫比對與描述(由 `test/unit-strictOpt.test.mjs` 掃描 `src/`).
 - **SMA／EMA 之下限為 1**(第 873 項自定;主控認可):0 點之 SMA 除末點外全為 `null`、期數 0 之 EMA 權重 `alpha = 2` 使序列震盪,皆無意義.PMA 之 0 為只取當前點,有效.
 - **給了就檢測、與 mode 無關**(K3):`selectCount` 於 SMA／EMA、`selectCountHalf` 於給了 `selectCount` 之 PMA、`histGen` 給 `dx` 時之 `n`,雖不使用,給了而無效仍失敗.
-- **檢查順序**:`arrMovingAverage`、`histGen`、`arrGammaFit`、`arrGammaInv` 先檢 opt 再檢資料;`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 先檢 `arr` 再經 `histGen`(`arrGammaFit`)檢 opt;`rolling*` 與 `segmentKnots`、`fitGradeProbs` 沿既有順序先檢資料;`shrinkMean`、`poolByGroup` 先檢位置參數再讀 opt;迴歸三函數於擬合之前讀 `useRegIntercept`,失敗依 `useSync` 之通道.
+- **檢查順序**:`arrMovingAverage`、`histGen`、`arrGammaFit`、`arrGammaInv` 先檢 opt 再檢資料;`arrNormHist`、`arrLogNormHist`、`arrGammaHist` 先檢 `arr` 再經 `histGen`(`arrGammaFit`)檢 opt;`rolling*` 與 `segmentKnots`、`fitGradeProbs` 沿既有順序先檢資料;`shrinkMean`、`poolByGroup`、`firstPassage` 先檢位置參數再讀 opt;迴歸三函數於擬合之前讀 `useRegIntercept`,失敗依 `useSync` 之通道.
 - **內部推得之值不屬本條**:`histGen` 給 `dx` 時由 `dx` 推得之組數(非使用端輸入),分組規則見 R20(`sgud/rule/rulebook_hist.md`);組數超出 `rang` 之個數上限者沿用 `binBy`(不檢查;照舊回結果,不因 `bin` 收嚴而改拋錯).
 - **不屬本條**:直方圖之 `dx`、`min`、`max` 與迴歸之 `interpX`(非有限或非數值視為未給,R3 之規定);`calcR2`、`useSync`(只改回傳之形,不改量);`arrGammaFit` 之 `shape0`、`scale0`(最佳化起點之調校值);已為嚴格之位移檢驗、分級、AUC 等之鍵(R11);其他必須參數(原已拋錯).
 - **`sampleRandom` 之分布參數與定義域**(2026-12-22,st1036;每鍵必給,讀取順序即 jStat `sample` 之引數順序;參數化以 jStat 之 `pdf`/`mean` 核對;修前收 `NaN`、`±Infinity`、定義域外之值而回錯值;缺漏或非數字者修前 reject 字串 `opt.<鍵> is not a number`,現拋 Error〔與 `num`、`low`、`up` 同通道,README 破壞性變更〕):

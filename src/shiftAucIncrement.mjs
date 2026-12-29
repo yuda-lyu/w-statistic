@@ -1,5 +1,5 @@
-import { readOpt } from './core/check.mjs'
-import { meanFinite, nullSummary, readShifts, shiftedIndex } from './core/shift.mjs'
+import { finiteOf, readOpt } from './core/check.mjs'
+import { maxAbs, meanFinite, nullSummary, readShifts, shiftedIndex } from './core/shift.mjs'
 import { readSeries, valueOf, readCommonOpt } from './core/aucInc.mjs'
 
 
@@ -58,7 +58,7 @@ function shiftAucIncrement(series, shifts, opt) {
         return meanFinite(vals)
     }
     let nul = sh.map((k) => stat(k))
-    return { v, each, eligible, nul, shifts: sh, ...nullSummary(v, nul) }
+    return { v, each, eligible, nul, shifts: sh, ...nullSummary(v, nul, maxAbs(finiteOf(each))) }
 }
 
 

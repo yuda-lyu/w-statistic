@@ -19,6 +19,17 @@ let PKG = 'w-statistic'
 let fail = (name, desc) => new Error(`invalid ${name}: must be ${desc}`)
 
 
+//isArr, 是否為陣列; 不看內部標籤(帶自訂標籤之真陣列亦是), 已撤銷之 Proxy 為否(Array.isArray 對它拋錯)
+let isArr = (v) => {
+    try {
+        return Array.isArray(v)
+    }
+    catch (err) {
+        return false
+    }
+}
+
+
 //isArrLike, 陣列或型別陣列(不含 DataView)
 let isArrLike = (v) => Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView))
 
@@ -316,6 +327,7 @@ let finiteOf = (a) => {
 export {
     PKG,
     fail,
+    isArr,
     isArrLike,
     readArr,
     toNum,

@@ -5,13 +5,13 @@ import size from 'lodash-es/size.js'
 import isenum from 'wsemi/src/isenum.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import isarr from 'wsemi/src/isarr.mjs'
 import isarr1 from 'wsemi/src/isarr1.mjs'
 import iseint from 'wsemi/src/iseint.mjs'
 import cint from 'wsemi/src/cint.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import ss from './simpleStatistics.mjs'
 import { PolynomialRegression } from 'ml-regression-polynomial'
+import { isArr } from './core/check.mjs'
 
 
 /**
@@ -194,7 +194,7 @@ function regPoly(arr, degree, opt = {}) {
         //rs
         let rs = []
         each(arr, (v) => {
-            if (!isarr(v)) { //列須為陣列, 字串等可用索引取得內容者亦不得當成點
+            if (!isArr(v)) { //列須為陣列, 字串等可用索引取得內容者亦不得當成點
                 return
             }
             let x = get(v, 0)

@@ -10,7 +10,7 @@ import round from 'lodash-es/round.js'
 import ceil from 'lodash-es/ceil.js'
 import ispint from 'wsemi/src/ispint.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import ispm from 'wsemi/src/ispm.mjs'
+import isErr from 'wsemi/src/isErr.mjs'
 import cint from 'wsemi/src/cint.mjs'
 import cvErr from 'wsemi/src/cvErr.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
@@ -57,11 +57,11 @@ let binByWidth = (rs, dx) => {
 }
 
 
-//toErr, 使用端回呼所拋之值: 為Error者原樣回傳, 其餘(含無從判定者, 如已撤銷之Proxy)以其文字成為Error(cvErr永不拋錯, 其文字已遮罩憑證)
+//toErr, 使用端回呼所拋之值: 為Error者(以isErr判定, 含其他執行環境之Error)原樣回傳, 其餘(含無從判定者, 如已撤銷之Proxy)以其文字成為Error(cvErr永不拋錯, 其文字已遮罩憑證)
 let toErr = (v) => {
     let b = false
     try {
-        b = v instanceof Error
+        b = isErr(v)
     }
     catch (err) {}
     return b ? v : new Error(cvErr(v).err)
@@ -320,10 +320,10 @@ async function histGen(arr, fun, opt = {}) {
     let curveX = rang(barMin, barMax, nCurve)
     // console.log('curveX', curveX)
 
-    //curveY, 使用端之fun拋出或拒絕之值非Error者轉為Error(規則帳本R1)
+    //curveY, 使用端之fun拋出或拒絕之值非Error者轉為Error(規則帳本R1); 一律await, 不先判定是否為Promise(判不出者其拒絕即漏出本函數)
     let curveY
     try {
-        curveY = fun({
+        curveY = await fun({
             arr: rs,
             min: barMin,
             max: barMax,
@@ -333,9 +333,6 @@ async function histGen(arr, fun, opt = {}) {
             pdfs,
             curveX,
         })
-        if (ispm(curveY)) {
-            curveY = await curveY
-        }
     }
     catch (err) {
         throw toErr(err)

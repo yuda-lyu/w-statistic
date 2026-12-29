@@ -17,6 +17,7 @@ A tool for statistical analysis.
 - 適用:線性、多項式、冪次、多變量線性與分段線性迴歸
 - 適用:時間序列之判別力分析(`rocAuc`、環狀位移檢定、滾動排名與相關、分級機率)
 - 適用:相鄰各期相依之序列之總和是否為 0(單一序列用 `blockSumTest`,多條序列挑最好者用 `signFlipMaxZ`)
+- 適用:每步有固定之平均變動與標準差之量,先到上界或先到下界之機率與平均步數(`firstPassage`;平均變動可隨步數消退)
 - 不適用:分群與主成分分析(PCA),請用 `w-cluster`
 - 不適用:函數求極小與搜尋,請用 `w-optimization`
 - 不適用:空間內插請用 `w-kriging`(僅 Windows),傅立葉轉換與濾波請用 `w-fft`
@@ -49,6 +50,7 @@ A tool for statistical analysis.
 | clusterPropCI | data, [opt], [opt.level], [opt.count], [opt.seed], [opt.rng] | 計算群集層級之比例之信賴區間(以群為獨立單位：各群之比例之等權平均之t區間與群集自助法區間，判定取兩者之較嚴者) |
 | evalGradeProbs | model, data | 於另一段評估分級之機率函數(涵蓋率、實際比例、級序、校準、Brier分數與其分解) |
 | familyMaxZ | cells, [opt], [opt.level] | 計算多格之循環位移檢驗之族內校正(全族最大\|z\|之對照分佈，Westfall–Young之max-T) |
+| firstPassage | mean, sd, upper, lower, [opt], [opt.decay] | 計算先到上界或先到下界之機率與平均步數(首次到達) |
 | fitGradeMeans | data, nGrade, [opt], [opt.minCount] | 以一段資料定各級之平均值(fitGradeProbs之數值版：目標為任意數值而非0或1) |
 | fitGradeProbs | data, nGrade, [opt], [opt.minCount] | 以一段資料定各級之機率(分級之機率函數) |
 | fitSurrogatePanel | series | 估計無訊號之合成面板之參數(各序列之AR(1) + 跨序列之共同成分；供makeSurrogatePanel產生合成之位階序列) |
@@ -135,6 +137,37 @@ clusterPropCI([0, 0.05, 0.15, 0, 0, 0, 0.1, 0, 0, 0.3]).lo // => 0.01 (the boots
 ```
 
 
+## First passage to two bounds
+`firstPassage(mean, sd, upper, lower, opt)` (versions after 1.0.126) is about a quantity that starts at 0 and changes on each step by `mean` on average with standard deviation `sd`, and that stops when it first reaches `+upper` or `-lower`. It returns `{ upper, lower, steps }`: the probability of reaching the upper bound first, the probability of reaching the lower bound first, and the average number of steps. The calculation uses the continuous process `dX = μ(t) dt + sd dW` with `t` counted in steps.
+
+- Without `opt.decay` the mean stays fixed, `μ(t) = mean`, and the result comes from the closed form. Each of the three values has a relative error of at most 1e-12, also when `mean` is close to 0; the two probabilities are computed separately, so one that is close to 0 keeps its relative accuracy. With `mean` 0 they are `lower / (upper + lower)`, `upper / (upper + lower)` and `upper × lower / sd²`.
+- With `opt.decay` the mean fades, `μ(t) = mean × e^(-t / opt.decay)`, and the equation is solved numerically (no approximation by an average mean). The absolute error of the probabilities and the relative error of `steps` are at most 1e-6; a probability close to 0 has absolute accuracy only. One call takes from a fraction of a millisecond to some tens of milliseconds, the more the stronger the mean. `opt.decay` decides what is computed: `undefined`/`null` mean no fading, any other invalid value throws.
+- Without `opt.decay`, `probability of upper × upper - probability of lower × lower = mean × steps`.
+
+Limits of the model:
+
+- It is continuous. The amount by which a single step jumps past a bound is not counted, so when `sd` is not small compared with `upper` and `lower` the result differs from adding up real steps.
+- The standard deviation of a step is fixed.
+- There is no time limit: it waits until one of the bounds is reached.
+
+Values outside the range:
+
+| Case | Result |
+|---|---|
+| the true `steps` is above `Number.MAX_VALUE` | `steps` is `Infinity` |
+| a true probability or the true `steps` is below the smallest positive number | that value is 0 |
+| `opt.decay` is given and `\|mean\| × (upper + lower) / sd²` is above 500, where the accuracy above is not guaranteed | all three values are `NaN` |
+| the same, but the mean fades extremely slowly (`\|mean\| × opt.decay` above 1e12 × `(upper + lower)`) | same as without `opt.decay` |
+| the same, but the mean fades extremely fast (`2 × opt.decay × mean² / sd²` at most 1) | computed as usual |
+
+```alias
+let r = firstPassage(0.1, 1, 3, 2)
+// r.upper => 0.521546, r.lower => 0.478454, r.steps => 6.077300 (rounded)
+r = firstPassage(0.1, 1, 3, 2, { decay: 5 })
+// r.upper => 0.459426, r.lower => 0.540574, r.steps => 6.118259 (rounded)
+```
+
+
 ## Position-aligned series functions
 These functions take series whose elements line up bar by bar, so an element can never be dropped. Unlike the functions above, an element that is not a valid number (`null`, `undefined`, a marker string, `NaN`, `±Infinity`, a boolean, an object, a hole of a sparse array) is kept in place as a missing value (`NaN`); numeric strings are converted. Event flags and masks (`select`, `base`, `opt.mask`), shifts and phases must be valid (0/1 or non-negative integers) or the call throws `invalid <name>[i]: must be …` (the message never contains the given value). Results are plain arrays with `NaN` where a value cannot be computed.
 
@@ -168,7 +201,7 @@ r.pHigh // one-tailed p, r.pMin = 1 / 40
 ### Sums of dependent series
 `blockSumTest(x, lens, opt)` tests whether the sum of a series is 0 when neighbouring elements depend on each other (for example the daily results of a rule that keeps a position for days), where a standard error from the single elements is too small. For each block length `L` in `lens` it takes the sample variance of the sums of the complete blocks, averages it over every possible cut point (overlapping batch means; the result does not depend on where the blocks start) to get `V`, and uses `se = √(V × n / L)` with `floor(n / L) − 1` degrees of freedom. The block length with the largest `se` decides `z = sum / se` and the one-tailed `pHigh` / `pLow` (Student t; take one with `oneTailP`, the direction fixed in advance); `each` holds the reading of every block length. The longest block should be longer than the dependence and still leave several complete blocks.
 
-- A missing value makes `sum` and every statistic `NaN` (`nMissing` counts them); it is neither skipped nor taken as 0. All-equal data (also all 0) and an empty series give `NaN`. Data that are constant except for rounding (for example `0.1` mixed with `0.3 - 0.2`) are not all equal: `se` is tiny but not 0, so `z` is huge and `p` close to 0 although only rounding varies; round such values first. When one of the block lengths leaves fewer than `opt.minBlock` (default 2) complete blocks the overall result is `NaN`; shorter blocks are not used instead. `opt.minActive` asks for at least that many blocks with a nonzero element.
+- A missing value makes `sum` and every statistic `NaN` (`nMissing` counts them); it is neither skipped nor taken as 0. All-equal data (also all 0) and an empty series give `NaN`. Data that are constant except for rounding (for example `0.1` mixed with `0.3 - 0.2`) are not all equal: `se` is tiny but not 0, so `z` is huge and `p` close to 0 although only rounding varies (when the rounding pattern gives every block the same sum, that block length gives `NaN`); round such values first. When one of the block lengths leaves fewer than `opt.minBlock` (default 2) complete blocks the overall result is `NaN`; shorter blocks are not used instead. `opt.minActive` asks for at least that many blocks with a nonzero element.
 - Share of simulated series without effect that reach `pHigh <= 0.05` (`lens` [7, 14, 28]; 182 and 301 elements; 20000 series each, standard error at most 0.4 percentage points; artificial series, calibrate on data like yours before relying on a borderline p):
 
 | Series | 182 elements | 301 elements |
@@ -188,7 +221,7 @@ r.pHigh // one-tailed p, r.pMin = 1 / 40
 
 - It assumes that without effect the block sums are symmetric around 0 and that blocks are independent. Both matter more as the number of series grows. Simulated family-wise error at a nominal 5% (`len` 28, 182 and 301 elements, 20000 runs each): skewed blocks (as in the table above, here aligned with the blocks of the test) 47.9% and 31.0% with 1 series, 98.0% and 89.5% with 6; a state that changes every 42 elements 12.3% and 12.5% with 1 series, 21.1% and 22.4% with 6.
 - By default blocks start at element 0, and another start can change the conclusion. With `opt.step` the starts 0, `step`, 2 × `step`, … below `len` are all computed and each series takes its largest `p`. Simulated with `len` 28, `step` 7, 182 and 301 elements and 1, 6 and 20 independent series: the family-wise error is 4.5% to 5.0% by default and 0.2% to 2.5% with `step` for independent elements, and 6.4% to 8.5% against 0.9% to 4.3% for a state that changes every 14 elements; the detection rate for an expected sum of 2.5 standard deviations is 44.9% against 33.2% on average; moving the blocks by 7 elements changes the conclusion in 13.0% of the data by default and never with `step`. These numbers are for enumerated sign patterns; when the patterns are drawn (for example 301 elements with the default `count`, where `K` is 11) `p` also has a sampling error and the conclusion can still change, so give a `count` of at least `2^K` to rule that out. With `step`, `nBlock`, `nFlip` and `pMin` belong to the start with the fewest blocks and `exact` tells whether every start was enumerated, so `p` may come from another start.
-- A series that is constant, or constant except for rounding, and not 0 is not a special case (`blockSumTest` gives `NaN` for all-equal data): `z` is ±√K or close to it, and with enumerated patterns `p` is `pMin` when the values are positive and 1 when they are negative.
+- A series that is constant, or constant except for rounding, and not 0 is not a special case (`blockSumTest` gives `NaN` for all-equal data): `z` is ±√K or close to it, and with enumerated patterns `pRaw` is `pMin` when the values are positive and 1 when they are negative; `p` is family-wise and can be larger when there are other series.
 - It is not a replacement for `familyMaxZ`: that one is two-tailed and compares with circular shifts of paired series.
 
 ```alias
@@ -258,6 +291,15 @@ test()
 ```
 
 ## Breaking changes
+
+### Ties at zero, callback values and tagged rows (after 1.0.126)
+
+| call | before | now | migration |
+|---|---|---|---|
+| `shiftAuc`, `shiftAucIncrement` when the parts of the statistic (layers or series) cancel to 0 and only rounding is left | the tie tolerance was relative to the statistic itself, so an actual 0 and a shifted 0 could be ranked as higher or lower | the tolerance is relative to the largest part, so they count as ties; `pHigh` and `pLow` can only become larger | recompute stored p values if such series are used |
+| `histGen` when `fun` returns a promise with its own `Symbol.toStringTag`, or any other object with a `then` method | the object itself was used as `curveY` | it is awaited, and its value is `curveY` | none |
+| `histGen` when `fun` throws or rejects with an `Error` made in another realm (for example a `vm` context or an `iframe`) | rejected with a new `Error` | rejected with that `Error` unchanged | none |
+| `regLine`, `regPoly`, `regPower` with a row that is a real array carrying its own `Symbol.toStringTag` | the row was left out | the row is used like any array | none |
 
 ### Bin edges, regression points, callbacks and options read by name (after 1.0.123)
 

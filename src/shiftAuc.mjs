@@ -1,5 +1,5 @@
-import { fail, readNums, readLabels, readStrata, readNonNegInts, readInt, readObj, readList, readOpt } from './core/check.mjs'
-import { aucOf, meanFinite, nullSummary, readShifts, chkSegPhase, shiftedIndex } from './core/shift.mjs'
+import { fail, finiteOf, readNums, readLabels, readStrata, readNonNegInts, readInt, readObj, readList, readOpt } from './core/check.mjs'
+import { aucOf, maxAbs, meanFinite, nullSummary, readShifts, chkSegPhase, shiftedIndex } from './core/shift.mjs'
 
 
 /**
@@ -92,6 +92,7 @@ function shiftAuc(series, shifts, opt) {
 
     //stat, 位移 k 之統計量
     let stat = (k) => {
+        let terms = []
         let each = prep.map((p) => {
             let r = k % p.span
             let vals = p.groups.map((idx) => {
@@ -108,13 +109,14 @@ function shiftAuc(series, shifts, opt) {
                 }
                 return aucOf(pos, neg) - 0.5
             })
+            terms.push(...finiteOf(vals))
             return meanFinite(vals)
         })
-        return { v: meanFinite(each), each }
+        return { v: meanFinite(each), each, terms }
     }
     let r0 = stat(0)
     let nul = sh.map((k) => stat(k).v)
-    return { v: r0.v, each: r0.each, nul, shifts: sh, ...nullSummary(r0.v, nul) }
+    return { v: r0.v, each: r0.each, nul, shifts: sh, ...nullSummary(r0.v, nul, maxAbs(r0.terms)) }
 }
 
 

@@ -1,6 +1,6 @@
 {
   "name": "w-statistic",
-  "version": "1.0.126",
+  "version": "1.0.127",
   "description": "統計分析與迴歸計算之工具套件",
   "main": "dist/w-statistic.umd.js",
   "dependencies": {

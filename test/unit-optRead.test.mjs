@@ -32,6 +32,7 @@ let CALLS = {
     blockSumTest: [(o) => ws.blockSumTest(arr, [1, 2], o), ['minBlock', 'minActive'], []],
     clusterPropCI: [(o) => ws.clusterPropCI([0.1, 0.2, 0.3], o), ['level', 'count', 'seed', 'rng'], []],
     familyMaxZ: [(o) => ws.familyMaxZ([{ v: 1, nul: [0, 1, 2], shifts: [1, 2, 3] }], o), ['level'], []],
+    firstPassage: [(o) => ws.firstPassage(0.1, 1, 3, 2, o), ['decay'], []],
     fitGradeMeans: [(o) => ws.fitGradeMeans([{ grade: [0, 1], value: [0.5, 2], lo: 0, hi: 2 }], 2, o), ['minCount'], []],
     fitGradeProbs: [(o) => ws.fitGradeProbs([{ grade: [0, 1], label: [0, 1], lo: 0, hi: 2 }], 2, o), ['minCount'], []],
     gradeQuantile: [(o) => ws.gradeQuantile(rank, 3, o), ['reverse'], []],

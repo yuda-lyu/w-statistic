@@ -18,7 +18,7 @@ let aucOf = (pos, neg) => {
 }
 
 
-//TIE_REL, 置換 p 計數時之同值容差(相對於本組數值之最大絕對值): 數學上相等之統計量因加總次序不同而差數個 ULP 時仍算同值(保守);
+//TIE_REL, 置換 p 計數時之同值容差(相對於本組數值與合成之各項之最大絕對值): 數學上相等之統計量因加總次序不同而差數個 ULP 時仍算同值(保守);
 //AUC 之相鄰可能值至少相差 1 ÷ (P × N), P × N <= 1e12 時遠大於此容差
 let TIE_REL = 1e-13
 
@@ -108,7 +108,9 @@ let centeredStats = (f) => {
 //  pHigh / pLow: (對照 >= / <= v 之個數 + 不可算之對照之個數 + 1) ÷ (S + 1), S = 位移之個數(全部; 下限 pMin = 1 ÷ (S + 1));
 //    不可算之對照(位移後統計量為 NaN, 如位移後段內無成立之根)兩尾皆算為不利於實際值(保守; 不自 S 剔除, 剔除會使 p 偏寬鬆);
 //    比較含相對容差 TIE_REL(同值算入); v 不可算或 S = 0 者 NaN
-let nullSummary = (v, nul) => {
+//  scale 為合成 v 之各項(各序列、各層之值)之最大絕對值, 不給即只看 v 與對照: 各項相消而 v 理應為 0 者只剩捨入, 容差若只取 v 與對照之大小, 同為 0 者會被當成有高低;
+//  只供 AUC 類(各項在 0.5 以內, 相鄰可能值之間距遠大於容差)使用; 兩平均之差沒有最小間距, 微小之差可為真(如共同偏移大者), 不給
+let nullSummary = (v, nul, scale = 0) => {
     let S = nul.length
     let f = finiteOf(nul)
     let nMissing = S - f.length
@@ -127,7 +129,7 @@ let nullSummary = (v, nul) => {
             z = st.zAt(v)
         }
     }
-    let tol = TIE_REL * Math.max(okv ? Math.abs(v) : 0, maxAbs(f))
+    let tol = TIE_REL * Math.max(okv ? Math.abs(v) : 0, maxAbs(f), scale)
     let hi = nMissing
     let lo = nMissing
     for (let x of f) {
