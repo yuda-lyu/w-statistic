@@ -30,6 +30,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         rollingCorr: { call: (o) => ws.rollingCorr(s, rk, o), strict: { window: 1 } },
         rollingCorrMean: { call: (o) => ws.rollingCorrMean([s], rk, o), strict: { window: 'x' } },
         rollingResid: { call: (o) => ws.rollingResid(s, rk, o), strict: { window: 1, calcFit: 'x' } },
+        fitGradeMeans: { call: (o) => ws.fitGradeMeans([{ grade: gr, value: s, lo: 0, hi: n }], 3, o), strict: { minCount: -1 } },
         fitGradeProbs: { call: (o) => ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3, o), strict: { minCount: -1 } },
         segmentKnots: { call: (o) => ws.segmentKnots(s, 3, o), strict: { lambda: -1 } },
         blockSumTest: { call: (o) => ws.blockSumTest(s, [2, 5], o), strict: { minBlock: 1, minActive: -1 } },
@@ -56,7 +57,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
                 }
             }
         }
-        assert.strictEqual(nKey, 32)
+        assert.strictEqual(nKey, 33)
         //null 為未給
         for (let [fn, c] of Object.entries(cases)) {
             for (let k of Object.keys(c.strict || {})) {
@@ -81,6 +82,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ['ranks', () => ws.gradeCount(rv(), [])],
             ['sizes', () => ws.gradeCell([gr], rv())],
             ['data', () => ws.fitGradeProbs(rv(), 3)],
+            ['data', () => ws.fitGradeMeans(rv(), 3)],
             ['values', () => ws.rollingRank(rv())],
             ['x', () => ws.rollingCorr(rv(), rk)],
             ['xs', () => ws.rollingCorrMean(rv(), rk)],
@@ -195,6 +197,7 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
             ws.gradeCount([rk], [{ side: 'high', thr: 0.5 }]),
             ws.gradeCell([gr], [3]),
             ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3).prob,
+            ws.fitGradeMeans([{ grade: gr, value: s, lo: 0, hi: n }], 3).mean,
             ws.evalGradeProbs(ws.fitGradeProbs([{ grade: gr, label: y, lo: 0, hi: n }], 3), [{ grade: gr, label: y, lo: 0, hi: n }]).actual,
             ws.rollingRank(s, { window: 3 }),
             ws.rollingCorr(s, rk, { window: 3 }),
@@ -215,14 +218,14 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         assert.deepStrictEqual(y, y0)
     })
 
-    it(`匯出: 19 個新函數與 rollingResid(R19)、blockSumTest(R25)、signFlipMaxZ(R26)皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
+    it(`匯出: 19 個新函數與 fitGradeMeans(R8)、rollingResid(R19)、blockSumTest(R25)、signFlipMaxZ(R26)皆自 WStatistic.mjs 具名匯出; 內部共用(src/core)不匯出`, function() {
         let names = ['rocAuc', 'shiftCapacity', 'makeShifts', 'shiftAuc', 'shiftMeanDiff', 'familyMaxZ', 'oneTailP', 'trimRange',
-            'gradeQuantile', 'gradeCount', 'gradeCell', 'fitGradeProbs', 'evalGradeProbs',
+            'gradeQuantile', 'gradeCount', 'gradeCell', 'fitGradeProbs', 'fitGradeMeans', 'evalGradeProbs',
             'rollingRank', 'rollingCorr', 'rollingCorrMean', 'rollingResid', 'segmentKnots', 'segmentKnotsAvg', 'regLinearSpline', 'blockSumTest', 'signFlipMaxZ']
         for (let k of names) {
             assert.strictEqual(typeof ws[k], 'function', k)
         }
-        for (let k of ['check', 'shift', 'shiftGrid', 'grade', 'corr', 'seg', 'prefix', 'fitRange', 'polyFit', 'strataOf', 'auc']) {
+        for (let k of ['check', 'shift', 'shiftGrid', 'grade', 'corr', 'seg', 'prefix', 'fitRange', 'polyFit', 'strataOf', 'auc', 'sum']) {
             assert.strictEqual(ws[k], undefined, k)
         }
     })

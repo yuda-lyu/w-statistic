@@ -126,7 +126,7 @@
 | `arrMovingAverage`(SMA、EMA) | `selectCountHalf` | 整數 >= 1 | 2 | `a positive integer` |
 | `arrMovingAverage` | `selectCount` | 整數 >= 1 | 未給 | `a positive integer` |
 | `segmentKnots` | `lambda` | `isenum` >= 0 | 0 | `a non-negative number` |
-| `fitGradeProbs` | `minCount` | 整數 >= 0 | 30 | `a non-negative integer` |
+| `fitGradeProbs`、`fitGradeMeans` | `minCount` | 整數 >= 0 | 30 | `a non-negative integer` |
 | `regLine`、`regPoly`、`regMpLine` | `useRegIntercept` | 布林(`true`/`false`) | `true` | `a boolean` |
 | `regPoly` | `degree`(必須參數) | 整數 >= 1 | — | `invalid degree: must be a positive integer`(R18) |
 | `bin` | `n`(位置參數) | 整數 1 ~ 4294967295 | 30 | `invalid n: must be a positive integer` |
@@ -177,7 +177,7 @@
 - **讀取之收斂**(2026-12-22,st1036;行為不變,除 `opt.debug: true` 時無效鍵多出警告):寬鬆數值鍵用 `rd.num`、布林用 `rd(鍵, false, isbol, …)`、嚴格非整數用 `rd.strictNum`、函數判定用 `isfun`、布林判定用 `isbol`、資料陣列非空用 `isarr1`;取大於 0 之有限數值用 `_arrFilterByEPnum`.盤點:Grep `rd\.read\(` 於 `src/` 恰 2 列(`src/core/check.mjs` 之共用檢查器、`src/regMpLine.mjs` 之 `interpX` 陣列);`Number\(rd\.strict` 於 `src/` 須 0 列(2026-12-22 實跑 2 列、0 列).wsemi 讀取器之轉值將 `-0` 轉為 `0`,故 `-0` 之輸入於結果回顯處得 `0`,`regPower` 之冪次為負奇數而 `interpX: -0` 者 `interpY` 由 `-Infinity` 變 `Infinity`(其餘計算值不變;README 破壞性變更;是否保留 `-0` 待裁).
 - **破壞性變更**(2026-12-04):上表之無效值由改用預設、忽略或當真值(`Infinity`、`1e300`、`'0x10'`)改為失敗;上列函數(`getOptReader` 讀者)之 opt 非一般物件改為失敗;`arrMovingAverage` 之 `selectCount` 非正整數由沿用 `selectCountHalf` 改為失敗(取代 Gitea #124 建議案之「非正整數視為未給」;遷移:不要給該鍵或給正整數);SMA／EMA 之 `selectCountHalf: 0` 改為失敗;`studentTInv` 之 `p` 無效由用 0.95 改為失敗.README〈Breaking changes〉已載.下游盤點(2026-12-04):各自有套件之呼叫點無一傳入上列之無效值.
 - **測試(分布參數、抽樣範圍、機率類參數、反函數)**:`test/unit-distParams.test.mjs`(每分布每鍵 × 非有效值與定義域界值、跨鍵關係、數字字串、抽取順序、上限恰為 1,000,000)、`test/unit-probParams.test.mjs`(機率類無效值、0/1 極限、單調/對稱/回代、`shape0`/`scale0`、迴歸資料陣列、收斂鍵之 debug 警告;回代用 `test/tools/independentCdf.mjs`,容差 1e-12 絕對機率).
-- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 32 個)、`test/arrMovingAverageSelectCount.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
+- **測試**:`test/unit-windowOpt.test.mjs`(視窗／期數之鍵:無效值全表、下限、數字字串同結果、`undefined`/`null`、預設值、讀取拋錯、訊息不含值、檢查順序)、`test/unit-strictOpt.test.mjs`(其餘各鍵與整數參數)、`test/unit-seriesInput.test.mjs`(嚴格鍵 33 個)、`test/arrMovingAverageSelectCount.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).指令:`npx mocha --no-parallel test/unit-windowOpt.test.mjs test/unit-strictOpt.test.mjs --timeout 180000`.
 
 ## R18 opt 之讀取與固定訊息(V4、K9;2026-12-04,第 873 項,Gitea #279)
 

@@ -1,6 +1,7 @@
 import assert from 'assert'
 import fs from 'fs'
 import segmentKnots from '../src/segmentKnots.mjs'
+import fitGradeMeans from '../src/fitGradeMeans.mjs'
 import fitGradeProbs from '../src/fitGradeProbs.mjs'
 import arrMovingAverage from '../src/arrMovingAverage.mjs'
 import regLine from '../src/regLine.mjs'
@@ -41,7 +42,7 @@ describe(`strictOpt 決定口徑之非視窗鍵與整數參數(R17)`, function()
         return null
     }
 
-    it(`segmentKnots 之 lambda、fitGradeProbs 之 minCount、arrMovingAverage 之 mode: 給了而無效即拋; null 與未給同`, function() {
+    it(`segmentKnots 之 lambda、fitGradeProbs 與 fitGradeMeans 之 minCount、arrMovingAverage 之 mode: 給了而無效即拋; null 與未給同`, function() {
         let y = [0, 1, 2, 3, 2, 1, 0, 2, 5]
         for (let v of [-1, 'abc', '', NaN, Infinity, true, {}, [1]]) {
             assert.throws(() => segmentKnots(y, 2, { lambda: v }), { message: 'invalid opt.lambda: must be a non-negative number' }, String(v))
@@ -51,6 +52,7 @@ describe(`strictOpt 決定口徑之非視窗鍵與整數參數(R17)`, function()
         let d = [{ grade: [0, 0, 1, 1, 1], label: [0, 1, 1, 0, 1], lo: 0, hi: 5 }]
         for (let v of [-1, 2.5, 'abc', Infinity, 1e300, '0x10', true]) {
             assert.throws(() => fitGradeProbs(d, 2, { minCount: v }), { message: 'invalid opt.minCount: must be a non-negative integer' }, String(v))
+            assert.throws(() => fitGradeMeans([{ ...d[0], value: d[0].label }], 2, { minCount: v }), { message: 'invalid opt.minCount: must be a non-negative integer' }, String(v))
         }
         assert.deepStrictEqual(fitGradeProbs(d, 2, { minCount: '1' }), fitGradeProbs(d, 2, { minCount: 1 }))
         assert.deepStrictEqual(fitGradeProbs(d, 2, { minCount: null }), fitGradeProbs(d, 2))

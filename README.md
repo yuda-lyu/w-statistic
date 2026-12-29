@@ -49,6 +49,7 @@ A tool for statistical analysis.
 | clusterPropCI | data, [opt], [opt.level], [opt.count], [opt.seed], [opt.rng] | 計算群集層級之比例之信賴區間(以群為獨立單位：各群之比例之等權平均之t區間與群集自助法區間，判定取兩者之較嚴者) |
 | evalGradeProbs | model, data | 於另一段評估分級之機率函數(涵蓋率、實際比例、級序、校準、Brier分數與其分解) |
 | familyMaxZ | cells, [opt], [opt.level] | 計算多格之循環位移檢驗之族內校正(全族最大\|z\|之對照分佈，Westfall–Young之max-T) |
+| fitGradeMeans | data, nGrade, [opt], [opt.minCount] | 以一段資料定各級之平均值(fitGradeProbs之數值版：目標為任意數值而非0或1) |
 | fitGradeProbs | data, nGrade, [opt], [opt.minCount] | 以一段資料定各級之機率(分級之機率函數) |
 | fitSurrogatePanel | series | 估計無訊號之合成面板之參數(各序列之AR(1) + 跨序列之共同成分；供makeSurrogatePanel產生合成之位階序列) |
 | gradeCell | grades, sizes | 以多條件之級之交集定格之編號 |
@@ -141,7 +142,7 @@ These functions take series whose elements line up bar by bar, so an element can
 |---|---|
 | Discrimination | `rocAuc(score, label, opt)`: ROC AUC, ties count 1/2, via the Wilcoxon rank sum of simple-statistics |
 | Circular-shift tests | `shiftCapacity`, `makeShifts`, `shiftAuc`, `shiftMeanDiff`, `familyMaxZ`, `oneTailP`, `trimRange` |
-| Grades and their probabilities | `gradeQuantile` (also used for strata), `gradeCount`, `gradeCell`, `fitGradeProbs`, `evalGradeProbs` |
+| Grades, their probabilities and averages | `gradeQuantile` (also used for strata), `gradeCount`, `gradeCell`, `fitGradeProbs`, `evalGradeProbs`, `fitGradeMeans` (the average of any value per grade; versions after 1.0.125) |
 | Rolling | `rollingRank` (via jStat `percentileOfScore`), `rollingCorr`, `rollingCorrMean` (`O(n)` for `window <= 4096`; longer windows and windows with extreme magnitudes one by one via simple-statistics `sampleCorrelation`), `rollingResid` (residual of the rolling least-squares line; same blocks as `rollingCorr`) |
 | Segmented regression | `segmentKnots`, `segmentKnotsAvg`, `regLinearSpline` |
 | Covariate-adjusted increment | `aucIncrement` (stratified AUC of the residual after 1 or 2 covariates), `shiftAucIncrement` (its circular-shift test) |

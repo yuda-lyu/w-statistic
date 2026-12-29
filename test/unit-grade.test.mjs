@@ -2,6 +2,7 @@ import assert from 'assert'
 import gradeQuantile from '../src/gradeQuantile.mjs'
 import gradeCount from '../src/gradeCount.mjs'
 import gradeCell from '../src/gradeCell.mjs'
+import fitGradeMeans from '../src/fitGradeMeans.mjs'
 import fitGradeProbs from '../src/fitGradeProbs.mjs'
 import evalGradeProbs from '../src/evalGradeProbs.mjs'
 import { mulberry32, same } from './tools/refStat.mjs'
@@ -186,6 +187,118 @@ describe(`grade 分級(gradeQuantile、gradeCount、gradeCell)`, function() {
         assert.throws(() => gradeQuantile([0.5], 2, { reverse: 'y' }), { message: 'invalid opt.reverse: must be a boolean' })
         assert.throws(() => gradeQuantile([0.5], 2, 'x'), { message: 'invalid opt: must be a readable object' })
         assert.throws(() => gradeQuantile([-0.1], 2), { message: 'invalid rank[0]: must be a rank within [0, 1] or a missing value' })
+    })
+
+})
+
+
+describe(`grade 分級之平均值(fitGradeMeans)`, function() {
+
+    let R = mulberry32(20261229)
+
+    //exact, 以 1/1024 為單位之整數(BigInt)合計之平均; 值皆為 1/1024 之整數倍者, 合計無捨入
+    let exact = (vs) => Number(vs.reduce((u, v) => u + BigInt(v * 1024), 0n)) / 1024 / vs.length
+
+    let mk = (n, nG) => ({
+        grade: Array.from({ length: n }, () => (R() < 0.05 ? NaN : Math.floor(R() * nG))),
+        value: Array.from({ length: n }, () => (R() < 0.05 ? NaN : Math.round((R() - 0.4) * 5000) / 1024)),
+        lo: Math.floor(R() * 20),
+        hi: n - Math.floor(R() * 20),
+    })
+
+    let shuffle = (a) => {
+        for (let i = a.length - 1; i > 0; i--) {
+            let j = Math.floor(R() * (i + 1))
+            let t = a[i]
+            a[i] = a[j]
+            a[j] = t
+        }
+        return a
+    }
+
+    it(`與整數合計之參考解一致: 60 案(多段合併、起訖點、缺值、minCount 退回全體之平均)`, function() {
+        //R8「各級之平均值 = 合計 ÷ 根數, 根數 < minCount 退回全體之平均; 只計級與值皆可算之根」之翻譯
+        for (let t = 0; t < 60; t++) {
+            let nG = 1 + Math.floor(R() * 6)
+            let A = [mk(300, nG), mk(200, nG)]
+            let minCount = Math.floor(R() * 90)
+            let m = fitGradeMeans(A, nG, { minCount })
+            let vs = Array.from({ length: nG }, () => [])
+            for (let d of A) {
+                for (let i = d.lo; i < d.hi; i++) {
+                    if (Number.isFinite(d.grade[i]) && Number.isFinite(d.value[i])) {
+                        vs[d.grade[i]].push(d.value[i])
+                    }
+                }
+            }
+            let base = exact(vs.flat())
+            assert.strictEqual(m.nGrade, nG)
+            assert.ok(Math.abs(m.base - base) <= 1e-15 * Math.max(1, Math.abs(base)), `base ${m.base} ${base}`)
+            assert.deepStrictEqual(m.count, vs.map((v) => v.length))
+            assert.deepStrictEqual(m.fallback, vs.map((v) => !(v.length >= minCount && v.length > 0)))
+            m.mean.forEach((v, g) => {
+                let want = m.fallback[g] ? base : exact(vs[g])
+                assert.ok(Math.abs(v - want) <= 1e-15 * Math.max(1, Math.abs(want)), `mean[${g}] ${v} ${want}`)
+            })
+        }
+    })
+
+    it(`值恰為 0 或 1 時, 與 fitGradeProbs 之 base、prob、count、fallback 相同(30 案)`, function() {
+        for (let t = 0; t < 30; t++) {
+            let nG = 1 + Math.floor(R() * 5)
+            let grade = Array.from({ length: 200 }, () => (R() < 0.05 ? null : Math.floor(R() * nG)))
+            let label = Array.from({ length: 200 }, () => (R() < 0.05 ? null : (R() < 0.4 ? 1 : 0)))
+            let opt = { minCount: Math.floor(R() * 60) }
+            let p = fitGradeProbs([{ grade, label, lo: 0, hi: 200 }], nG, opt)
+            let m = fitGradeMeans([{ grade, value: label, lo: 0, hi: 200 }], nG, opt)
+            assert.deepStrictEqual([m.nGrade, m.base, m.mean, m.count, m.fallback], [p.nGrade, p.base, p.prob, p.count, p.fallback])
+        }
+    })
+
+    it(`結果與序列及各根之先後無關: 逐位相同(30 案, 值之量級相差 1e40 且多數成對相消)`, function() {
+        for (let t = 0; t < 30; t++) {
+            let rows = Array.from({ length: 60 }, () => ({ g: Math.floor(R() * 3), v: (R() - 0.5) * Math.pow(10, Math.floor(R() * 41)) }))
+            rows.push(...rows.slice(0, 54).map((r) => ({ g: r.g, v: -r.v })))
+            let of = (a) => fitGradeMeans([a.slice(0, 50), a.slice(50)].map((x) => ({ grade: x.map((r) => r.g), value: x.map((r) => r.v), lo: 0, hi: x.length })), 3, { minCount: 1 })
+            let r1 = of(rows)
+            let r2 = of(shuffle(rows.slice()))
+            assert.deepStrictEqual(r2, r1)
+        }
+    })
+
+    it(`大數相消與溢位: 小值不因大值相消而遺失, 合計超出可表示範圍而平均可表示者照算`, function() {
+        let one = (value) => fitGradeMeans([{ grade: value.map(() => 0), value, lo: 0, hi: value.length }], 1, { minCount: 1 }).mean[0]
+        assert.strictEqual(one([1e16, 3, -1e16]), 1)
+        assert.strictEqual(one([1.5e308, 1.5e308]), 1.5e308)
+        assert.strictEqual(one([1.5e308, 1.5e308, -1.5e308, -1.5e308]), 0)
+        assert.strictEqual(one([-1.5e308, -1.5e308, -1.5e308]), -1.5e308)
+        assert.ok(Object.is(one([-5e-324, 0, 0]), 0), '平均小於可表示之最小值者為 0 而非 −0')
+    })
+
+    it(`minCount 之界線: 根數恰等於 minCount 之級不退回, 少 1 者退回; 沒有根之級一律退回而 count 為 0`, function() {
+        let grade = [0, 0, 0, 0, 1, 1, 1]
+        let value = [1, 2, 3, 6, 10, 10, 10]
+        let m = fitGradeMeans([{ grade, value, lo: 0, hi: 7 }], 3, { minCount: 4 })
+        assert.deepStrictEqual(m, { nGrade: 3, base: 6, mean: [3, 6, 6], count: [4, 3, 0], fallback: [false, true, true] })
+        assert.deepStrictEqual(fitGradeMeans([{ grade, value, lo: 0, hi: 7 }], 3, { minCount: 0 }).fallback, [false, false, true])
+        assert.deepStrictEqual(fitGradeMeans([{ grade, value, lo: 0, hi: 7 }], 3).fallback, [true, true, true])
+    })
+
+    it(`輸入: 數字字串同數字; 可算之根為 0、級超出值域、長度不符、起訖點與選項無效者拋固定訊息`, function() {
+        let d = [{ grade: [0, 1, 1, 0], value: [0.5, -1, 2, 1], lo: 0, hi: 4 }]
+        assert.deepStrictEqual(fitGradeMeans([{ grade: ['0', '1', ' 1 ', 0], value: ['0.5', '-1', 2, '1'], lo: '0', hi: '4' }], '2', { minCount: '1' }), fitGradeMeans(d, 2, { minCount: 1 }))
+        assert.deepStrictEqual(fitGradeMeans(d, 2, { minCount: null }), fitGradeMeans(d, 2))
+        let bad = (f, message) => assert.throws(f, { message })
+        bad(() => fitGradeMeans([{ grade: [NaN, 1], value: [1, NaN], lo: 0, hi: 2 }], 2), 'invalid data: must be data with at least one bar whose grade and value are both given')
+        bad(() => fitGradeMeans([{ grade: [0, 2], value: [0, 1], lo: 0, hi: 2 }], 2), 'invalid data[0].grade[1]: must be an integer within [0, nGrade) or a missing value')
+        bad(() => fitGradeMeans([{ grade: [0, 1], value: [0], lo: 0, hi: 2 }], 2), 'invalid data[0].value: must be an array with the same length as grade')
+        bad(() => fitGradeMeans([{ grade: [0, 1], label: [0, 1], lo: 0, hi: 2 }], 2), 'invalid data[0].value: must be an array')
+        bad(() => fitGradeMeans([], 2), 'invalid data: must be a non-empty array of { grade, value, lo, hi }')
+        bad(() => fitGradeProbs([], 2), 'invalid data: must be a non-empty array of { grade, label, lo, hi }')
+        bad(() => fitGradeMeans([{ ...d[0], hi: 5 }], 2), 'invalid data[0].hi: must be an integer with lo < hi <= the length of grade')
+        bad(() => fitGradeMeans(d, 0), 'invalid nGrade: must be an integer from 1 to 10000000')
+        bad(() => fitGradeMeans(d, 2, { minCount: -1 }), 'invalid opt.minCount: must be a non-negative integer')
+        bad(() => fitGradeMeans(d, 2, 'x'), 'invalid opt: must be a readable object')
     })
 
 })

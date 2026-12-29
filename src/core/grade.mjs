@@ -1,23 +1,24 @@
 import { fail, readGrades, readLabels, readInt, readObj, readList } from './check.mjs'
 
 
-//內部共用(不對外匯出): 分級機率之資料讀取與計數(fitGradeProbs、evalGradeProbs 共用; 規則帳本 R8)
+//內部共用(不對外匯出): 分級機率與分級平均之資料讀取與計數(fitGradeProbs、evalGradeProbs、fitGradeMeans 共用; 規則帳本 R8)
 
 
 //readData, [{ grade, label, lo, hi }](多序列 / 多段): grade 之有效數字須為 [0, nGrade) 之整數; label 之有效數字須為 0 或 1; 非有效數字為缺值
-let readData = (data, nGrade) => {
+//key、readY, 目標之欄名與其讀取函數(預設為 label 之 0 或 1; fitGradeMeans 為 value 之數值)
+let readData = (data, nGrade, key = 'label', readY = readLabels) => {
     let L = readList(data, 'data')
     if (L.n < 1) {
-        throw fail('data', 'a non-empty array of { grade, label, lo, hi }')
+        throw fail('data', `a non-empty array of { grade, ${key}, lo, hi }`)
     }
     let out = []
     for (let j = 0; j < L.n; j++) {
         let nm = `data[${j}]`
         let get = readObj(L.at(j), nm)
         let g = readGrades(get('grade'), `${nm}.grade`, nGrade, 'nGrade')
-        let y = readLabels(get('label'), `${nm}.label`)
+        let y = readY(get(key), `${nm}.${key}`)
         if (y.length !== g.length) {
-            throw fail(`${nm}.label`, 'an array with the same length as grade')
+            throw fail(`${nm}.${key}`, 'an array with the same length as grade')
         }
         let lo = readInt(get('lo'), `${nm}.lo`, { min: 0 }, 'a non-negative integer')
         let hi = readInt(get('hi'), `${nm}.hi`, { min: 0 }, 'a non-negative integer')

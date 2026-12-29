@@ -6,7 +6,7 @@
 
 ## R6 位置對齊之序列函數之類別例外(跨套件規格〈函數歸屬與數值計算來源〉一.5)
 
-**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14)與 `rollingResid`(R19)與 `shrinkMean`、`poolByGroup`(R22;2026-12-07,使用端之需求〔Gitea #317〕:輸入為逐項對應之合計、次數、群號,輸出逐項對應,略過即錯位)與 `blockSumTest`(R25)、`signFlipMaxZ`(R26;依位置切塊,略過即使其後各塊錯位).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`corr.mjs`、`resid.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
+**範圍(有界,只限下列函數)**:`rocAuc`、`shiftCapacity`、`makeShifts`、`shiftAuc`、`shiftMeanDiff`、`familyMaxZ`、`oneTailP`、`trimRange`、`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`rollingRank`、`rollingCorr`、`rollingCorrMean`、`segmentKnots`、`segmentKnotsAvg`、`regLinearSpline`;另 `aucIncrement`、`shiftAucIncrement`(R13)與 `fitSurrogatePanel`、`makeSurrogatePanel`(R14)與 `rollingResid`(R19)與 `shrinkMean`、`poolByGroup`(R22;2026-12-07,使用端之需求〔Gitea #317〕:輸入為逐項對應之合計、次數、群號,輸出逐項對應,略過即錯位)與 `blockSumTest`(R25)、`signFlipMaxZ`(R26;依位置切塊,略過即使其後各塊錯位)與 `fitGradeMeans`(R8;2026-12-29,Gitea #436).內部共用置於 `src/core/`(`check.mjs`、`shift.mjs`、`shiftGrid.mjs`、`grade.mjs`、`sum.mjs`、`corr.mjs`、`resid.mjs`、`seg.mjs`、`aucInc.mjs`、`surrogate.mjs`、`rng.mjs`),`toolg/gPackageIndex.mjs` 只取 `src/` 第 1 層,故不匯出(審計 F4:未檢之內部組件不得匯出).
 
 **為何不適用 R4〈統計類例外〉之「略過」**:這些函數之輸入為逐根對應之序列(分數與目標、值與旗標、各條件之位階、相位),輸出亦逐根對應或以位置計算(位移、視窗、轉折點之索引);略過一個元素即錯位,結果全錯.故以「缺值佔位、保留位置」代替「略過」.
 
@@ -27,23 +27,24 @@
 - 容器:陣列或型別陣列(不含 `DataView`;物件之清單如 `series`、`cells` 須為陣列);非陣列拋 `invalid <名>: must be an array`;判型或讀長度拋錯(已撤銷之 Proxy)、或長度非非負安全整數(Proxy 可回傳任意之 length;外審第 3 輪:物件之清單之 length 為會拋錯之物件時外洩其訊息、為 NaN 時跳過非空之檢查)拋 `invalid <名>: must be a readable array`;讀第 i 個元素拋錯(拋錯之存取器)拋 `invalid <名>[i]: must be a readable value`(數值陣列與物件之清單皆然;外審第 2 輪:修前物件之清單只報整個欄位).位移重複、相位跳號、轉折點不遞增或越界、`familyMaxZ` 之格之位移與第 0 格不同(等長時報第一個不同之 `cells[j].shifts[k]`)之訊息亦帶索引(外審:修前只報整個欄位).物件元素(`series[j]`、`cells[j]`、`data[j]`、`conds[j]`、`model`、`res`)非一般物件拋 `must be an object`,判型(已撤銷之 Proxy、`getPrototypeOf` 陷阱拋錯)或讀欄位拋錯拋 `must be a readable object`.
 - 失敗通道:同步數值計算 throw Error(§5.1),訊息 V19、元素帶索引、不含傳入之值.
 - 輸出:一般陣列(非型別陣列),不可算者 `NaN`;不改動輸入.
-- 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs` 可算之根為 0 拋錯).
+- 有效元素不足時:依各函數 JSDoc(`rocAuc` 等回 `NaN`;`segmentKnots` 有效值 < 2 拋錯;`fitGradeProbs`、`evalGradeProbs`、`fitGradeMeans` 可算之根為 0 拋錯).
 
 **盤點指令**:Grep `from './core/check.mjs'` 於 `src/`,命中之檔須恰為上列函數之檔(含 `rollingResid.mjs`、`shrinkMean.mjs`、`poolByGroup.mjs`、`blockSumTest.mjs`、`signFlipMaxZ.mjs`)、`src/core/` 內之檔與 `clusterPropCI.mjs`(R15;非位置對齊,只用其讀取與訊息之函數);`fitSurrogatePanel` 經 `core/surrogate.mjs` 間接使用;`test/nonFinite.test.mjs`〈原始碼掃描〉之檔案清單含 `src/core/*.mjs`(以 `core/<檔>` 表示).
 
 **測試**:`test/unit-seriesInput.test.mjs`(2026-12-03 之 19 個函數與 `blockSumTest`、`signFlipMaxZ` 之共通契約:嚴格鍵、不可讀之陣列、K9、回傳一般陣列、匯出;R13、R14、R22 之函數之同類案在 `test/unit-aucIncrement.test.mjs`、`test/unit-surrogatePanel.test.mjs`、`test/unit-shrinkMean.test.mjs`);各函數之測試檔內之「缺值保留位置」「數字字串」「拋錯帶索引」案;視窗鍵與非視窗鍵之嚴格性另見 R17 之 `test/unit-windowOpt.test.mjs`、`test/unit-strictOpt.test.mjs`.
 
-## R8 分級與分級之機率函數(`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`)
+## R8 分級、分級之機率函數與分級之平均值(`gradeQuantile`、`gradeCount`、`gradeCell`、`fitGradeProbs`、`evalGradeProbs`、`fitGradeMeans`)
 
 - `gradeQuantile`:級 = min(k − 1, floor(r·k + 1e-9)),`opt.reverse` 反轉;**亦為分層函數**(原型之 `strataOf` 與之同式,合一,審計 F13).容差 1e-9:位階為 c ÷ W 之有理數,相鄰可能值至少差 1 ÷ W;`rollingRank`(half)之位階為兩比例之平均,於等分界上有 2121 組(W <= 200、k <= 12)浮點低於界,容差使其歸上一級(測試之前提斷言).
 - `gradeCount`:位階 >= thr − 1e-9(high)或 <= thr + 1e-9(low)之個數;互補量 1 − c/W 有 120 組不加容差即判錯(前提斷言).稀疏陣列之空位為缺值(審計 F17③).
 - `gradeCell`:混合進位;各級數之乘積須為安全整數(逐步相乘、各步 `Number.isSafeInteger`,精確:真值 <= 2^53 − 1 時浮點乘積即真值,真值 >= 2^53 時浮點乘積 >= 2^53;審計 F21①之 `[4, 2^52]` 與外審之 `[3, 3002399751580331]`〔真值 2^53 + 1,修前浮點乘積捨入為 2^53 而放行〕皆拒收);`sizes` 收型別陣列.
 - 級與層之整數判定用 wsemi `iseint`(數字字串轉換後有精度遺失者如 `'1.00000000000000001'` 不算整數);`gradeQuantile` 之 k 上限 1e6(r × k 之捨入誤差 <= 1.1e-10,遠小於容差 1e-9;外審指出 k 近 2^53 時錯一級).
 - `fitGradeProbs`:各級之實際比例,根數 < `minCount` 退回基本比例;整數計數.
+- `fitGradeMeans`(2026-12-29,Gitea #436;晚於 1.0.125):`fitGradeProbs` 之數值版,目標為任意數值(欄名 `value`),回 `{ nGrade, base, mean, count, fallback }`;`minCount` 之意義、預設與退回規則同 `fitGradeProbs`,值恰為 0 或 1 時兩者之 `base` 與 `prob`／`mean` 相同.資料讀取與 `fitGradeProbs` 共用 `src/core/grade.mjs` 之 `readData`(欄名與讀取函數為參數);合計用 `src/core/sum.mjs` 之 `sumScaled`(原在 `poolByGroup.mjs`,搬出共用,內容不變):各項先排為固定次序再補償加總,故結果與序列及各根之先後無關,合計溢位者縮放後再算.
 - `evalGradeProbs`:涵蓋率、實際比例、級序、校準(Σ n_k|p_k − ō_k| ÷ N)、Brier、`skill`(參考 = `model.base`,事前可得;兩平方和各以其最大差縮放後求比,機率 1e-300 量級時不因各自下溢而失效)、另回傳 `climate`(評估段之 ō)、`uncertainty` = ō(1 − ō)、`skillClim` = 1 − brier ÷ uncertainty、`reliability`、`resolution`(Murphy:brier = reliability − resolution + uncertainty;審計 F9).
 - `oneTailP`:`res.pHigh`/`pLow` 須有此欄;值收數字字串,缺值(含 JSON 往返後之 null)回 NaN,有效數字不在 (0, 1] 者拋錯(外審:修前回傳 −3).
 - 自寫之理由:外部套件無分級、無 Brier 與 Murphy 分解;皆為整數計數與平方和,無接近奇異之運算.
-- 測試:`test/unit-grade.test.mjs`(與整數之精確判定逐格比對約 200 萬格、逐根定義式、Murphy 恆等式、樣本內、基本比例漂移、退化).
+- 測試:`test/unit-grade.test.mjs`(與整數之精確判定逐格比對約 200 萬格、逐根定義式、Murphy 恆等式、樣本內、基本比例漂移、退化;`fitGradeMeans`: 以 BigInt 合計為參考解、與 `fitGradeProbs` 之對應、先後無關、大數相消與溢位、`minCount` 之界線、輸入檢測).
 
 ## R11 opt 之逐鍵分類(K3、§11;審計 F3、F6、F17 之教訓)
 
@@ -59,7 +60,7 @@
 | `ties` | `rollingRank` | 嚴格 | 決定位階之定義(口徑) |
 | `window` | `rollingRank`、`rollingCorr`、`rollingCorrMean`、`rollingResid` | 嚴格 | 決定輸出之口徑(不同視窗即不同之量,第 873 項;R17) |
 | `calcFit` | `rollingResid` | 嚴格 | 決定回傳之形(陣列或 `{ resid, slope, intercept }`;誤給時下游取欄為 undefined 而不報錯,故不依 K3 退回預設;R19) |
-| `minCount` | `fitGradeProbs` | 嚴格 | 決定哪些級退回基本比例(口徑;R17) |
+| `minCount` | `fitGradeProbs`、`fitGradeMeans` | 嚴格 | 決定哪些級退回基本比例(口徑;R17) |
 | `lambda` | `segmentKnots` | 嚴格 | 決定切法(口徑;R17) |
 | `layers`、`strataBy`、`minClass`、`regress` | `aucIncrement`、`shiftAucIncrement` | 嚴格 | 決定統計量之口徑(層、迴歸、可計之序列;R13) |
 | `c` | `shrinkMean`、`poolByGroup` | 嚴格 | 決定收縮之量(口徑;R17、R22) |
@@ -67,7 +68,7 @@
 | `count`、`step` | `signFlipMaxZ` | 嚴格 | 檢驗設計(翻號次數、起點之步長;R26) |
 
 - 嚴格鍵以 wsemi `getOptReader` 之 `rd.strict`／`rd.strictInt` 讀(給了而無效拋 `invalid opt.<鍵>: must be …`;有嚴格鍵之函數拒非一般物件之 opt:`invalid opt: must be a readable object`,V4);2026-12-04 起上表各鍵皆嚴格(原調校值 `window`、`minCount`、`lambda` 改嚴格,R17),本冊函數已無調校值鍵.數值鍵收數字字串(K7).
-- 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 32 個)、`test/unit-strictOpt.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).
+- 測試:`test/unit-seriesInput.test.mjs`(嚴格鍵 33 個)、`test/unit-strictOpt.test.mjs`、`test/unit-shrinkMean.test.mjs`(`opt.c`).
 
 ## R12 新增或搬入計算函數須先查已依賴之外部套件(〈函數歸屬與數值計算來源〉二)
 
@@ -89,6 +90,7 @@
 | `gradeCount` | 無 | 無 | 無 | 無 | 自寫 |
 | `gradeCell` | 無 | 無 | 無 | 無 | 自寫 |
 | `fitGradeProbs` | 無 | 無 | 無 | 無 | 自寫(整數計數) |
+| `fitGradeMeans` | `mean`(單一陣列,無分級) | `mean`(單一陣列,無補償) | 無 | 無 | 分級自寫;合計**外部** simple-statistics `sum`(補償加總) |
 | `evalGradeProbs` | 無 Brier、Murphy | 無 | 無 | 無 | 自寫(平方和) |
 | `rollingRank` | `quantileRank`/`quantileRankSorted`:值在陣列中時 (c + e/2 + 1/2)/n、不在時 c/n,前後不一致(定義不同);無滾動、無相位 | `percentileOfScore(arr, s, 'strict')` = c/n、預設 = (c+e)/n:strict 取前者、half 取兩者平均 | 無 | 無 | **外部**:jStat `percentileOfScore` |
 | `rollingCorr`、`rollingCorrMean` | `sampleCorrelation`(兩段式、補償平均;只算單一陣列,逐窗呼叫為 O(n·W));`combineMeans`、`combineVariances` 只合併平均與變異數,無共變異數之合併 | `corrcoeff`(無補償、單一陣列) | 無 | 無 | **自寫**快速路徑(區塊分解 + 雙倍精度之累加,O(n);理由:外部無滾動相關,R9);大視窗與值域外之視窗仍**外部** `sampleCorrelation`;參考解為 BigInt 精確值與兩段式 |
