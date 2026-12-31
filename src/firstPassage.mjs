@@ -10,7 +10,7 @@ import { passFixed, passDecay } from './core/passage.mjs'
  * 性質：未給opt.decay時，upper機率 × upper - lower機率 × lower = mean × steps。
  * 精度：未給opt.decay時三個值之相對誤差皆在1e-12內(mean趨近0時亦同)，兩個機率各自計算，接近0者仍有相對精度。給opt.decay時為數值解，機率之絕對誤差、步數之相對誤差皆在1e-6內；接近0之機率只有絕對精度。
  * 超出範圍之值：
- *   steps之真值大於Number.MAX_VALUE者為Infinity；機率或steps之真值小於最小正數者為0。
+ *   steps之真值大於Number.MAX_VALUE者為Infinity；機率或steps之真值小於最小正數(Number.MIN_VALUE)者取0與最小正數中較接近者，即不足最小正數之一半者為0，其餘為最小正數。
  *   給opt.decay而|mean| × (upper + lower) ÷ sd²大於500者，數值解不保證上述精度，三個值皆為NaN；其中消退極慢(|mean| × opt.decay大於(upper + lower)之1e12倍，同未給opt.decay)與消退極快(2 × opt.decay × mean² ÷ sd²不大於1)者另有解法，不受此限。
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-firstPassage.test.mjs Github}
@@ -21,7 +21,7 @@ import { passFixed, passDecay } from './core/passage.mjs'
  * @param {Number} lower 輸入起點至下界之距離數字，須大於0(可為數字字串；下界之位置為-lower)，無效時拋錯invalid lower: must be a positive number
  * @param {Object} [opt={}] 輸入設定物件，預設{}；給了而非一般物件時拋錯
  * @param {Number} [opt.decay=null] 輸入平均變動降為1/e所需之步數，須大於0(可為數字字串)，決定輸出之口徑(嚴格鍵)：undefined、null為未給而不消退，其餘給了而無效時拋錯invalid opt.decay: must be a positive number，預設null
- * @returns {Object} 回傳結果物件，upper為先到上界之機率，lower為先到下界之機率，steps為到達任一界線之平均步數
+ * @returns {Object} 回傳結果物件，upper為先到上界之機率，lower為先到下界之機率(兩者皆在0至1之間)，steps為到達任一界線之平均步數
  * @example
  *
  * let r = firstPassage(0, 1, 3, 2)

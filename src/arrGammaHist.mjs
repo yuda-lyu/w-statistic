@@ -20,6 +20,8 @@ import snapOpt from './core/snapOpt.mjs'
  * @param {Integer} [opt.nCurve=100] 輸入擬合曲線之切分數量1至4294967295之整數(可為數字字串)，曲線點數為opt.nCurve + 1(含兩端)，同opt.n之處置(invalid opt.nCurve)；opt給了而非一般物件時reject Error('invalid opt: must be a readable object')，預設100
  * @param {Number} [opt.min=null] 輸入直方圖分組(x軸)最小值數字，若不給則使用數據最小值，非有限值(含±Infinity)與非數值視為未給，預設null
  * @param {Number} [opt.max=null] 輸入直方圖分組(x軸)最大值數字，若不給則使用數據最大值，非有限值(含±Infinity)與非數值視為未給，預設null
+ * @param {Number|String} [opt.shape0=null] 輸入最佳化起點之shape(調校值，資料之原座標)，同arrGammaFit之opt.shape0，預設null
+ * @param {Number|String} [opt.scale0=null] 輸入最佳化起點之scale(調校值，資料之原座標)，同arrGammaFit之opt.scale0，預設null
  * @returns {Promise} 回傳Promise，resolve直方圖與Gamma曲線物件{ shape, scale, arr, min, max, barWidth, ratioForCountToPdf, bins, curves }：shape、scale為arrGammaFit之擬合參數，arr為大於0之有效數字陣列，min、max為首末組邊界，barWidth為組寬，ratioForCountToPdf為計數換算密度之比例，bins為各組{ min, max, avg, arr, counts, pdf }，curves為曲線點{ x, pdf }；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或範圍之寬度不大於0reject Error('r <= 0')，無法擬合reject Error('can not fit gamma distribution')(皆同arrGammaFit)
  * @example
  *

@@ -32,7 +32,8 @@ describe(`regMpLine`, function() {
         ],
         m1: 2.0000000000000515,
         m2: -1.4210854715202004e-14,
-        b: 3.552713678800501e-15
+        b: 3.552713678800501e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75]
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArrX[k])}, ${JSON.stringify(kpArrY[k])}`, async function() {
         let k = 0
@@ -65,7 +66,8 @@ describe(`regMpLine`, function() {
         m12: -1.4210854715202004e-14,
         m22: 1.9999999999999716,
         b1: 3.552713678800501e-15,
-        b2: 0
+        b2: 0,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75]
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArrX[k])}, ${JSON.stringify(kpArrY[k])}`, async function() {
         let k = 1
@@ -101,7 +103,8 @@ describe(`regMpLine`, function() {
         m32: 0.9999999999999591,
         b1: 3.552713678800501e-15,
         b2: 0,
-        b3: 7.105427357601002e-15
+        b3: 7.105427357601002e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75]
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArrX[k])}, ${JSON.stringify(kpArrY[k])}`, async function() {
         let k = 2
@@ -127,7 +130,8 @@ describe(`regMpLine`, function() {
         coes: [[1.9999999999999716], [1.4210854715202004e-14]],
         m1: 1.9999999999999716,
         m2: 1.4210854715202004e-14,
-        b: 0
+        b: 0,
+        tolerances: [6 / 406, 6 / 406]
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArrX[k])}, ${JSON.stringify(kpArrY[k])}, { useRegIntercept: false }`, async function() {
         let k = 3
@@ -158,6 +162,7 @@ describe(`regMpLine`, function() {
         m1: 2.0000000000000515,
         m2: -1.4210854715202004e-14,
         b: 3.552713678800501e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75],
         interpX: [0, 0],
         interpY: [3.552713678800501e-15]
     }
@@ -190,6 +195,7 @@ describe(`regMpLine`, function() {
         m1: 2.0000000000000515,
         m2: -1.4210854715202004e-14,
         b: 3.552713678800501e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75],
         interpX: [100, 0],
         interpY: [200.00000000000514]
     }
@@ -222,6 +228,7 @@ describe(`regMpLine`, function() {
         m1: 2.0000000000000515,
         m2: -1.4210854715202004e-14,
         b: 3.552713678800501e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75],
         interpX: [0, 100],
         interpY: [-1.4175327578413999e-12]
     }
@@ -253,7 +260,8 @@ describe(`regMpLine`, function() {
         ],
         m1: 2.0000000000000515,
         m2: -1.4210854715202004e-14,
-        b: 3.552713678800501e-15
+        b: 3.552713678800501e-15,
+        tolerances: [1.5 / 43.75, 1.5 / 43.75]
     }
     it(`should return ${JSON.stringify(kpOut[k])} when input ${JSON.stringify(kpArrX[k])}, ${JSON.stringify(kpArrY[k])}, { useSync: true }`, async function() {
         let k = 7
@@ -271,7 +279,7 @@ describe(`regMpLine`, function() {
         let matX = [[1, 2], [2, 3], [3, 5], [4, 4]]
         let matY = [[5, 1], [8, 1], [13, 1], [12, 4]]
         let r = await regMpLine(matX, matY, { useRegIntercept: false, interpX: [2, 1] })
-        assert.deepStrictEqual(Object.keys(r), ['coes', 'm11', 'm21', 'm12', 'm22', 'b1', 'b2', 'interpX', 'interpY'])
+        assert.deepStrictEqual(Object.keys(r), ['coes', 'm11', 'm21', 'm12', 'm22', 'b1', 'b2', 'tolerances', 'interpX', 'interpY'])
         assert.deepStrictEqual([r.b1, r.b2, r.coes.length], [0, 0, 2])
         for (let c of [0, 1]) {
             let q = await regMpLine(matX, matY.map((v) => [v[c]]), { useRegIntercept: false })

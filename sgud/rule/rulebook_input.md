@@ -202,4 +202,4 @@
 
 **破壞性變更**(2026-12-04):上列訊息改字;迴歸與 `bin`、`sampleRandom` 之不可讀 opt 由原始錯誤改為依 V4;`bin`、`regPower` 之非一般物件 opt 由讀其屬性改為視為未給(`regPower` 之類別實例 `useSync` 因而回 Promise).合法輸入之輸出不變(修前修後 3780 組對拍:只有訊息字串不同).
 
-**測試**:`test/unit-optRead.test.mjs`(盤點守門〔簽章含 opt 之匯出函數須在表〕、撤銷與 `getPrototypeOf` 陷阱、各鍵讀取拋錯與 `get` 陷阱、自有屬性與寬鬆鍵照常生效、各固定訊息不含值、全同資料單尾).指令:`npx mocha --no-parallel test/unit-optRead.test.mjs --timeout 180000`.
+**測試**:`test/unit-optRead.test.mjs`(呼叫表於 `test/tools/optCalls.mjs`,與 R31 之 `unit-docs` 共用;盤點守門〔簽章含 opt 之匯出函數須在表〕、撤銷與 `getPrototypeOf` 陷阱、各鍵讀取拋錯與 `get` 陷阱、自有屬性與寬鬆鍵照常生效、各固定訊息不含值、全同資料單尾).指令:`npx mocha --no-parallel test/unit-optRead.test.mjs --timeout 180000`.

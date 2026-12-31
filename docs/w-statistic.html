@@ -331,7 +331,7 @@
 
     
 
-    <h4 class="name" id=".arrAverageWithLogNormCI"><span class="type-signature type-signature-async, static">(async, static) </span>arrAverageWithLogNormCI<span class="signature">(arr, p, mode)</span><span class="type-signature"> &rarr; {Array|Number}</span></h4>
+    <h4 class="name" id=".arrAverageWithLogNormCI"><span class="type-signature type-signature-async, static">(async, static) </span>arrAverageWithLogNormCI<span class="signature">(arr, p, mode)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -537,7 +537,7 @@
 
         
 <div class="param-desc">
-    <p>回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')</p>
+    <p>回傳Promise，resolve信賴界(陣列或數值)：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，大於0之有效數字只有1個reject Error('sigma is not a number')</p>
 </div>
 
 
@@ -548,10 +548,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Array</span>
-|
-
-<span class="param-type">Number</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -567,7 +564,7 @@
 
     
 
-    <h4 class="name" id=".arrAverageWithNormCI"><span class="type-signature type-signature-async, static">(async, static) </span>arrAverageWithNormCI<span class="signature">(arr, p, mode)</span><span class="type-signature"> &rarr; {Array|Number}</span></h4>
+    <h4 class="name" id=".arrAverageWithNormCI"><span class="type-signature type-signature-async, static">(async, static) </span>arrAverageWithNormCI<span class="signature">(arr, p, mode)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -773,7 +770,7 @@
 
         
 <div class="param-desc">
-    <p>回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')</p>
+    <p>回傳Promise，resolve信賴界(陣列或數值)：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')，有效數字只有1個reject Error('sigma is not a number')</p>
 </div>
 
 
@@ -784,10 +781,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Array</span>
-|
-
-<span class="param-type">Number</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -967,7 +961,7 @@
 
     
 
-    <h4 class="name" id=".arrGammaFit"><span class="type-signature type-signature-async, static">(async, static) </span>arrGammaFit<span class="signature">(arr, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id=".arrGammaFit"><span class="type-signature type-signature-async, static">(async, static) </span>arrGammaFit<span class="signature">(arr, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -1405,7 +1399,7 @@
 
         
 <div class="param-desc">
-    <p>回傳參數物件；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或範圍之寬度不大於0(如資料全部相同而未給opt.min、opt.max；給了使寬度大於0者照常擬合)reject Error('r &lt;= 0')，無法擬合(所得不優於密度全為0者，或shape小於1e-5〔min至max之寬度逾資料平均約1e5倍時可能停在密度幾近0之處〕，或shape逾1e12〔資料之變異係數約小於1e-6，密度已受捨入誤差支配〕，或scale非有限正數)reject Error('can not fit gamma distribution')</p>
+    <p>回傳Promise，resolve物件{ shape, scale, arr, arrPdf, arrCounts, dx, bs }：shape、scale為擬合之參數，arr為大於0之有效數字陣列，arrPdf為各組之[組中心, 直方圖密度, 擬合密度]，arrCounts為各組之[組中心, 計數, 擬合計數]，dx為組寬，bs為各組之{ min, max, avg, arr, counts, pdf }；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或範圍之寬度不大於0(如資料全部相同而未給opt.min、opt.max；給了使寬度大於0者照常擬合)reject Error('r &lt;= 0')，無法擬合(所得不優於密度全為0者，或shape小於1e-5〔min至max之寬度逾資料平均約1e5倍時可能停在密度幾近0之處〕，或shape逾1e12〔資料之變異係數約小於1e-6，密度已受捨入誤差支配〕，或scale非有限正數)reject Error('can not fit gamma distribution')</p>
 </div>
 
 
@@ -1416,7 +1410,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Object</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -1449,7 +1443,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="arrGammaHist.mjs.html">arrGammaHist.mjs</a>, <a href="arrGammaHist.mjs.html#line35">line 35</a>
+        <a href="arrGammaHist.mjs.html">arrGammaHist.mjs</a>, <a href="arrGammaHist.mjs.html#line37">line 37</a>
     </li></ul></dd>
     
 
@@ -1826,6 +1820,92 @@
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>shape0</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+|
+
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入最佳化起點之shape(調校值，資料之原座標)，同arrGammaFit之opt.shape0，預設null</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>scale0</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+|
+
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入最佳化起點之scale(調校值，資料之原座標)，同arrGammaFit之opt.scale0，預設null</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -1882,7 +1962,7 @@
 
     
 
-    <h4 class="name" id=".arrGammaInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrGammaInv<span class="signature">(arr, ratio, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id=".arrGammaInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrGammaInv<span class="signature">(arr, ratio, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -1899,7 +1979,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="arrGammaInv.mjs.html">arrGammaInv.mjs</a>, <a href="arrGammaInv.mjs.html#line53">line 53</a>
+        <a href="arrGammaInv.mjs.html">arrGammaInv.mjs</a>, <a href="arrGammaInv.mjs.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -2088,7 +2168,7 @@
                 </td>
             
 
-            <td class="description last"><p>輸入設定物件，預設{}(另讀min、max，同arrGammaFit；不轉傳shape0、scale0)；給了而非一般物件時reject</p>
+            <td class="description last"><p>輸入設定物件，預設{}；不讀shape0、scale0；給了而非一般物件時reject</p>
                 <h6>Properties</h6>
                 
 
@@ -2155,6 +2235,92 @@
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>min</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+|
+
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入直方圖分組最小值數字(有效數字)，非有效數字視為未給(用數據最小值)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>max</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+|
+
+<span class="param-type">String</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>null</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>輸入直方圖分組最大值數字(有效數字)，非有效數字視為未給(用數據最大值)</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -2184,7 +2350,7 @@
 
         
 <div class="param-desc">
-    <p>回傳物件，鍵inv為反函數值，其餘鍵同arrGammaFit之回傳；ratio為0、1時inv為0、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或範圍之寬度不大於0reject Error('r &lt;= 0')，無法擬合reject Error('can not fit gamma distribution')(皆同arrGammaFit)，反函數為NaN(ratio約1e-300以下且shape約100以上)reject Error('can not compute inverse')</p>
+    <p>回傳Promise，resolve物件，鍵inv為反函數值，其餘鍵同arrGammaFit之結果；ratio為0、1時inv為0、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，範圍內無資料或範圍之寬度不大於0reject Error('r &lt;= 0')，無法擬合reject Error('can not fit gamma distribution')(皆同arrGammaFit)，反函數為NaN(ratio約1e-300以下且shape約100以上)reject Error('can not compute inverse')</p>
 </div>
 
 
@@ -2195,7 +2361,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Object</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -2990,7 +3156,7 @@
 
     
 
-    <h4 class="name" id=".arrLogNormInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrLogNormInv<span class="signature">(arr, ratio)</span><span class="type-signature"> &rarr; {Number}</span></h4>
+    <h4 class="name" id=".arrLogNormInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrLogNormInv<span class="signature">(arr, ratio)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -3154,7 +3320,7 @@
 
         
 <div class="param-desc">
-    <p>回傳反函數取指數(exp)值；ratio為0、1時為0、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')</p>
+    <p>回傳Promise，resolve物件{ inv, avg, std, arr }：inv為反函數取指數(exp)值(ratio為0、1時為0、Infinity)，avg、std為大於0之有效數字取對數後之平均與樣本標準差再取指數，arr為大於0之有效數字陣列(取對數再取指數，可能差末位)；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無大於0之有效數字reject Error('no effective data')，大於0之有效數字只有1個reject Error('std is not a number')，取對數後之標準差不大於0(如大於0之有效數字為全同之整數)reject Error('std &lt;= 0')</p>
 </div>
 
 
@@ -3165,7 +3331,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Number</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -3999,7 +4165,7 @@
 
     
 
-    <h4 class="name" id=".arrNormInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrNormInv<span class="signature">(arr, ratio)</span><span class="type-signature"> &rarr; {Number}</span></h4>
+    <h4 class="name" id=".arrNormInv"><span class="type-signature type-signature-async, static">(async, static) </span>arrNormInv<span class="signature">(arr, ratio)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -4163,7 +4329,7 @@
 
         
 <div class="param-desc">
-    <p>回傳反函數值；ratio為0、1時為數學極限-Infinity、Infinity；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')</p>
+    <p>回傳Promise，resolve物件{ inv, avg, std, arr }：inv為反函數值(ratio為0、1時為數學極限-Infinity、Infinity)，avg、std為有效數字之平均與樣本標準差，arr為有效數字陣列；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')，有效數字只有1個reject Error('std is not a number')，標準差不大於0(如有效數字為全同之整數)reject Error('std &lt;= 0')</p>
 </div>
 
 
@@ -4174,7 +4340,7 @@
     </dt>
     <dd>
         
-<span class="param-type">Number</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -5208,7 +5374,7 @@ console.log(r2.v, r2.detail[0].exact)
 
     
 
-    <h4 class="name" id=".bin"><span class="type-signature type-signature-static">(static) </span>bin<span class="signature">(arr, n<span class="signature-attributes">opt</span>, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id=".bin"><span class="type-signature type-signature-static">(static) </span>bin<span class="signature">(arr, n<span class="signature-attributes">opt</span>, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Array}</span></h4>
 
     
 
@@ -5552,7 +5718,7 @@ console.log(r2.v, r2.detail[0].exact)
 
         
 <div class="param-desc">
-    <p>回傳數據分組資訊物件，無有效數字時回傳空陣列[]</p>
+    <p>回傳各組之資訊陣列，無有效數字時回傳空陣列[]</p>
 </div>
 
 
@@ -5563,7 +5729,7 @@ console.log(r2.v, r2.detail[0].exact)
     </dt>
     <dd>
         
-<span class="param-type">Object</span>
+<span class="param-type">Array</span>
 
 
 
@@ -6905,7 +7071,7 @@ console.log(r.nShift, r.p[0], r.z[0] > r.thr)
 性質：未給opt.decay時，upper機率 × upper - lower機率 × lower = mean × steps。
 精度：未給opt.decay時三個值之相對誤差皆在1e-12內(mean趨近0時亦同)，兩個機率各自計算，接近0者仍有相對精度。給opt.decay時為數值解，機率之絕對誤差、步數之相對誤差皆在1e-6內；接近0之機率只有絕對精度。
 超出範圍之值：
-steps之真值大於Number.MAX_VALUE者為Infinity；機率或steps之真值小於最小正數者為0。
+steps之真值大於Number.MAX_VALUE者為Infinity；機率或steps之真值小於最小正數(Number.MIN_VALUE)者取0與最小正數中較接近者，即不足最小正數之一半者為0，其餘為最小正數。
 給opt.decay而|mean| × (upper + lower) ÷ sd²大於500者，數值解不保證上述精度，三個值皆為NaN；其中消退極慢(|mean| × opt.decay大於(upper + lower)之1e12倍，同未給opt.decay)與消退極快(2 × opt.decay × mean² ÷ sd²不大於1)者另有解法，不受此限。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-firstPassage.test.mjs">Github</a></p></li></ul></dd>
     
@@ -7277,7 +7443,7 @@ console.log(r.upper.toFixed(6), r.lower.toFixed(6), r.steps.toFixed(6))
 
         
 <div class="param-desc">
-    <p>回傳結果物件，upper為先到上界之機率，lower為先到下界之機率，steps為到達任一界線之平均步數</p>
+    <p>回傳結果物件，upper為先到上界之機率，lower為先到下界之機率(兩者皆在0至1之間)，steps為到達任一界線之平均步數</p>
 </div>
 
 
@@ -9026,7 +9192,7 @@ console.log(gradeQuantile([0, 0.5, 1], 2, { reverse: true }))
                 </td>
             
 
-            <td class="description last"><p>輸入產生擬合函數，收到{ arr, min, max, barWidth, bins, counts, pdfs, curveX }，回傳曲線之值(可為Promise)；其拋出或拒絕之值為Error者原樣reject，非Error者reject以該值之文字(遮罩憑證)為訊息之Error</p></td>
+            <td class="description last"><p>輸入產生擬合函數，收到{ arr, min, max, barWidth, bins, counts, pdfs, curveX }，回傳曲線之值(可為Promise)；其拋出或拒絕之值為Error者(含子類別、DOMException與其他執行環境之Error)原樣reject，非Error者(含恰有message與name之物件或類別實例)reject以該值之文字(遮罩憑證)為訊息之Error</p></td>
         </tr>
 
     
@@ -11460,7 +11626,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="regMpLine.mjs.html">regMpLine.mjs</a>, <a href="regMpLine.mjs.html#line280">line 280</a>
+        <a href="regMpLine.mjs.html">regMpLine.mjs</a>, <a href="regMpLine.mjs.html#line289">line 289</a>
     </li></ul></dd>
     
 
@@ -11507,7 +11673,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
 
     <h5 class="h5-examples">Example</h5>
     
-    <pre class="prettyprint"><code>async function test() {    let arrX    let arrY    let r    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0, 0],        [2, 4],        [4, 6],        [6, 8],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515, 3.552713678800501e-14 ],    //     [ -1.4210854715202004e-14, 1.9999999999999716 ],    //     [ 3.552713678800501e-15, 0 ]    //   ],    //   m11: 2.0000000000000515,    //   m21: 3.552713678800501e-14,    //   m12: -1.4210854715202004e-14,    //   m22: 1.9999999999999716,    //   b1: 3.552713678800501e-15,    //   b2: 0    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0, 0, 0],        [2, 4, 3],        [4, 6, 5],        [6, 8, 7],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515, 3.552713678800501e-14, 1.0000000000000426 ],    //     [ -1.4210854715202004e-14, 1.9999999999999716, 0.9999999999999591 ],    //     [ 3.552713678800501e-15, 0, 7.105427357601002e-15 ]    //   ],    //   m11: 2.0000000000000515,    //   m21: 3.552713678800501e-14,    //   m31: 1.0000000000000426,    //   m12: -1.4210854715202004e-14,    //   m22: 1.9999999999999716,    //   m32: 0.9999999999999591,    //   b1: 3.552713678800501e-15,    //   b2: 0,    //   b3: 7.105427357601002e-15    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { useRegIntercept: false }) //不使用截距, 也就是截距b=0    console.log(r)    // => {    //   coes: [ [ 1.9999999999999716 ], [ 1.4210854715202004e-14 ] ],    //   m1: 1.9999999999999716,    //   m2: 1.4210854715202004e-14,    //   b: 0    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [0, 0] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   interpX: [ 0, 0 ],    //   interpY: [ 3.552713678800501e-15 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [100, 0] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   interpX: [ 100, 0 ],    //   interpY: [ 200.00000000000514 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [0, 100] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   interpX: [ 0, 100 ],    //   interpY: [ -1.4175327578413999e-12 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = regMpLine(arrX, arrY, { useSync: true }) //使用同步函數(sync)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15    // }}test()    .catch((err) => {        console.log(err)    })</code></pre>
+    <pre class="prettyprint"><code>async function test() {    let arrX    let arrY    let r    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0, 0],        [2, 4],        [4, 6],        [6, 8],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515, 3.552713678800501e-14 ],    //     [ -1.4210854715202004e-14, 1.9999999999999716 ],    //     [ 3.552713678800501e-15, 0 ]    //   ],    //   m11: 2.0000000000000515,    //   m21: 3.552713678800501e-14,    //   m12: -1.4210854715202004e-14,    //   m22: 1.9999999999999716,    //   b1: 3.552713678800501e-15,    //   b2: 0,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0, 0, 0],        [2, 4, 3],        [4, 6, 5],        [6, 8, 7],    ]    r = await regMpLine(arrX, arrY)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515, 3.552713678800501e-14, 1.0000000000000426 ],    //     [ -1.4210854715202004e-14, 1.9999999999999716, 0.9999999999999591 ],    //     [ 3.552713678800501e-15, 0, 7.105427357601002e-15 ]    //   ],    //   m11: 2.0000000000000515,    //   m21: 3.552713678800501e-14,    //   m31: 1.0000000000000426,    //   m12: -1.4210854715202004e-14,    //   m22: 1.9999999999999716,    //   m32: 0.9999999999999591,    //   b1: 3.552713678800501e-15,    //   b2: 0,    //   b3: 7.105427357601002e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { useRegIntercept: false }) //不使用截距, 也就是截距b=0    console.log(r)    // => {    //   coes: [ [ 1.9999999999999716 ], [ 1.4210854715202004e-14 ] ],    //   m1: 1.9999999999999716,    //   m2: 1.4210854715202004e-14,    //   b: 0,    //   tolerances: [ 0.01477832512315271, 0.014778325123152707 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [0, 0] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],    //   interpX: [ 0, 0 ],    //   interpY: [ 3.552713678800501e-15 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [100, 0] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],    //   interpX: [ 100, 0 ],    //   interpY: [ 200.00000000000514 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = await regMpLine(arrX, arrY, { interpX: [0, 100] })    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],    //   interpX: [ 0, 100 ],    //   interpY: [ -1.4175327578413999e-12 ]    // }    arrX = [        [0, 0],        [1, 2],        [2, 3],        [3, 4],    ]    arrY = [        [0],        [2],        [4],        [6],    ]    r = regMpLine(arrX, arrY, { useSync: true }) //使用同步函數(sync)    console.log(r)    // => {    //   coes: [    //     [ 2.0000000000000515 ],    //     [ -1.4210854715202004e-14 ],    //     [ 3.552713678800501e-15 ]    //   ],    //   m1: 2.0000000000000515,    //   m2: -1.4210854715202004e-14,    //   b: 3.552713678800501e-15,    //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]    // }}test()    .catch((err) => {        console.log(err)    })</code></pre>
 
 
 
@@ -11822,7 +11988,7 @@ console.log(r.map((u) => Number(u.toFixed(10))))
 
         
 <div class="param-desc">
-    <p>若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject Error('matX is not an effective array')等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN</p>
+    <p>若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；結果物件之tolerances為各自變數之容許值，依matX之欄順序，第j個為1 − R²，R²為第j欄對其餘各欄以最小平方迴歸之判定係數(useRegIntercept為true時該迴歸含截距，為false時不含截距且R²以不減平均之平方和計)，值在0至1之間，愈小則該欄愈能由其餘各欄算得，變異膨脹因子(VIF)為其倒數；可由其餘各欄恰好算得(共線)之欄、全同之欄(有截距時)、全為0之欄皆為0，此時coes不唯一；其餘各欄皆不提供資訊(如只有1欄)者為1；共線欄之數值若帶捨入，且各值之共同偏移遠大於其變動(如100000000.1、100000000.2)，其值為極小之正數而非0，故判斷共線宜用門檻(如小於1e-9)；matX含NaN、±Infinity時全為NaN；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject Error('matX is not an effective array')等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN</p>
 </div>
 
 
@@ -14537,7 +14703,7 @@ console.log(rollingResid([3, 5, 1, 7], [2, 2, 2, 4], { window: 3 }))
 
     
 
-    <h4 class="name" id=".sampleRandom"><span class="type-signature type-signature-async, static">(async, static) </span>sampleRandom<span class="signature">(name, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Number|Array}</span></h4>
+    <h4 class="name" id=".sampleRandom"><span class="type-signature type-signature-async, static">(async, static) </span>sampleRandom<span class="signature">(name, opt<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -14910,7 +15076,7 @@ pareto、tukey、binomial、negbin、hypgeom無抽樣方法, reject Error('inval
 
         
 <div class="param-desc">
-    <p>回傳亂數值或亂數值陣列；low、up皆給而low&gt;=up時reject Error('invalid opt.up: must be greater than opt.low')；任一樣本連抽1,000,000次皆落在範圍外時reject Error('invalid opt.low, opt.up: no sample found within the range')</p>
+    <p>回傳Promise，opt.num為1時resolve亂數值，大於1時resolve亂數值陣列；low、up皆給而low&gt;=up時reject Error('invalid opt.up: must be greater than opt.low')；任一樣本連抽1,000,000次皆落在範圍外時reject Error('invalid opt.low, opt.up: no sample found within the range')</p>
 </div>
 
 
@@ -14921,10 +15087,7 @@ pareto、tukey、binomial、negbin、hypgeom無抽樣方法, reject Error('inval
     </dt>
     <dd>
         
-<span class="param-type">Number</span>
-|
-
-<span class="param-type">Array</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -15508,7 +15671,7 @@ console.log(r.knots, r.target)
 零假設：目標序列與「分數、層」之配對於段內循環位移下可互換(目標與分數無關)。分層時目標之位移跨層，故檢驗的是「整段之無關」而非「層內無增量」；要檢層內增量者須改以層內位移，或以同結構之無訊號資料模擬校準。
 有效性之前提：目標相對於分數於段內循環位移時聯合分佈不變(循環可互換)；實務上分數與目標至少一方之持續長度遠短於段長；兩側皆持續(如趨勢狀態配位階化之分數)時，即使完整循環群亦可偏寬鬆，須以同結構之無訊號資料模擬校準。
 單段(或各段等長)、margin為0且以全部可用位移時p為精確之置換p；以抽樣之位移時為對抽樣之平均(位移須與資料無關地均勻抽出，見makeShifts)。
-z = (v − 對照之平均) ÷ 對照之母體標準差(單格之描述，對照之有限值全同者NaN；族內校正由familyMaxZ另以實際值與對照值一起標準化)；單尾p = (對照 &gt;= / &lt;= v之個數 + 不可算之對照之個數 + 1) ÷ (S + 1)，S為位移之個數，解析度下限pMin = 1 ÷ (S + 1)；不可算之對照(位移後之統計量為NaN，如位移後無成立之根)兩尾皆算為不利於實際值(保守；自S剔除會使p偏寬鬆)，個數為nMissing；比較時相差在1e-13(相對於本組數值之最大絕對值)內者算同值(保守)。平均與標準差先減去對照之平均(只在每個值之相減皆精確時；近常數之對照不失離差)、再以2之冪縮放後以補償加總計算，極端量級不溢位；絕對誤差約為ε × 對照之最大絕對值(極端量級混合而相消者相對於真值可大)；z之中間量溢位時改以原單位相除，真值接近Number.MAX_VALUE者仍可因末位之誤差而為±Infinity。
+z = (v − 對照之平均) ÷ 對照之母體標準差(單格之描述，對照之有限值全同者NaN；族內校正由familyMaxZ另以實際值與對照值一起標準化)；單尾p = (對照 &gt;= / &lt;= v之個數 + 不可算之對照之個數 + 1) ÷ (S + 1)，S為位移之個數，解析度下限pMin = 1 ÷ (S + 1)；不可算之對照(位移後之統計量為NaN，如位移後無成立之根)兩尾皆算為不利於實際值(保守；自S剔除會使p偏寬鬆)，個數為nMissing；比較時相差在1e-13 × 尺度內者算同值(保守)，尺度為下列各值之最大絕對值：實際值v、有限之對照值，及合成v之各項(各序列各層之AUC − 0.5)；故各層或各序列相消而v理應為0、只剩捨入者，與同為0之對照值算同值。平均與標準差先減去對照之平均(只在每個值之相減皆精確時；近常數之對照不失離差)、再以2之冪縮放後以補償加總計算，極端量級不溢位；絕對誤差約為ε × 對照之最大絕對值(極端量級混合而相消者相對於真值可大)；z之中間量溢位時改以原單位相除，真值接近Number.MAX_VALUE者仍可因末位之誤差而為±Infinity。
 位移須為非負整數、對每段之長度取模後皆非0且彼此相異(重複之位移會使p偏寬鬆，故拒收)；給opt.step時，段長與位移須為其倍數；序列給phase時須給opt.step，且段內相位須連續(phase[i] = (phase[lo] + i − lo) mod step)，否則拋錯(缺根須先以缺值之列補齊格點)。
 本函數屬位置對齊之序列函數(規則帳本R6)：score之無效元素視為缺值；label之有效數字須為0或1；strata之有效數字須為非負整數。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs">Github</a></p></li></ul></dd>
@@ -15844,7 +16007,7 @@ console.log(r.v, r.pHigh, r.nShift)
 <p>統計量v同aucIncrement(各序列以分數對共變量迴歸取殘差、依分層之共變量之位階分層、層內AUC − 0.5以P×N加權、可計之序列等權平均)；可計之序列以實際之對齊判定，各位移沿用同一組序列。
 位移sh時，第i根(目標、共變量與層之位置)所配之分數取score[lo + ((i − lo) − (sh mod span)) mod span](span = hi − lo)：分數相對於「目標 + 共變量 + 層」整段循環平移，目標、共變量、層不動，迴歸與分層於每個位移重算；同一組位移用於全部序列(各序列於自身之段內取模)。
 與shiftAuc之配對相同(位移sh時，分數score[i]與目標label[i + sh]成對)：opt.regress為false且opt.layers為1、各序列皆可計、共變量沒有缺值且用於分層者皆在[0, 1]時，v、nul與shiftAuc之v、nul逐值相同(至捨入)，pHigh、pLow相同(任一共變量缺值之根不論opt.regress皆不計入，使兩種設定用同一批樣本；用於分層者超出[0, 1]即拋錯，只有1層時亦然)。shiftAuc之strata移動的是目標而層不動，檢的是整段之無關；本函數之層隨目標不動、分數移動，檢的是「扣除共變量並於層內比較後之增量」。
-單尾p = (對照 &gt;= / &lt;= v之個數 + 不可算之對照之個數 + 1) ÷ (S + 1)(同shiftAuc：S為位移之個數，pMin = 1 ÷ (S + 1)，不可算之對照兩尾皆算為不利於實際值，比較含1e-13之相對同值容差)；z = (v − 對照之平均) ÷ 對照之母體標準差。
+單尾p = (對照 &gt;= / &lt;= v之個數 + 不可算之對照之個數 + 1) ÷ (S + 1)(同shiftAuc：S為位移之個數，pMin = 1 ÷ (S + 1)，不可算之對照兩尾皆算為不利於實際值)；比較時相差在1e-13 × 尺度內者算同值，尺度為下列各值之最大絕對值：實際值v、有限之對照值，及合成v之各項(各序列之值each)；z = (v − 對照之平均) ÷ 對照之母體標準差。
 位移之要求同shiftAuc：非負整數、對各段長取模後非0且相異；位移之產生用makeShifts，margin預設0(完整循環群)。零假設為「分數相對於目標 + 共變量於段內循環位移下可互換」；分數與目標皆持續(如位階化之慢分數)時，完整循環群亦可偏寬鬆(對照之獨立對齊少，p易偏低)，margin &gt; 0更寬鬆；須以同結構之無訊號資料(如fitSurrogatePanel之合成)模擬校準。
 本函數屬位置對齊之序列函數(規則帳本R6)：輸入之處置同aucIncrement；序列給phase時須給opt.step，且段內相位須連續，否則拋錯。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-aucIncrement.test.mjs">Github</a></p></li></ul></dd>
@@ -16341,7 +16504,7 @@ console.log(r.v, r.pHigh, r.nShift)
     <dd class="tag-description"><ul class="dummy"><li><p>計算循環位移檢驗可用之相異位移數</p>
 <p>段長span須為step之倍數，m = span ÷ step為相位對齊之位置數(位移 = k × step，k = 0 … m − 1，k = 0為實際之對齊)。
 可用之位移為與0之循環距離min(k, m − k)大於margin者(兩側對稱排除)，個數 = max(0, m − 1 − 2 × margin)，即makeShifts所能產生之相異位移之全部。
-margin = 0(預設)為完整循環群扣除實際之對齊；margin &gt; 0會剔除最接近實際之對照值，使檢定偏寬鬆(見README〈循環位移檢驗〉)，只供自行以模擬校準者使用。</p>
+margin = 0(預設)為完整循環群扣除實際之對齊；margin &gt; 0會剔除最接近實際之對照值，使檢定偏寬鬆(見README〈Circular-shift tests〉)，只供自行以模擬校準者使用。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs">Github</a></p></li></ul></dd>
     
 
@@ -16684,7 +16847,7 @@ console.log(shiftCapacity(40, { margin: 10 }))
 位移sh時，被選之第q根之值取value[lo + ((q − lo) + (sh mod span)) mod span](span = hi − lo；先取模再相加)；值為缺值者不計。
 零假設：值序列與select之配對於段內循環位移下可互換。base只用於扣除項：位移後被選之值可取自base以外之根；要限制對照之取值範圍者，須另以遮罩處理或改用他法。
 基準宜取整段(或事件之前)之根；以同期之子集(含事件以後之資料)為基準時，統計量於無結構時之期望可不為0。
-z、pHigh、pLow、nShift、nMissing、pMin、位移與相位之檢查同shiftAuc。被選之平均減基準之平均之真值逾Number.MAX_VALUE(值橫跨±1e308)時為缺值。
+z、pHigh、pLow、nShift、nMissing、pMin、位移與相位之檢查同shiftAuc，惟同值容差之尺度只取實際值v與有限之對照值之最大絕對值，不計各序列之值(兩平均之差沒有最小間距，各序列相消後所餘之微小差異可為真)。被選之平均減基準之平均之真值逾Number.MAX_VALUE(值橫跨±1e308)時為缺值。
 計算時各值先減去該序列之基準之平均(統計量不變；共同偏移大而差異接近機器精度時，各位移之統計量之次序不因平均之捨入而錯置)；只在實際用到之值(基準之根與各位移下被選之根)之相減皆為精確、且每個值之絕對值皆不變大時減，否則照原值計算。平均以Kahan–Babuska補償加總，絕對誤差約為ε × 用到之值之最大絕對值(減與不減皆然；極端量級混合者相對於統計量可大，多序列之大值相消時次序可錯排；次正規數之量級可錯排)。
 本函數屬位置對齊之序列函數(規則帳本R6)：value之無效元素視為缺值；select、base之元素須為0或1，否則拋錯。</p>
 <p>Unit Test: <a href="https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs">Github</a></p></li></ul></dd>
@@ -17807,7 +17970,7 @@ z取p所在之起點者(同值取較前之起點)；nBlock、nFlip、pMin為塊�
 
     
 
-    <h4 class="name" id=".studentTInv"><span class="type-signature type-signature-async, static">(async, static) </span>studentTInv<span class="signature">(n, p<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Number}</span></h4>
+    <h4 class="name" id=".studentTInv"><span class="type-signature type-signature-async, static">(async, static) </span>studentTInv<span class="signature">(n, p<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise}</span></h4>
 
     
 
@@ -18003,7 +18166,7 @@ z取p所在之起點者(同值取較前之起點)；nBlock、nFlip、pMin為塊�
 
         
 <div class="param-desc">
-    <p>回傳反函數值；p為0、1時為-Infinity、Infinity</p>
+    <p>回傳Promise，resolve反函數值；p為0、1時為-Infinity、Infinity</p>
 </div>
 
 
@@ -18014,7 +18177,7 @@ z取p所在之起點者(同值取較前之起點)；nBlock、nFlip、pMin為塊�
     </dt>
     <dd>
         
-<span class="param-type">Number</span>
+<span class="param-type">Promise</span>
 
 
 
@@ -18419,7 +18582,7 @@ console.log(trimRange(0, 17, { phase, step: 6 }))
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Tue Dec 29 2026 16:09:49 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 31 2026 09:33:12 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

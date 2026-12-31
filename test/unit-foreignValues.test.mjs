@@ -54,6 +54,47 @@ describe('unit-foreignValues', function() {
         await assert.rejects(w.histGen([1, 2, 3], () => Promise.reject(e)), (err) => err === e)
     })
 
+    it('histGen: fun拋出或拒絕者是否為真正之Error, 不以有無message與name判定: 類別實例轉為Error(訊息為其文字), Error之子類別與DOMException原樣', async function() {
+        class Boom {
+            constructor() {
+                this.name = 'Boom'
+                this.message = 'boom'
+            }
+        }
+        class MyError extends Error {}
+        //不以 class 而以原型鏈承接 Error 之寫法: 為 instanceof Error 而無內部槽
+        let OldError = function() {
+            this.message = 'boom'
+        }
+        OldError.prototype = Object.create(Error.prototype)
+        let via = [
+            (v) => w.histGen([1, 2, 3], () => {
+                throw v
+            }),
+            (v) => w.histGen([1, 2, 3], () => Promise.reject(v)),
+        ]
+        let others = {
+            類別實例: new Boom(),
+            其他執行環境之類別實例: vm.runInNewContext('class B { constructor() { this.name = "B"; this.message = "boom" } } new B()'),
+            標籤為Error之物件: Object.defineProperty({ name: 'E', message: 'boom' }, Symbol.toStringTag, { value: 'Error' }),
+        }
+        let errors = {
+            Error之子類別: new MyError('boom'),
+            以原型鏈承接Error者: new OldError(),
+            DOMException: new DOMException('boom', 'AbortError'),
+            帶標籤之Error: tag(new Error('boom')),
+            其他執行環境之帶標籤之Error: tag(vm.runInNewContext('new RangeError("boom")')),
+        }
+        for (let run of via) {
+            for (let [name, v] of Object.entries(others)) {
+                await assert.rejects(run(v), (err) => err instanceof Error && err !== v && err.message === 'boom', name)
+            }
+            for (let [name, v] of Object.entries(errors)) {
+                await assert.rejects(run(v), (err) => err === v, name)
+            }
+        }
+    })
+
     it('各項相消而統計量理應為0者, 與對照之0算同值: shiftAuc與shiftAucIncrement之p相同', function() {
         let series = [
             { score: [1, 2, 3, 4], label: [0, 1, 0, 0] },

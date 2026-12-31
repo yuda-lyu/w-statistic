@@ -103,6 +103,7 @@
 | `blockSumTest`(2026-12-25,R25) | 無批次平均、無依塊之標準誤;`tTest` 只回獨立樣本之 t 值而無 p;`sampleVariance`、`mean`、`sum` 為單一陣列之統計量 | `studentt.cdf`:z 很大時內部相消而得 0、自由度很大而 z 近 0 時連分數未收斂(實測見 R25);`beta.cdf` 可用 | 無 | 無 | 塊長 × 切點之結構自寫(外部無);變異數、平均、總和**外部** `sampleVariance`、`mean`、`sum`;p **外部** `beta.cdf`;參考解為 BigInt 定點 |
 | `signFlipMaxZ`(2026-12-25,R26) | `permutationTest` 為打散兩組樣本之平均差(定義不同);無翻號、無 max-T | 無 | 無 | 無 | 翻號、計數、族內最大值自寫(外部無);總和**外部** `sum`;亂數用 `core/rng.mjs`;參考解為 BigInt 有理數之窮舉 |
 | `firstPassage`(2026-12-29,R29;simple-statistics 8.0.1) | 無(以 first-passage、hitting、absorb、gambler、ruin、wiener、brownian、inverse gauss、drift 搜尋原始碼皆 0 列) | 無(同左) | 無(同左) | 無(同左) | 自寫(外部無此函數);參考解為 BigInt 定點之公式、格點機率分佈逐步推進、賭徒破產之差分方程 |
+| `regMpLine` 之 `tolerances`(2026-12-31,R30;simple-statistics 8.0.1) | 無(以 tolerance、vif、inflation、collinear 搜尋原始碼皆無此統計量) | 無(同左) | 無(同左;結果只有係數、標準誤、t、F) | 無 | 自寫(外部無此函數);參考解為 BigInt 之行列式比 |
 
 **盤點指令**:新增 `src/` 之計算函數時,於報告附本表之新列;Grep `from 'simple-statistics'|from 'jstat'|ml-regression` 於 `src/` 得現行採用外部之站點.
 

@@ -28,7 +28,9 @@
 
 **已知限制**:兩側皆持續(如趨勢狀態配位階化之分數)而生成機制非循環平穩時,完整循環群亦可偏寬鬆(循環可互換——共同旋轉後聯合分佈不變——成立時完整循環群仍精確,兩側皆持續亦然;所引之數字來自非循環平穩之生成機制;審計 §2.2b:段長 240 時 AR(0.99) 對 AR(0.99) 族內 10.0%、隨機漫步對隨機漫步 21.5%),須以同結構之無訊號資料模擬校準,本套件不代為校準.
 
-**測試**:`test/unit-shiftTest.test.mjs`(格、抽樣、與顯式位移之定義式對拍、F12、F16、F18、F19、F20、位移之檢查、`trimRange`、對稱標準化之精確反例〔n = 21 全部 21 個位置窮舉〕、全同之格、近同值之 |z|、同值容差、極端量級)、`test/unit-shiftCalib.test.mjs`(C1、C2、C2').指令:`npx mocha --no-parallel test/unit-shiftTest.test.mjs test/unit-shiftCalib.test.mjs --timeout 180000`.
+**個數由輸入決定之陣列不展開為函數引數**(2026-12-31):`shiftAuc` 收集各層之值時逐一加入.`push(...v)`、`Math.max(...v)` 於 `v` 達十餘萬個時超出呼叫堆疊而拋 `RangeError`.盤點:Grep `\(\.\.\.|, \.\.\.` 於 `src/`(非註解列),引數位置之展開只可為固定個數者(現況 2 處:`arrGammaFit` 之 2 個參數、`sampleRandom` 之分布參數).
+
+**測試**:`test/unit-shiftTest.test.mjs`(格、抽樣、與顯式位移之定義式對拍、F12、F16、F18、F19、F20、位移之檢查、`trimRange`、對稱標準化之精確反例〔n = 21 全部 21 個位置窮舉〕、全同之格、近同值之 |z|、同值容差、極端量級、單一序列 40 萬層)、`test/unit-shiftCalib.test.mjs`(C1、C2、C2').指令:`npx mocha --no-parallel test/unit-shiftTest.test.mjs test/unit-shiftCalib.test.mjs --timeout 180000`.
 
 ## R13 扣除共變量之分層 AUC 增量與其循環位移檢驗(`aucIncrement`、`shiftAucIncrement`)
 
@@ -63,7 +65,7 @@
 
 **使用端原型之對拍(2026-12-04;原型之程式只讀;合成資料)**:單序列之值(1 共變量,含無迴歸單層)80 值、(2 共變量,依第 2 個分層)40 值皆逐位相同;多序列之循環位移(主統計量與兩共變量,各 4 組 × 60 個位移)488 值,差至多 5.6e-17(跨序列之平均:原型為依序加總,本套件為縮放後之補償加總),p 8 / 8 相同;以 `rollingRank`(視窗 180)產生之位階 20 組逐位相同(56400 根中無界下之位階).對拍時為減首值修正前之版本;修正後與修正前於合成資料 120 組(含位階化而多同值之分數、位移檢驗)720 值逐位相同.
 
-**測試**:`test/unit-aucIncrement.test.mjs`(參考解對拍〔ml-regression-multivariate-linear + 窮舉 AUC + 定義式之層〕6 組種子 × 6 種設定、跨序列與可計、退化〔rocAuc − 0.5、分數 = 共變量之仿射、全同、兩共變量之線性組合含近共線、偏移遠大於變異之精確仿射〕、共線之判準、層之容差、量級 2^±700(含相減溢位之值)、方向、缺值與數字字串、輸入之檢查與 K9、不可讀之陣列、匯出;檢驗:與 `shiftAuc` 之讀數、位移之定義式與方向、可計之沿用、不可算之對照、相位、完整循環群之第一型錯誤).收件時變異 22 項皆殺(鏡像上;見 `sgud/exp/experience.md`),審計修正另 5 項皆殺.合成資料與抽樣之位移(`makeShifts`)經 wsemi `pseudoRandom`(1.9.100 起為標準 MT19937);測試不寫死依 seed 而來之值,鑑別力之前提取跨種子之最大差、統計之門檻寬於抽樣誤差,已於 1.9.100 之原序列與種子位移之序列下跑過.本函數本身不用亂數(位移由呼叫端給).指令:`npx mocha --no-parallel test/unit-aucIncrement.test.mjs --timeout 180000`.
+**測試**:`test/unit-aucIncrement.test.mjs`(參考解對拍〔ml-regression-multivariate-linear + 窮舉 AUC + 定義式之層〕6 組種子 × 6 種設定、跨序列與可計、退化〔rocAuc − 0.5、分數 = 共變量之仿射、全同、兩共變量之線性組合含近共線、偏移遠大於變異之精確仿射〕、共線之判準、層之容差、量級 2^±700(含相減溢位之值)、方向、缺值與數字字串、輸入之檢查與 K9、不可讀之陣列、匯出;檢驗:與 `shiftAuc` 之讀數、位移之定義式與方向、可計之沿用、不可算之對照、相位、完整循環群之第一型錯誤).收件時變異 22 項皆殺(鏡像上;見 `sgud/exp/experience_20261204.md`),審計修正另 5 項皆殺.合成資料與抽樣之位移(`makeShifts`)經 wsemi `pseudoRandom`(1.9.100 起為標準 MT19937);測試不寫死依 seed 而來之值,鑑別力之前提取跨種子之最大差、統計之門檻寬於抽樣誤差,已於 1.9.100 之原序列與種子位移之序列下跑過.本函數本身不用亂數(位移由呼叫端給).指令:`npx mocha --no-parallel test/unit-aucIncrement.test.mjs --timeout 180000`.
 
 ## R14 無訊號之合成面板(`fitSurrogatePanel`、`makeSurrogatePanel`)
 

@@ -14,6 +14,8 @@
 | `sgud/rule/rulebook_series_shift.md` | 循環位移檢驗、扣除共變量之分層 AUC 增量、無訊號之合成面板、塊和檢定、整塊翻號之族內校正 | R7、R13、R14、R25、R26 |
 | `sgud/rule/rulebook_series_rolling.md` | 滾動位階與相關、分段線性回歸、滾動最小平方直線之殘差 | R9、R10、R19 |
 | `sgud/rule/rulebook_passage.md` | 先到上界或下界之機率與平均步數(首次到達;平均固定或隨步數消退) | R29 |
+| `sgud/rule/rulebook_regression.md` | 多變數迴歸各自變數之容許值(共線之判定) | R30 |
+| `sgud/rule/rulebook_docs.md` | 公開函數之 JSDoc、README 之 API 表與程式相符 | R31 |
 
 ## R1 第三方統計依賴之呼叫與空輸入語意
 
@@ -40,7 +42,7 @@
 
 | 回呼 | 處置 |
 |---|---|
-| `histGen` 之 `fun`(`src/histGen.mjs` 之 `toErr`) | 為 `Error`(`instanceof`)者原樣交出(同一物件);其餘以 wsemi `cvErr(v).err` 之文字成為 `Error`(`cvErr` 回傳一般物件而非 `Error`,故另以 `new Error` 包之;永不拋錯、文字已遮罩憑證) |
+| `histGen` 之 `fun`(`src/histGen.mjs` 之 `toErr`) | 真正之 `Error` 原樣交出(同一物件),判定為 `instanceof Error`(含 `DOMException`、以原型鏈承接 `Error` 者)或 wsemi `isErr(v, { useStrict: true })`(以內部槽判定,含其他執行環境之 `Error`);兩者皆不看 `Symbol.toStringTag`,亦不看有無 `message`、`name`.其餘(含恰有 `message`、`name` 之類別實例、已撤銷之 Proxy)以 wsemi `cvErr(v).err` 之文字成為 `Error`(`cvErr` 回傳一般物件而非 `Error`,故另以 `new Error` 包之;永不拋錯、文字已遮罩憑證).`src/` 內以 `isErr` 判定者只此一處(Grep `isErr` 於 `src/`) |
 | `opt.rng`(`src/core/rng.mjs`、`src/makeShifts.mjs`) | 拋錯與回傳值無效同為固定訊息 `invalid opt.rng: must be a function that returns numbers within [0, 1)`(嚴格鍵之值域契約,R17;不取其文字) |
 | `opt.funLog` | wsemi 忽略其拋錯與拒絕 |
 
@@ -51,6 +53,7 @@
 | 規則內容 | 測試檔 |
 |---|---|
 | Promise 類 16 個函數之各種失敗皆為 `Error`、訊息逐字、同步版與非同步版訊息相同;`src` 之掃描(含掃描器自測);`histGen` 之 `fun` 拋出、拒絕 `Error` 與非 `Error` 之值 | `test/unit-rejectError.test.mjs`(斷言「失敗之值為 `Error`」之共用:`test/tools/errText.mjs`) |
+| `histGen` 之 `fun` 拋出或拒絕者是否為真正之 `Error`:類別實例(含其他執行環境者)與標籤為 `Error` 之物件轉為 `Error`,子類別、原型鏈承接者、`DOMException`、帶標籤之 `Error`(含其他執行環境者)原樣 | `test/unit-foreignValues.test.mjs` |
 | arrQuartile 母體分位數(JSDoc 範例與定義推導值)、空輸入皆回 null | `test/arrQuartile.test.mjs` |
 | regLine 完全直線、x 偏移 1e9、單點、無有效數據 | `test/regLine.test.mjs` |
 | regPoly 完全多項式還原、與獨立解法(正規方程式,`test/tools/polyFitNormalEq.mjs`)一致、無有效數據、點數不足、degree 非法 | `test/regPoly.test.mjs` |

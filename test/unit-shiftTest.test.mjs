@@ -171,6 +171,28 @@ describe(`shiftTest 對照(shiftAuc、shiftMeanDiff)`, function() {
         assert.ok(maxp < 1e-15, `p 之差[${maxp}]`)
     })
 
+    it(`shiftAuc 單一序列有 40 萬層: 不拋錯, 統計量同分成 8 條序列者之平均`, function() {
+        //每層 2 根; 整段之實際值為各層之平均, 故等長之 8 段各為一條序列時, 各序列之值之平均即為整段之值
+        let nLayer = 400000
+        let n = nLayer * 2
+        let rnd = mulberry32(3)
+        let score = Array.from({ length: n }, () => Math.floor(rnd() * 5))
+        let label = score.map((_, i) => i % 2)
+        let strata = score.map((_, i) => i >> 1)
+        let whole = shiftAuc([{ score, label, strata, lo: 0, hi: n }], [1])
+        let m = n / 8
+        let parts = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ score, label, strata, lo: k * m, hi: (k + 1) * m }))
+        let cut = shiftAuc(parts, [1])
+        assert.ok(whole.v !== 0 && Math.abs(whole.v - cut.v) < 1e-15, `${whole.v} ${cut.v}`)
+        assert.strictEqual(whole.each[0], whole.v)
+        //獨立算式: 每層恰一正一負, AUC 為 1、0.5 或 0
+        let sum = 0
+        for (let j = 0; j < nLayer; j++) {
+            sum += Math.sign(score[2 * j + 1] - score[2 * j]) / 2
+        }
+        assert.ok(Math.abs(whole.v - sum / nLayer) < 1e-15, `${whole.v} ${sum / nLayer}`)
+    })
+
     it(`shiftMeanDiff 與顯式位移之定義式一致: 60 案(含 base、缺值)`, function() {
         //R7「被選之值取 value[lo + ((q − lo) + sh) mod span]、減基準之平均(不動)」之翻譯
         for (let t = 0; t < 60; t++) {

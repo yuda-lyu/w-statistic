@@ -12,7 +12,7 @@ import jt from './jStat.mjs'
  * @memberOf w-statistic
  * @param {Integer} n 輸入樣本數整數(安全整數，可為數字字串)，需大於1，否則reject Error('invalid n: must be an integer of at least 2')(訊息不含傳入值)
  * @param {Number|String} [p=0.95] 輸入信賴水準浮點數，需為有效數字(有限數或十進位數字字串)且介於0至1之間；undefined、null為未給而用0.95，給了而非有效數字或超出0至1時reject Error('invalid p: must be a number from 0 to 1')
- * @returns {Number} 回傳反函數值；p為0、1時為-Infinity、Infinity
+ * @returns {Promise} 回傳Promise，resolve反函數值；p為0、1時為-Infinity、Infinity
  * @example
  *
  * async function test() {

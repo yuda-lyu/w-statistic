@@ -8,6 +8,7 @@ import isearr from 'wsemi/src/isearr.mjs'
 import chkValues from 'wsemi/src/chkValues.mjs'
 import getOptReader from 'wsemi/src/getOptReader.mjs'
 import MLR from 'ml-regression-multivariate-linear'
+import tolerancesOf from './core/tolerance.mjs'
 
 
 //readInterpRow, 一個內插點(各自變數之值): 個數須等於自變數個數nx且皆為有效數字(數字字串轉為數值), 否則回null
@@ -50,7 +51,7 @@ let readInterpX = (v, nx) => {
  * @param {Array} [opt.interpX=null] 輸入經由回歸結果內插指定x陣列，為一點[x1,x2,x3,...]或多點[[x1,x2,x3,...],...]，每點之個數須等於matX之欄數且皆為有效數字(可為數字字串)，任一元素無效或個數不符者視為未給(不回傳interpX、interpY；opt.debug為true時警告，每個行程只警告一次)，預設null
  * @param {Boolean} [opt.useRegIntercept=true] 輸入是否回歸使用截距布林值(決定擬合定義)，undefined、null為未給而用預設true，給了而非布林時失敗'invalid opt.useRegIntercept: must be a boolean'(同步版丟錯，否則reject該Error)；opt給了而非一般物件時失敗'invalid opt: must be a readable object'，預設true
  * @param {Boolean} [opt.useSync=false] 輸入是否使用同步函數布林值，預設false
- * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject Error('matX is not an effective array')等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN
+ * @returns {Object|Promise} 若useSync=true回傳回歸結果物件，若useSync=false則回傳Promise，此時若成功則resolve回歸結果物件，若失敗則reject Error；結果物件之tolerances為各自變數之容許值，依matX之欄順序，第j個為1 − R²，R²為第j欄對其餘各欄以最小平方迴歸之判定係數(useRegIntercept為true時該迴歸含截距，為false時不含截距且R²以不減平均之平方和計)，值在0至1之間，愈小則該欄愈能由其餘各欄算得，變異膨脹因子(VIF)為其倒數；可由其餘各欄恰好算得(共線)之欄、全同之欄(有截距時)、全為0之欄皆為0，此時coes不唯一；其餘各欄皆不提供資訊(如只有1欄)者為1；共線欄之數值若帶捨入，且各值之共同偏移遠大於其變動(如100000000.1、100000000.2)，其值為極小之正數而非0，故判斷共線宜用門檻(如小於1e-9)；matX含NaN、±Infinity時全為NaN；本函數不過濾元素(透傳第三方套件，不在統計類例外之元素略過範圍)：matX、matY非有效陣列丟錯或reject Error('matX is not an effective array')等，含非數值元素時由第三方套件丟錯，含NaN、±Infinity時係數為NaN
  * @example
  *
  * async function test() {
@@ -81,7 +82,8 @@ let readInterpX = (v, nx) => {
  *     //   ],
  *     //   m1: 2.0000000000000515,
  *     //   m2: -1.4210854715202004e-14,
- *     //   b: 3.552713678800501e-15
+ *     //   b: 3.552713678800501e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]
  *     // }
  *
  *     arrX = [
@@ -109,7 +111,8 @@ let readInterpX = (v, nx) => {
  *     //   m12: -1.4210854715202004e-14,
  *     //   m22: 1.9999999999999716,
  *     //   b1: 3.552713678800501e-15,
- *     //   b2: 0
+ *     //   b2: 0,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]
  *     // }
  *
  *     arrX = [
@@ -140,7 +143,8 @@ let readInterpX = (v, nx) => {
  *     //   m32: 0.9999999999999591,
  *     //   b1: 3.552713678800501e-15,
  *     //   b2: 0,
- *     //   b3: 7.105427357601002e-15
+ *     //   b3: 7.105427357601002e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]
  *     // }
  *
  *     arrX = [
@@ -161,7 +165,8 @@ let readInterpX = (v, nx) => {
  *     //   coes: [ [ 1.9999999999999716 ], [ 1.4210854715202004e-14 ] ],
  *     //   m1: 1.9999999999999716,
  *     //   m2: 1.4210854715202004e-14,
- *     //   b: 0
+ *     //   b: 0,
+ *     //   tolerances: [ 0.01477832512315271, 0.014778325123152707 ]
  *     // }
  *
  *     arrX = [
@@ -187,6 +192,7 @@ let readInterpX = (v, nx) => {
  *     //   m1: 2.0000000000000515,
  *     //   m2: -1.4210854715202004e-14,
  *     //   b: 3.552713678800501e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],
  *     //   interpX: [ 0, 0 ],
  *     //   interpY: [ 3.552713678800501e-15 ]
  *     // }
@@ -214,6 +220,7 @@ let readInterpX = (v, nx) => {
  *     //   m1: 2.0000000000000515,
  *     //   m2: -1.4210854715202004e-14,
  *     //   b: 3.552713678800501e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],
  *     //   interpX: [ 100, 0 ],
  *     //   interpY: [ 200.00000000000514 ]
  *     // }
@@ -241,6 +248,7 @@ let readInterpX = (v, nx) => {
  *     //   m1: 2.0000000000000515,
  *     //   m2: -1.4210854715202004e-14,
  *     //   b: 3.552713678800501e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ],
  *     //   interpX: [ 0, 100 ],
  *     //   interpY: [ -1.4175327578413999e-12 ]
  *     // }
@@ -267,7 +275,8 @@ let readInterpX = (v, nx) => {
  *     //   ],
  *     //   m1: 2.0000000000000515,
  *     //   m2: -1.4210854715202004e-14,
- *     //   b: 3.552713678800501e-15
+ *     //   b: 3.552713678800501e-15,
+ *     //   tolerances: [ 0.034285714285714294, 0.034285714285714294 ]
  *     // }
  *
  * }
@@ -377,6 +386,9 @@ function regMpLine(matX, matY, opt = {}) {
             }
         }
         // console.log('r', r)
+
+        //tolerances, 各自變數之容許值
+        r.tolerances = tolerancesOf(matX, regression.inputs, useRegIntercept)
 
         //interpX, 無效者視為未給(opt.debug為true時警告)
         if (interpX !== undefined && interpX !== null) {

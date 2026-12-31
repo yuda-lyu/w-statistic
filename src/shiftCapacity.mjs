@@ -7,7 +7,7 @@ import readShiftGrid from './core/shiftGrid.mjs'
  *
  * 段長span須為step之倍數，m = span ÷ step為相位對齊之位置數(位移 = k × step，k = 0 … m − 1，k = 0為實際之對齊)。
  * 可用之位移為與0之循環距離min(k, m − k)大於margin者(兩側對稱排除)，個數 = max(0, m − 1 − 2 × margin)，即makeShifts所能產生之相異位移之全部。
- * margin = 0(預設)為完整循環群扣除實際之對齊；margin > 0會剔除最接近實際之對照值，使檢定偏寬鬆(見README〈循環位移檢驗〉)，只供自行以模擬校準者使用。
+ * margin = 0(預設)為完整循環群扣除實際之對齊；margin > 0會剔除最接近實際之對照值，使檢定偏寬鬆(見README〈Circular-shift tests〉)，只供自行以模擬校準者使用。
  *
  * Unit Test: {@link https://github.com/yuda-lyu/w-statistic/blob/master/test/unit-shiftTest.test.mjs Github}
  * @memberOf w-statistic

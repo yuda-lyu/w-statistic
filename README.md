@@ -32,8 +32,8 @@ A tool for statistical analysis.
 | arrAverageWithNormCI | arr, p, mode | 基於Student-T累加分布之信賴水準(p)以及指定左右單尾條件下，計算樣本平均值之信賴界。Student-T需用於常態分佈樣本。此時左尾代表樣本平均值可小於等於母數平均值，而右尾代表樣本平均值可大於等於母數平均值 |
 | arrCount | arr | 計算陣列內有效字串依照不重複值進行群組化後，回傳各值之出現次數值 |
 | arrGammaFit | arr, [opt], [opt.n], [opt.min], [opt.max], [opt.shape0], [opt.scale0] | 計算擬合Gamma分布之參數 |
-| arrGammaHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 基於Gamma分布計算陣列數據分組直方圖、統計與趨勢線數據 |
-| arrGammaInv | arr, ratio, [opt], [opt.n] | 基於Gamma累加分布計算指定位置之反函數值 |
+| arrGammaHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max], [opt.shape0], [opt.scale0] | 基於Gamma分布計算陣列數據分組直方圖、統計與趨勢線數據 |
+| arrGammaInv | arr, ratio, [opt], [opt.n], [opt.min], [opt.max] | 基於Gamma累加分布計算指定位置之反函數值 |
 | arrGeometricAverage | arr | 計算陣列內有效數字之幾何平均值 |
 | arrGeometricStd | arr | 計算陣列內有效數字之幾何標準差 |
 | arrLogNormHist | arr, [opt], [opt.dx], [opt.n], [opt.nCurve], [opt.min], [opt.max] | 基於對數常態分布計算陣列數據分組直方圖、統計與趨勢線數據 |
@@ -129,6 +129,22 @@ await arrAverageWithNormCI([1.2, 2.4, 1.3, 1.3, 0.0, 1.0, 1.8, 0.8, 4.6, 1.4], 0
 ```
 
 
+## Collinear columns in multiple regression
+`regMpLine` also returns `tolerances`, one number per column of `matX` in the same order: the tolerance `1 − R²`, where `R²` is that of the least-squares regression of the column on all the other columns (with an intercept when `opt.useRegIntercept` is `true`; without one, and with sums of squares not centered on the mean, when it is `false`). The variance inflation factor is `1 / tolerance`.
+
+- The values are within 0 to 1. The smaller the value, the closer the column is to a linear combination of the others. It is 1 when the other columns say nothing about the column, for example when `matX` has one column.
+- It is 0 for a column that is a linear combination of the others (collinear), for a column whose values are all equal (with an intercept) and for a column of zeros. The coefficients are then not unique.
+- When the values of a collinear column are rounded and share an offset much larger than their variation (for example 100000000.1, 100000000.2), the result is a tiny positive number instead of 0. Compare with a threshold such as `1e-9`, not with 0.
+- All of them are `NaN` when `matX` holds `NaN` or `±Infinity`.
+
+```alias
+let r = await regMpLine([[0, 0, 0], [1, 2, 4], [2, 3, 7], [3, 4, 10], [4, 1, 9]], [[0], [2], [4], [6], [5]]) // the third column is 2 × the first + the second
+// r.tolerances => [ 0, 0, 0 ]
+r = await regMpLine([[0, 0], [1, 2], [2, 3], [3, 4], [4, 1]], [[0], [2], [4], [6], [5]])
+// r.tolerances => [ 0.84, 0.84 ] (rounded)
+```
+
+
 ## Cluster-level proportion interval
 `clusterPropCI(data, opt)` gives a confidence interval for a proportion whose independent units are clusters (for example many measurements that share one alignment and hit together), not the single measurements. `data` holds one proportion per cluster (a number from 0 to 1, or `{ hit, n }`); the clusters count equally. It returns the Student-t interval of the mean (`t`, with k − 1 degrees of freedom; it can fall outside 0 to 1) and the percentile interval of the cluster bootstrap (`boot`, `opt.count` resamples of k clusters with simple-statistics `sampleWithReplacement`, type 7 quantiles, seeded by `opt.seed` or `opt.rng`), and their intersection `lo = max(t.lo, boot.lo)`, `hi = min(t.hi, boot.hi)` (the default uniform source is wsemi `pseudoRandom`, the standard MT19937 since wsemi 1.9.100, which this package requires; pass `opt.rng` to use your own generator): judging "the proportion is at most c" by `lo <= c` (or "at least c" by `hi >= c`) uses the stricter of the two methods (at a very small `level` the two intervals may not overlap, giving `lo > hi`). An element that is not a valid number is a missing cluster and is not counted (`nSkip`); with fewer than 2 clusters the bounds are `NaN`. With few clusters both methods are coarse and only catch large deviations.
 
@@ -140,7 +156,7 @@ clusterPropCI([0, 0.05, 0.15, 0, 0, 0, 0.1, 0, 0, 0.3]).lo // => 0.01 (the boots
 ## First passage to two bounds
 `firstPassage(mean, sd, upper, lower, opt)` (versions after 1.0.126) is about a quantity that starts at 0 and changes on each step by `mean` on average with standard deviation `sd`, and that stops when it first reaches `+upper` or `-lower`. It returns `{ upper, lower, steps }`: the probability of reaching the upper bound first, the probability of reaching the lower bound first, and the average number of steps. The calculation uses the continuous process `dX = μ(t) dt + sd dW` with `t` counted in steps.
 
-- Without `opt.decay` the mean stays fixed, `μ(t) = mean`, and the result comes from the closed form. Each of the three values has a relative error of at most 1e-12, also when `mean` is close to 0; the two probabilities are computed separately, so one that is close to 0 keeps its relative accuracy. With `mean` 0 they are `lower / (upper + lower)`, `upper / (upper + lower)` and `upper × lower / sd²`.
+- Without `opt.decay` the mean stays fixed, `μ(t) = mean`, and the result comes from the closed form. Each of the three values has a relative error of at most 1e-12, also when `mean` is close to 0; the two probabilities are computed separately, so one that is close to 0 keeps its relative accuracy; both are within 0 to 1. With `mean` 0 they are `lower / (upper + lower)`, `upper / (upper + lower)` and `upper × lower / sd²`.
 - With `opt.decay` the mean fades, `μ(t) = mean × e^(-t / opt.decay)`, and the equation is solved numerically (no approximation by an average mean). The absolute error of the probabilities and the relative error of `steps` are at most 1e-6; a probability close to 0 has absolute accuracy only. One call takes from a fraction of a millisecond to some tens of milliseconds, the more the stronger the mean. `opt.decay` decides what is computed: `undefined`/`null` mean no fading, any other invalid value throws.
 - Without `opt.decay`, `probability of upper × upper - probability of lower × lower = mean × steps`.
 
@@ -155,7 +171,7 @@ Values outside the range:
 | Case | Result |
 |---|---|
 | the true `steps` is above `Number.MAX_VALUE` | `steps` is `Infinity` |
-| a true probability or the true `steps` is below the smallest positive number | that value is 0 |
+| a true probability or the true `steps` is below about 2.2e-308, where numbers have fewer digits (without `opt.decay`) | the nearest number; below `Number.MIN_VALUE` that is 0 or `Number.MIN_VALUE`, and 0 when the true value is less than half of it |
 | `opt.decay` is given and `\|mean\| × (upper + lower) / sd²` is above 500, where the accuracy above is not guaranteed | all three values are `NaN` |
 | the same, but the mean fades extremely slowly (`\|mean\| × opt.decay` above 1e12 × `(upper + lower)`) | same as without `opt.decay` |
 | the same, but the mean fades extremely fast (`2 × opt.decay × mean² / sd²` at most 1) | computed as usual |
@@ -184,7 +200,7 @@ These functions take series whose elements line up bar by bar, so an element can
 | Shrunken means | `shrinkMean(sum, cnt, opt)`: `sum[i] / (cnt[i] + c)` per item (a mean pulled towards 0 by `c = opt.c` pseudo-observations of value 0, default 5); `poolByGroup(sum, cnt, labels, K, opt)`: the same on each group (group sum of `sum` / (group sum of `cnt` + `c`), given to every member; label `-1` = no group, `NaN`), the group sums with the compensated `sum` of simple-statistics (when a total overflows near `Number.MAX_VALUE` it is summed again with positive and negative terms alternated, and scaled by a power of two if the total itself is out of range, so overflow does not turn a representable result into `NaN` or 0; terms are summed in a fixed order of magnitude, so the result does not depend on the order of the items; compensated summation is not arbitrary precision, so heavily cancelling terms can still carry rounding error). A zero denominator gives 0. `cnt` must be a non-negative number or missing and `labels` an integer from `-1` to `K - 1` or missing (otherwise the call throws); an item whose `sum` or `cnt` is missing is `NaN` and is not counted in its group. `opt.c` decides what is computed: `undefined`/`null` take 5, any other invalid value throws `invalid opt.c: must be a non-negative number`, and an `opt` that is not a plain object (a bare number included) throws `invalid opt: must be a readable object` |
 
 ### Circular-shift tests
-The null distribution is the same statistic with the target (or value) series rotated inside its segment. `makeShifts(span)` uses the whole cyclic group without the actual alignment by default (`margin` 0): when the number of usable shifts (`shiftCapacity`) is at most `count` (300) it returns all of them, otherwise it draws `count` distinct shifts (simple-statistics `sample`, seeded). The one-tailed p is `(k + 1) / (S + 1)`, where `S` is the number of shifts and `k` counts the controls at least as extreme as the observed value plus the controls that cannot be computed (`nMissing`, counted against the observed value); its lowest possible value is `pMin = 1 / (S + 1)`. For a single segment (or segments of equal length), `margin` 0 and all usable shifts it is an exact permutation p; with segments of unequal length the shifts do not form the whole group of the longer segments and p is approximate; with drawn shifts it is valid on average over a uniform draw from the whole group (`margin` 0) made without looking at the data (`makeShifts` needs at least `minDistinct`, by default 20, usable shifts), and a fixed seed reused on particular data can deviate slightly (a constructed case gave 1.22% for a 1% test). Statistics that are equal up to rounding (within 1e-13 relative) count as ties, which keeps p conservative. Means and standard deviations use compensated sums after removing a common center (only when that subtraction is exact for every value used; for `shiftMeanDiff` also only when no value grows in magnitude) and power-of-two scaling, so their absolute error is about machine epsilon times the largest absolute value involved; values of extreme magnitudes that cancel each other can still give a large relative error, subnormal values can be misordered, and a `z` whose true value is close to `Number.MAX_VALUE` can come out as `±Infinity`. `shiftAuc` and `shiftMeanDiff` reject repeated shifts and shifts equal to 0 modulo a segment length, because both make the test too liberal.
+The null distribution is the same statistic with the target (or value) series rotated inside its segment. `makeShifts(span)` uses the whole cyclic group without the actual alignment by default (`margin` 0): when the number of usable shifts (`shiftCapacity`) is at most `count` (300) it returns all of them, otherwise it draws `count` distinct shifts (simple-statistics `sample`, seeded). The one-tailed p is `(k + 1) / (S + 1)`, where `S` is the number of shifts and `k` counts the controls at least as extreme as the observed value plus the controls that cannot be computed (`nMissing`, counted against the observed value); its lowest possible value is `pMin = 1 / (S + 1)`. For a single segment (or segments of equal length), `margin` 0 and all usable shifts it is an exact permutation p; with segments of unequal length the shifts do not form the whole group of the longer segments and p is approximate; with drawn shifts it is valid on average over a uniform draw from the whole group (`margin` 0) made without looking at the data (`makeShifts` needs at least `minDistinct`, by default 20, usable shifts), and a fixed seed reused on particular data can deviate slightly (a constructed case gave 1.22% for a 1% test). Statistics that are equal up to rounding count as ties, which keeps p conservative: the difference is at most 1e-13 times the largest magnitude among the actual statistic, the finite shifted ones and, for `shiftAuc` and `shiftAucIncrement`, the parts of the actual statistic (AUC − 0.5 of each layer of each series, and the value of each series). Means and standard deviations use compensated sums after removing a common center (only when that subtraction is exact for every value used; for `shiftMeanDiff` also only when no value grows in magnitude) and power-of-two scaling, so their absolute error is about machine epsilon times the largest absolute value involved; values of extreme magnitudes that cancel each other can still give a large relative error, subnormal values can be misordered, and a `z` whose true value is close to `Number.MAX_VALUE` can come out as `±Infinity`. `shiftAuc` and `shiftMeanDiff` reject repeated shifts and shifts equal to 0 modulo a segment length, because both make the test too liberal.
 
 - `margin > 0` removes the controls closest to the actual alignment and makes the test liberal (family error about twice the nominal rate at margin 10 in simulations); keep 0 unless you calibrate with simulated no-signal data.
 - The test assumes that rotating one side inside the segment leaves the joint distribution unchanged. In practice at least one side (score or target) should be short-memory compared with the segment; when both persist (for example a trend state against a ranked score), even the full group can be liberal: calibrate with no-signal data of the same structure.
@@ -291,6 +307,16 @@ test()
 ```
 
 ## Breaking changes
+
+### Class instances thrown by callbacks, first-passage probabilities and tolerances (after 1.0.127)
+
+| call | before | now | migration |
+|---|---|---|---|
+| `histGen` when `fun` throws or rejects with an object that has `message` and `name` but is not an `Error` (an instance of a class that does not extend `Error`) | rejected with that object | rejected with an `Error` whose `message` is the `message` of the object | let the class extend `Error` to get the object back unchanged; subclasses of `Error` and `DOMException` are passed on as before |
+| `firstPassage` without `opt.decay` | a probability could be 1.0000000000000002 | at most 1 | none |
+| `firstPassage` without `opt.decay` when a true probability or the true `steps` is below about 2.2e-308 | could differ from the nearest number by `Number.MIN_VALUE` | the nearest number | none |
+| `shiftAuc` with a series that has more than about 100000 layers | could throw `RangeError` | computed | none |
+| `regMpLine` | — | the result has the additional field `tolerances` | allow for it where the whole result is compared or its fields are listed |
 
 ### Ties at zero, callback values and tagged rows (after 1.0.126)
 

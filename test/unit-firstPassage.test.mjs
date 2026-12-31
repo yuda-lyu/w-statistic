@@ -394,11 +394,80 @@ describe('unit-firstPassage: 首次到達', function() {
             assert.ok(r.upper > 6e-321 && r.upper < 1.1e-320, `得 ${r.upper}`)
         })
 
+        it('真值為最小正數之 0.3 至 3 倍: 三個值皆為最接近真值之浮點數(低於其一半者 0), 對 BigInt 參考解', function() {
+            let MIN = Number.MIN_VALUE
+            let lnMin = -1074 * Math.LN2
+            let rnd = mulberry32(7)
+            //每組回傳 [四個參數, 所看之值]; f 為該值與最小正數之比, 自 0.3 至 3
+            let groups = {
+                平均強: (f) => {
+                    let v = 10 ** (rnd() * 4 - 3)
+                    let u = -lnMin - Math.log(f) + Math.log(-Math.expm1(-v))
+                    let [sd, m] = [0.5 + rnd(), 0.5 + rnd()]
+                    return [[m, sd, v * sd * sd / 2 / m, u * sd * sd / 2 / m], 'lower']
+                },
+                起點極近上界: (f) => {
+                    let u = rnd() < 0.5 ? 0.6 + rnd() * 6 : 3 + rnd() * 600 //前者之 v 本身低於最小正規數, 先捨入即可差 1 個最小正數
+                    let v = Math.exp((lnMin + u) / 2 + Math.log(f) + Math.log(-Math.expm1(-u))) * Math.exp((lnMin + u) / 2)
+                    let [sd, m] = [0.5 + rnd(), 0.5 + rnd()]
+                    return [[m, sd, Math.max(v * sd * sd / 2 / m, MIN), u * sd * sd / 2 / m], 'lower']
+                },
+                起點極近下界: () => {
+                    let sd = 1 + rnd() * 2
+                    return [[1, sd, (0.5 + rnd() * 600) / 2 * sd * sd, Math.ceil(rnd() * 4) * MIN], 'upper']
+                },
+                平均弱: () => {
+                    let b = 50 + rnd() * 300
+                    return [[rnd() * 0.45 / 2 / b, 1, Math.ceil(rnd() * 400) * MIN, b], 'lower']
+                },
+                步數: (f) => {
+                    let c = Math.sqrt(f) * 2 ** -537
+                    let [a, b] = [c * (0.5 + rnd()), c * (0.5 + rnd())]
+                    return [[rnd() * 2 ** 537, 1, a, b], 'steps']
+                },
+            }
+            for (let [name, make] of Object.entries(groups)) {
+                let n = 0
+                let seen = new Set()
+                for (let i = 0; i < 1200; i++) {
+                    let [args, key] = make(0.3 + rnd() * 2.7)
+                    let t = fixedExact(...args)
+                    let r = firstPassage(...args)
+                    if (t[key] > 3 * MIN) {
+                        continue
+                    }
+                    n++
+                    seen.add(t[key] / MIN)
+                    assert.equal(r[key], t[key], `${name} ${args}: 得 ${r[key]}, 應為 ${t[key]}`)
+                }
+                assert.ok(n > 200 && [0, 1, 2, 3].every((k) => seen.has(k)), `前提: ${name} ${n} 組, 倍數 ${[...seen]}`)
+            }
+        })
+
+        it('機率皆在 0 至 1 之間, 兩者之和與 1 之差至多 4.5e-16(固定平均, 隨機 60,000 組)', function() {
+            let rnd = mulberry32(11)
+            let nOne = 0
+            for (let i = 0; i < 60000; i++) {
+                let x = 10 ** (rnd() * 4 - 2) * (i % 4 < 2 ? 1 : -1)
+                let p = 10 ** (rnd() * (i % 2 ? -3 : -20)) //一側之界線極近起點者(約 1e-16 以下), 另一側之機率之捨入可使公式之值略逾 1
+                let r = firstPassage(x, 1, 1 - p, p)
+                assert.ok(r.upper >= 0 && r.upper <= 1 && r.lower >= 0 && r.lower <= 1, `x ${x} p ${p}: ${r.upper} ${r.lower}`)
+                assert.ok(Math.abs(r.upper + r.lower - 1) <= 4.5e-16, `x ${x} p ${p}: ${r.upper} ${r.lower}`)
+                nOne += r.upper === 1 || r.lower === 1 ? 1 : 0
+            }
+            assert.ok(nOne > 100, `前提: 有取 1 者 ${nOne}`)
+            for (let mean of [0.01, -0.01]) {
+                assert.equal(firstPassage(mean, 1, 1.5, 1e-16).lower, 1)
+                assert.equal(firstPassage(mean, 1, 1e-16, 1.5).upper, 1)
+            }
+        })
+
         it('真值超出浮點範圍: 步數為 Infinity 或 0, 機率為 0', function() {
             assert.deepEqual(firstPassage(0, 1, 1e200, 1e200), { upper: 0.5, lower: 0.5, steps: Infinity })
             assert.deepEqual(firstPassage(0, 1e200, 1, 1), { upper: 0.5, lower: 0.5, steps: 0 })
-            //e^(−745.1) 進位後為最小正數, 不可提早視為 0
-            nearRel(firstPassage(1, 1, 1, 372.55), { upper: 1, lower: Number.MIN_VALUE, steps: 1 }, 1e-15, '最小正數')
+            //先到下界之真值為最小正數之 0.60、0.45 倍: 取較接近者, 即最小正數、0
+            assert.deepEqual(firstPassage(1, 1, 1, 372.4), { upper: 1, lower: Number.MIN_VALUE, steps: 1 })
+            assert.deepEqual(firstPassage(1, 1, 1, 372.55), { upper: 1, lower: 0, steps: 1 })
             assert.deepEqual(firstPassage(1, 1, 1, 400), { upper: 1, lower: 0, steps: 1 })
             assert.deepEqual(firstPassage(-1, 1, 400, 1), { upper: 0, lower: 1, steps: 1 })
             assert.deepEqual(firstPassage(0, 1, 2 ** 997, 2 ** -100), { upper: 0, lower: 1, steps: 2 ** 897 })

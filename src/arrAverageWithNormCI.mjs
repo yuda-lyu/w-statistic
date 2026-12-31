@@ -19,7 +19,7 @@ import studentTInv from './studentTInv.mjs'
  * @param {Array} arr 輸入陣列，只提取有效數字(或為字串的數字)進行計算，±Infinity(含'Infinity'、'1e400'等字串)與非數值同樣不計入
  * @param {Number|String} p 輸入信賴水準浮點數(三種模式皆同；雙尾者為兩尾合計之信賴水準)，需為有效數字(有限數或十進位數字字串)且介於0至1之間，否則reject Error('invalid p: must be a number from 0 to 1')(mode無效reject Error("invalid mode: must be one of 'two-tailed', 'upper-tail', 'lower-tail'")；訊息不含傳入值)
  * @param {String} mode 輸入檢定模式字串，可選'two-tailed'、'upper-tail'、'lower-tail'，undefined、null為未給而用預設，預設'two-tailed'
- * @returns {Array|Number} 回傳信賴界：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')
+ * @returns {Promise} 回傳Promise，resolve信賴界(陣列或數值)：'two-tailed'為[下界, 上界]，'upper-tail'為上界，'lower-tail'為下界；arr非陣列reject Error('arr is not an array')，空陣列reject Error('arr is not an effective array')，無有效數字reject Error('no effective data')，有效數字只有1個reject Error('sigma is not a number')
  * @example
  *
  * async function test() {

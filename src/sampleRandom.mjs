@@ -91,7 +91,7 @@ let MAX_TRIES = 1000000
  * @param {Integer} [opt.num=1] 輸入產生亂數數量正整數(安全整數，可為數字字串)，undefined、null為未給而用1，給了而無效時reject Error('invalid opt.num: must be a positive integer')，預設1
  * @param {Number|String} [opt.low=null] 輸入亂數之最小限制值，須為有效數字，或-Infinity代表下側無界；其餘reject Error('invalid opt.low: must be a number')，預設null
  * @param {Number|String} [opt.up=null] 輸入亂數之最大限制值，須為有效數字，或Infinity代表上側無界；其餘reject Error('invalid opt.up: must be a number')，預設null
- * @returns {Number|Array} 回傳亂數值或亂數值陣列；low、up皆給而low>=up時reject Error('invalid opt.up: must be greater than opt.low')；任一樣本連抽1,000,000次皆落在範圍外時reject Error('invalid opt.low, opt.up: no sample found within the range')
+ * @returns {Promise} 回傳Promise，opt.num為1時resolve亂數值，大於1時resolve亂數值陣列；low、up皆給而low>=up時reject Error('invalid opt.up: must be greater than opt.low')；任一樣本連抽1,000,000次皆落在範圍外時reject Error('invalid opt.low, opt.up: no sample found within the range')
  * @example
  *
  * async function test() {

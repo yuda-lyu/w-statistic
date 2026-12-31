@@ -18,6 +18,10 @@ let X_MAX = 500
 let LEVELS = 7
 
 
+//MIN_NORMAL, 最小之正規數; 低於此者每多一次捨入即可差 1 個最小正數
+let MIN_NORMAL = 2 ** -1022
+
+
 //scaled, num 各項之積 ÷ den 各項之積(皆為非負): 逐項拆為 1 附近之值與 2 之冪, 最後才合併, 故只有真值超出範圍時才得 Infinity 或 0
 let scaled = (num, den) => {
     let r = 1
@@ -44,6 +48,10 @@ let scaled = (num, den) => {
 
 //phi, (1 − e^(−z)) ÷ z
 let phi = (z) => z === 0 ? 1 : -Math.expm1(-z) / z
+
+
+//atMost1, 機率之真值不逾 1, 因捨入而略逾者取 1
+let atMost1 = (p) => Math.min(p, 1)
 
 
 //spanOf, 上下界之間距 L = l ÷ s(s 為 2 之冪, 使 a + b 不溢位)
@@ -76,10 +84,20 @@ let passFixed = (m, sd, a, b) => {
             t *= -w / (k + 2)
             c = 1 + p * c
         }
-        return [scaled([b, s, phi(u)], [l, r]), scaled([a, s, g * phi(v)], [l, r]), scaled([a, b, h], [sd, sd, r])]
+        return [atMost1(scaled([b, s, phi(u)], [l, r])), atMost1(scaled([a, s, g * phi(v)], [l, r])), scaled([a, b, h], [sd, sd, r])]
     }
     let d = -Math.expm1(-w)
-    return [-Math.expm1(-u) / d, -g * Math.expm1(-v) / d, scaled([a, b, 2 * (phi(u) - g * phi(v))], [sd, sd, d])]
+    let hit = -Math.expm1(-u) / d
+    let miss = -g * Math.expm1(-v) / d
+    //次正規數之機率: 上兩式逐步捨入, 改以 scaled 重算, 只於最後一步捨入(e^(−u) 拆為兩個 e^(−u ÷ 2), 皆為正規數; 1 − e^(−z) 於 z 小時取 z × φ(z), 使 z 本身低於最小正規數者亦不先捨入)
+    if (hit < MIN_NORMAL) {
+        hit = scaled([2, m, b], [sd, sd, d]) //此時 u 極小, φ(u) 為 1
+    }
+    if (miss < MIN_NORMAL) {
+        let r = Math.exp(-u / 2)
+        miss = v < 1 ? scaled([2, m, a, phi(v), r, r], [sd, sd, d]) : scaled([-Math.expm1(-v), r, r], [d])
+    }
+    return [atMost1(hit), atMost1(miss), scaled([a, b, 2 * (phi(u) - g * phi(v))], [sd, sd, d])]
 }
 
 
