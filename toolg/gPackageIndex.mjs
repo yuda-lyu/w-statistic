@@ -8,13 +8,18 @@ let fnIndex = 'WStatistic.mjs'
 
 
 function main() {
-    //由src內取得指定函數檔案, 再自動產生WGeo.mjs, 供rollup編譯之用
+    //由src內取得指定函數檔案, 再自動產生WStatistic.mjs, 供rollup編譯之用
 
     //getFiles
     let ltfs = getFiles(fd)
 
     //pull
-    _.pull(ltfs, '_class.mjs', 'WStatistic.mjs')
+    _.pull(ltfs, fnIndex)
+
+    //filter, 底線開頭者為內部模組, 不匯出
+    ltfs = _.filter(ltfs, (v) => {
+        return v.substring(0, 1) !== '_'
+    })
 
     //get names
     let ns = _.map(ltfs, function(v) {
@@ -29,8 +34,8 @@ function main() {
         scs.push(sc)
     })
 
-    //merge content
-    let c = _.join(scs, '\r\n')
+    //merge content, 結尾補換行(eslint之eol-last)
+    let c = _.join(scs, '\r\n') + '\r\n'
 
     //write
     //console.log(c)

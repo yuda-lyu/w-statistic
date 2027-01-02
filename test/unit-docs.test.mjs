@@ -11,8 +11,8 @@ import { arr, ser, rank, sur, normal, CALLS, PLAIN } from './tools/optCalls.mjs'
 //opt.debug、opt.funLog 為全部函數共通, 載於 README〈Numeric handling〉, 不逐函數列
 
 
-//EXCLUDED, 不查之匯出: 第三方之透傳物件, 與帶底線之內部函數
-let EXCLUDED = ['_arrFilterByEPnum', '_arrFilterByEPnumAndToLog', 'jStat', 'simpleStatistics']
+//EXCLUDED, 不查之匯出: 第三方之透傳物件
+let EXCLUDED = ['jStat', 'simpleStatistics']
 
 
 //docOf, 函數之 JSDoc(匯出函數之前最近之區塊)與簽章之參數名

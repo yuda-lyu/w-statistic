@@ -272,9 +272,11 @@ describe(`unit-inputSnapshot opt 之快照逐鍵讀取(R28)`, function() {
         assert.deepEqual([...hist].sort(), [...HIST].sort())
         assert.deepEqual([...fit].sort(), ['max', 'min', 'n', 'scale0', 'shape0'])
         let listOf = (f) => {
-            let m = /snapOpt\(opt, \[([^\]]*)\]\)/.exec(codeOf(f))
-            assert.ok(m, `${f} 應以 snapOpt 取快照`)
-            return m[1].split(',').map((s) => s.trim().replace(/'/g, ''))
+            let m = /getOptReader\('[^']+', opt\)\.assertOpt\(\)\.pick\(\[([^\]]*)\]\)/.exec(codeOf(f))
+            assert.ok(m, `${f} 應以讀取器之 pick 取快照`)
+            let ks = m[1].split(',').map((s) => s.trim().replace(/'/g, ''))
+            assert.deepEqual(ks.slice(-2), ['debug', 'funLog'], `${f} 應一併轉交 debug、funLog`)
+            return ks.slice(0, -2)
         }
         assert.deepEqual(listOf('arrLogNormHist.mjs').sort(), [...new Set(hist)].sort())
         assert.deepEqual(listOf('arrGammaHist.mjs').sort(), [...new Set([...hist, ...fit])].sort())

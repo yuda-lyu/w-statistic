@@ -11,7 +11,6 @@ import arrGeometricAverage from './arrGeometricAverage.mjs'
 import arrNormHist from './arrNormHist.mjs'
 import arrStd from './arrStd.mjs'
 import jt from './jStat.mjs'
-import snapOpt from './core/snapOpt.mjs'
 
 
 /**
@@ -1003,7 +1002,7 @@ async function arrLogNormHist(arr, opt = {}) {
     }
 
     //o, opt於呼叫當下之快照(每鍵只讀一次): 其後一律讀o而不讀opt, 呼叫後才改動或加上之鍵不影響結果
-    let o = snapOpt(opt, ['n', 'nCurve', 'dx', 'min', 'max'])
+    let o = getOptReader('w-statistic arrLogNormHist', opt).assertOpt().pick(['n', 'nCurve', 'dx', 'min', 'max', 'debug', 'funLog'])
 
     //r, 原座標之直方圖; opt各鍵之檢查亦於此
     let r = await arrNormHist(arr, o)

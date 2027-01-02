@@ -308,6 +308,14 @@ test()
 
 ## Breaking changes
 
+### Random functions that return promises, list lengths and internal names (after 1.0.128)
+
+| call | before | now | migration |
+|---|---|---|---|
+| `makeShifts`, `makeSurrogatePanel`, `clusterPropCI`, `signFlipMaxZ` with an `opt.rng` that returns a promise which is later rejected (for example an `async` function that fails) | threw `invalid opt.rng: must be a function that returns numbers within [0, 1)`, and the rejection was also reported as unhandled | throws the same error; the rejection is handled | none; `opt.rng` must return each number directly, not in a promise |
+| functions that take a list of series, cells, ranks or records (for example `shiftAuc`, `familyMaxZ`, `fitGradeProbs`) with an array-like value whose `length` is above 4294967295, which no real array can have | the message named the first element that could not be used | `invalid <name>: must be a readable array`, and no element is read | none, unless you compare the message |
+| `_arrFilterByEPnum`, `_arrFilterByEPnumAndToLog` in the package entry | exported, although they were internal and not documented | not exported | use `arrFilterByENum(arr).filter((v) => v > 0)` with `arrFilterByENum` of wsemi, and apply `Math.log` to each value for the second one |
+
 ### Class instances thrown by callbacks, first-passage probabilities and tolerances (after 1.0.127)
 
 | call | before | now | migration |

@@ -1,7 +1,7 @@
-import pseudoRandom from 'wsemi/src/pseudoRandom.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import { sample as ssSample } from 'simple-statistics'
 import { fail, readOpt } from './core/check.mjs'
+import { uniformOf } from './core/rng.mjs'
 import readShiftGrid from './core/shiftGrid.mjs'
 
 
@@ -73,22 +73,8 @@ function makeShifts(span, opt) {
         return cand
     }
 
-    //不重複抽樣: 亂數函數之回傳值逐一檢查(拋錯或非[0, 1)之數皆拋固定訊息)
-    let gen = rng !== null ? rng : pseudoRandom(seed === null ? 1 : seed, true)
-    let src = () => {
-        let u
-        try {
-            u = gen()
-        }
-        catch (err) {
-            throw fail('opt.rng', 'a function that returns numbers within [0, 1)')
-        }
-        if (!(typeof u === 'number' && u >= 0 && u < 1)) {
-            throw fail('opt.rng', 'a function that returns numbers within [0, 1)')
-        }
-        return u
-    }
-    let out = ssSample(cand, count, src)
+    //不重複抽樣
+    let out = ssSample(cand, count, uniformOf(seed, rng))
     out.sort((a, b) => a - b)
     return out
 }

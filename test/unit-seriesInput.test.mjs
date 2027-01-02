@@ -107,6 +107,48 @@ describe(`seriesInput 位置對齊之序列函數之共通契約`, function() {
         }
     })
 
+    it(`陣列之長度(R6): 不是 0 ~ 4294967295 之整數者(Proxy 可回傳任意之 length), 物件之清單與數值序列皆以固定訊息拋錯而不走訪`, function() {
+        let touched = 0
+        let lenArr = (n) => new Proxy([0.1, 0.2, 0.3], {
+            get(t, k) {
+                if (k === 'length') {
+                    return n
+                }
+                if (typeof k === 'string' && /^\d+$/.test(k)) {
+                    touched++
+                    throw new Error('SECRET-item')
+                }
+                return t[k]
+            },
+        })
+        let lists = {
+            'series': (v) => ws.shiftMeanDiff(v, shifts),
+            'cells': (v) => ws.familyMaxZ(v),
+            'data': (v) => ws.clusterPropCI(v),
+            'xs': (v) => ws.rollingCorrMean(v, [1, 2, 3], { window: 2 }),
+        }
+        let nums = {
+            'score': (v) => ws.rocAuc(v, [0, 1, 1]),
+            'x': (v) => ws.blockSumTest(v, [1]),
+            'series[0]': (v) => ws.signFlipMaxZ([v], 1),
+        }
+        let bads = [4294967296, 17179869184, Number.MAX_SAFE_INTEGER, 2 ** 53, 1e300, Infinity, NaN, -1, 1.5, '3', null, undefined, {}, 3n, Symbol('L')]
+        for (let [name, call] of Object.entries({ ...lists, ...nums })) {
+            for (let n of bads) {
+                if (n === 4294967296 && nums[name]) {
+                    continue //數值序列之檢查若失效, 此長度會實際配置 32 GB; 界限由物件之清單驗(兩者共用同一檢查)
+                }
+                assert.throws(() => call(lenArr(n)), { name: 'Error', message: `invalid ${name}: must be a readable array` }, `${name} length=${String(n)}`)
+            }
+        }
+        assert.equal(touched, 0, '不走訪元素')
+        //上限之內者照收: 走訪至讀取拋錯之第 0 個元素
+        for (let [name, call] of Object.entries(lists)) {
+            assert.throws(() => call(lenArr(4294967295)), { name: 'Error', message: `invalid ${name}[0]: must be a readable value` }, name)
+        }
+        assert.equal(touched, Object.keys(lists).length)
+    })
+
     it(`事件旗標、遮罩與目標須恰為 0 或 1(R6): 轉換有精度遺失之數字字串拋帶索引之固定訊息; '1.0'、'1e0'、' 1 ' 等值恰為 0、1 者照收`, function() {
         //calls: 名稱 → 以 v 為第 1 個元素之呼叫; 其餘元素沿用 y
         let withFirst = (v) => [v, ...y.slice(1)]

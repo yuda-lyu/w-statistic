@@ -34,6 +34,27 @@ let isArr = (v) => {
 let isArrLike = (v) => Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView))
 
 
+//LEN_MAX, 陣列長度之上限(2^32 − 1)
+let LEN_MAX = 4294967295
+
+
+//readLen, 陣列或型別陣列(呼叫端已判型)之長度, 只讀一次: 讀取拋錯、非 0 ~ LEN_MAX 之整數皆拋 'a readable array'
+//  Proxy 可回傳任意之 length: 非數之值於後續比較時轉型會拋出傳入之訊息, NaN 會跳過非空之檢查, 極大值使走訪不止或先嘗試配置大量記憶體
+let readLen = (v, name) => {
+    let n
+    try {
+        n = v.length
+    }
+    catch (err) {
+        throw fail(name, 'a readable array')
+    }
+    if (!(Number.isSafeInteger(n) && n >= 0 && n <= LEN_MAX)) {
+        throw fail(name, 'a readable array')
+    }
+    return n
+}
+
+
 //readArr, 逐元素讀取並轉換為 Float64Array(只讀一次, 其後只用副本): 非陣列拋 'an array'; 判型、讀長度或讀元素拋錯(已撤銷之 Proxy、存取器等)拋 'a readable array'; conv(x, i) 為元素之轉換(無效者由 conv 拋錯)
 let readArr = (v, name, conv) => {
     let ok
@@ -46,16 +67,7 @@ let readArr = (v, name, conv) => {
     if (!ok) {
         throw fail(name, 'an array')
     }
-    let n
-    try {
-        n = v.length
-    }
-    catch (err) {
-        throw fail(name, 'a readable array')
-    }
-    if (!(Number.isSafeInteger(n) && n >= 0)) {
-        throw fail(name, 'a readable array')
-    }
+    let n = readLen(v, name)
     //length 合法而無法配置(Proxy 回傳極大之 length): 原生之 RangeError 含長度之值, 改以固定訊息拋錯
     let out
     try {
@@ -251,17 +263,7 @@ let readList = (v, name) => {
     if (!ok) {
         throw fail(name, 'an array')
     }
-    let n
-    try {
-        n = v.length
-    }
-    catch (err) {
-        throw fail(name, 'a readable array')
-    }
-    //長度須為非負安全整數(Proxy 可回傳任意之 length; 非數之 length 於後續比較時轉型會拋出傳入之訊息, NaN 會跳過非空之檢查)
-    if (!(Number.isSafeInteger(n) && n >= 0)) {
-        throw fail(name, 'a readable array')
-    }
+    let n = readLen(v, name)
     let at = (i) => {
         try {
             return v[i]

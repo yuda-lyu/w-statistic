@@ -1,11 +1,11 @@
 import size from 'lodash-es/size.js'
 import map from 'lodash-es/map.js'
 import isarr from 'wsemi/src/isarr.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
 import arrFilterByEPnum from './_arrFilterByEPnum.mjs'
 import arrGammaFit from './arrGammaFit.mjs'
 import histGen from './histGen.mjs'
 import jt from './jStat.mjs'
-import snapOpt from './core/snapOpt.mjs'
 
 
 /**
@@ -45,7 +45,7 @@ async function arrGammaHist(arr, opt = {}) {
     }
 
     //o, opt於呼叫當下之快照(每鍵只讀一次): 擬合期間呼叫端改動opt不影響結果, 擬合與直方圖用同一組值
-    let o = snapOpt(opt, ['n', 'nCurve', 'dx', 'min', 'max', 'shape0', 'scale0'])
+    let o = getOptReader('w-statistic arrGammaHist', opt).assertOpt().pick(['n', 'nCurve', 'dx', 'min', 'max', 'shape0', 'scale0', 'debug', 'funLog'])
 
     //rs, 只取大於0之有限數值, ±Infinity與非數值同樣排除
     let rs = arrFilterByEPnum(arr)

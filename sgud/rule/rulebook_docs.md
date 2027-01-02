@@ -1,4 +1,4 @@
-# 規則帳本:公開函數之文件(R31)
+# 規則帳本:公開函數之文件與總入口(R31、R32)
 
 本檔為 `sgud/rule/rulebook.md` 之分冊(索引見該檔開頭).
 
@@ -16,8 +16,20 @@
 | 失敗訊息 | 有效數字只有 1 個、標準差為 0 之訊息載於 `@returns` | 已套:4 個函數 |
 | README 之 API 表 | 與 JSDoc 相同 | 已套;表由 `toolg/modifyReadme.mjs` 自 JSDoc 產生,不手改 |
 
-**刻意不比對**:說明文字之內容(如容差、適用範圍)無法機械判定,改程式時須逐一重讀該函數之 JSDoc 與 README 對應段落;`_arrFilterByEPnum`、`_arrFilterByEPnumAndToLog`(內部函數)、`simpleStatistics`、`jStat`(透傳).
+**刻意不比對**:說明文字之內容(如容差、適用範圍)無法機械判定,改程式時須逐一重讀該函數之 JSDoc 與 README 對應段落;`simpleStatistics`、`jStat`(透傳).
 
 **呼叫表**:`test/tools/optCalls.mjs` 為全部收 `opt` 之匯出函數各一個可算之呼叫與其嚴格鍵、寬鬆鍵,`unit-optRead`(R18)與 `unit-docs` 共用;新增函數或鍵時只改此表.
 
 **測試指令**:`npx mocha --no-parallel test/unit-docs.test.mjs --timeout 180000`.
+
+## R32 總入口只匯出公開之函數(2027-01-02)
+
+**規則**:`src/WStatistic.mjs` 由 `toolg/gPackageIndex.mjs` 產生,不手改;匯出 `src/` 第 1 層之每個檔,檔名以底線開頭者為內部共用,不匯出.新增之內部共用放 `src/core/`.
+
+**現況**:已套.匯出 58 個名稱:56 個函數,與透傳之 `jStat`、`simpleStatistics`.底線開頭者 3 檔:內部共用之 `_arrFilterByEPnum`、`_arrFilterByEPnumAndToLog`(只由 `src/` 內各檔直接匯入),與只有 JSDoc 類別說明之 `_class`.
+
+**破壞性變更**(晚於 1.0.128):上列兩個底線開頭之名稱不再匯出;其餘 58 個名稱不變.改用 wsemi `arrFilterByENum` 再保留大於 0 者.
+
+**盤點指令**:`ls src/_*.mjs`(3 檔);Grep `_arr` 於 `src/WStatistic.mjs`(0 列).
+
+**測試**:`test/unit-index.test.mjs`(匯出名稱恰為全集、第 1 層之檔無遺漏、產生腳本之輸出與總入口逐字相同).指令:`npx mocha --no-parallel test/unit-index.test.mjs --timeout 180000`.新增或移除公開函數時同改該檔之名稱表.

@@ -130,10 +130,7 @@ let MAX_TRIES = 1000000
 async function sampleRandom(name, opt = {}) {
 
     //rd, opt之讀取(V4: 只讀自有屬性); 本函數之鍵皆為嚴格鍵, 不可讀或非一般物件之opt於入口即拒'invalid opt: must be a readable object'
-    let rd = getOptReader('w-statistic sampleRandom', opt)
-    if (rd.opt === 'invalid' || rd.opt === 'unreadable') {
-        rd.strictInt('num', 1, { min: 1 }, 'a positive integer') //rd.strictInt遇此即拋
-    }
+    let rd = getOptReader('w-statistic sampleRandom', opt).assertOpt()
 
     //dist
     let dist = DISTS.get(name)
